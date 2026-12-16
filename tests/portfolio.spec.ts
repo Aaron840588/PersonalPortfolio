@@ -174,7 +174,7 @@ test("reduced motion and disabled JavaScript retain readable content", async ({ 
   await context.close();
 });
 
-test("hero 3D systems map renders without errors and stays decorative", async ({ page }) => {
+test("hero 3D sculpture renders without errors and stays decorative", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
@@ -191,6 +191,8 @@ test("reduced motion keeps the hero static and skips smooth scrolling", async ({
   const page = await context.newPage();
   await page.goto("http://127.0.0.1:3100/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator(".sculpture canvas")).toHaveCount(0);
+  await expect(page.locator(".sculpture [style]")).toHaveCSS("background-image", /device\.webp/);
   expect(await page.evaluate(() => document.documentElement.classList.contains("lenis"))).toBe(false);
   await context.close();
 });
@@ -204,4 +206,17 @@ test("project index jumps to both projects", async ({ page }) => {
       .click();
     await expect(page.locator(`#${id} h3`)).toBeInViewport();
   }
+});
+
+test("scrolling pins the Blender device and reveals the desktop layer story", async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 1280, height: 720 });
+  const model = page.waitForResponse(response => response.url().endsWith("/device.glb"));
+  await page.goto("/");
+  expect((await model).ok()).toBeTruthy();
+  await expect(page.locator(".masthead")).toHaveClass(/is-animated/);
+  await page.evaluate(() => window.scrollTo(0, window.innerHeight * (innerWidth < 1024 ? .3 : .9)));
+  if (!isMobile) await expect(page.locator(".layer-row").last()).toHaveCSS("opacity", "1");
+  await expect.poll(() => page.locator(".hero-stage").evaluate(el => el.getBoundingClientRect().top)).toBe(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.locator(".hero-exit")).toHaveCSS("opacity", "1");
 });

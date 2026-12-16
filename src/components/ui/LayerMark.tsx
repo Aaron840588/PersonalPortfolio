@@ -45,7 +45,7 @@ type SectionHeadingProps = {
 /** A section title set like a sheet in a drawing set: the layer it belongs to, then the title. */
 export function SectionHeading({ id, layer, title, intro }: SectionHeadingProps) {
   return (
-    <div className="grid gap-6 border-t border-line pt-6 md:grid-cols-12">
+    <div className="section-heading grid gap-6 border-t border-line pt-6 md:grid-cols-12">
       <p className="flex items-center gap-2 self-start text-[0.9rem] text-mute md:col-span-3 md:pt-[1.1rem]">
         {layer ? (
           <>

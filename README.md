@@ -4,12 +4,13 @@ A dark, 3D portfolio for Aaron Tagapan, a BS Information Systems graduate
 focused on IT operations, systems, application support, QA/UAT, and business
 technology.
 
-The hero is a live WebGL technical drawing: an exploded isometric view of three
-drafting planes (people, process, systems). It inks itself in once, then one
-request at a time traces a route from a person, through a process, into a
-system and back. On desktop the hero pins while the layers pull apart as you
-scroll. Project screenshots flatten from a slight 3D tilt as they scroll into
-view.
+The hero is a custom three-layer device. Scrolling separates the plates,
+reveals the people, process and systems story on desktop, and reassembles
+the device before the work section. Phones use a shorter sequence.
+
+Rebuild the model with Blender 5.3 from the repository root using
+`blender -b --factory-startup -P tools/device.py`. The runtime batches
+the meshes by layer and material and lights them with a custom shader.
 
 ## Stack
 
@@ -18,12 +19,11 @@ view.
 - three.js with React Three Fiber (orthographic, no post-processing), in
   `src/components/hero/`
 - Motion for scroll-linked transforms, Lenis for smooth wheel scrolling
-- CSS scroll-driven animations (`animation-timeline`) for the hero exit
+- GSAP ScrollTrigger for the device and CSS view timelines for section entrances
 - Playwright and axe-core for end-to-end and accessibility checks
 
-The 3D scene loads after first paint, pauses when off-screen, renders a
-single static frame for reduced-motion users, and is skipped when WebGL is
-unavailable. Lenis is disabled for touch devices and reduced motion.
+The 3D scene loads after first paint, pauses when off-screen, uses a
+static WebP for reduced motion or when WebGL 2 is unavailable. Lenis is disabled for touch devices and reduced motion.
 
 ## Local development and checks
 
@@ -57,7 +57,7 @@ The current production site is hosted on Vercel at
 ## Design system
 
 - Tokens live in the `@theme` block of `src/app/globals.css`: navy-black
-  ground, off-white ink, and amber as the single accent for live states.
+  ground, off-white ink, and amber for emphasis and live states.
 - Bricolage Grotesque (display) and Hanken Grotesk (text) through `next/font`.
 - The visual language is a technical drawing set: hairline rules, registration
   ticks, numbered figures, and three layer marks (people ring, process diamond,

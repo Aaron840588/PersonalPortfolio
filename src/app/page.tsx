@@ -42,34 +42,34 @@ export default function Home() {
       {/* Hero */}
       <section
         aria-labelledby="hero-title"
-        className="relative isolate lg:h-[160svh]"
+        className="masthead relative isolate"
       >
-        <div className="relative flex min-h-[100svh] flex-col overflow-hidden lg:sticky lg:top-0 lg:h-svh">
-        <div className="relative mt-16 h-[40svh] w-full lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
+        <div className="hero-stage relative flex min-h-svh flex-col overflow-hidden">
+        <div className="sculpture">
           <HeroScene />
+          <div aria-hidden="true" className="scroll-hint"><span /> Scroll to explore</div>
         </div>
 
-        <div className="hero-exit shell relative flex flex-1 flex-col justify-end pb-10 lg:justify-center lg:pb-0 lg:pt-24">
+        <div className="hero-exit shell relative flex flex-1 flex-col justify-end pb-10 lg:justify-center lg:pb-0 lg:pt-16">
           <div className="max-w-[44rem]">
             <p className="hero-fade flex items-center gap-2.5 text-[0.95rem] text-ink-2">
               <span className="live-dot" aria-hidden="true" />
-              Open to entry-level IT and systems support roles
+              Open to IT and systems support roles
             </p>
             <h1
               id="hero-title"
-              className="mt-6 text-[clamp(2.75rem,6.6vw,5.4rem)] font-semibold leading-[0.95] tracking-[-0.045em]"
+              className="mt-6 text-[clamp(2.1rem,5.8vw,4.8rem)] font-semibold leading-[0.95] tracking-[-0.045em]"
             >
               <span className="hero-line"><span>People, process</span></span>
               <span className="hero-line"><span>and the systems</span></span>
-              <span className="hero-line"><span>between them.</span></span>
+              <span className="hero-line text-spark"><span>between them.</span></span>
             </h1>
-            <p className="hero-fade mt-7 max-w-[34rem] text-[1.15rem] leading-relaxed text-ink-2">
-              I’m Aaron Tagapan, an Information Systems graduate. I turn requirements into
-              working tools through process analysis, documentation, testing and prototypes.
+            <p className="hero-fade mt-6 max-w-[30rem] text-[1.15rem] leading-relaxed text-ink-2">
+              I’m Aaron Tagapan, an Information Systems graduate. I map workflows, test software and build tools for the people who use them.
             </p>
             <div className="hero-fade mt-9 flex flex-wrap items-center gap-3">
               <a className="btn btn-primary" href="#work">
-                View selected work
+                View selected work<span aria-hidden="true">↓</span>
               </a>
               <Link className="btn btn-ghost" href={profile.resume.pageHref}>
                 Read résumé
@@ -77,7 +77,7 @@ export default function Home() {
             </div>
           </div>
 
-          <dl className="hero-fade mt-14 grid max-w-[40rem] grid-cols-1 gap-4 border-t border-line pt-6 text-[0.92rem] sm:grid-cols-3 lg:mt-20">
+          <dl className="hero-fade mt-12 grid grid-cols-1 gap-4 border-t border-line pt-6 text-[0.92rem] sm:grid-cols-3 lg:mt-14">
             <div>
               <dt className="font-semibold text-ink">486-hour internship</dt>
               <dd className="text-mute">MIS, Gardenia Philippines</dd>
@@ -91,6 +91,18 @@ export default function Home() {
               <dd className="text-mute">National University, 2026</dd>
             </div>
           </dl>
+        </div>
+        <div className="layer-story shell" aria-hidden="true">
+          {[
+            ["People", "Understand what gets in someone’s way."],
+            ["Process", "Map the steps and find the bottleneck."],
+            ["Systems", "Build a tool and test it against the workflow."],
+          ].map(([title, detail], i) => (
+            <div className="layer-row" key={title}>
+              <span>0{i + 1}</span>
+              <div><strong>{title}</strong><p>{detail}</p></div>
+            </div>
+          ))}
         </div>
         </div>
       </section>
