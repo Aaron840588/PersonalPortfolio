@@ -8,15 +8,23 @@ The hero is a custom three-layer device. Scrolling separates the plates,
 reveals the people, process and systems story on desktop, and reassembles
 the device before the work section. Phones use a shorter sequence.
 
-Rebuild the model with Blender 5.3 from the repository root using
-`blender -b --factory-startup -P tools/device.py`. The runtime batches
-the meshes by layer and material and lights them with a custom shader.
+The perspective camera pushes toward the seam and pulls back during the
+exploded view. The procedural HDR environment lights the brushed metal and
+coated glass without an external texture download.
+
+Rebuild from the repository root with Blender 5.3 and glTF Transform 4.5.1.
+Keep the vertex streams separate for Three.js geometry batching.
+
+```sh
+blender -b --factory-startup -P tools/device.py
+npx --yes @gltf-transform/cli@4.5.1 dedup studio.glb public/device.glb --vertex-layout separate
+```
 
 ## Stack
 
 - Next.js 16 (App Router, static output), React 19, TypeScript
 - Tailwind CSS v4 (`@theme` tokens in `src/app/globals.css`)
-- three.js with React Three Fiber (orthographic, no post-processing), in
+- three.js with React Three Fiber (perspective camera, studio lighting), in
   `src/components/hero/`
 - Motion for scroll-linked transforms, Lenis for smooth wheel scrolling
 - GSAP ScrollTrigger for the device and CSS view timelines for section entrances

@@ -255,6 +255,9 @@
   height: clamp(15rem, 37svh, 30rem);
   width: 100%;
   pointer-events: none;
+}
+
+.sculpture canvas {
   background: radial-gradient(ellipse closest-side, #26365770, transparent);
 }
 
