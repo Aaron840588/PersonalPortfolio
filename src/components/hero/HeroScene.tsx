@@ -1,9 +1,26 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { Component, type ReactNode, useEffect, useState } from "react";
 
 const SystemScene = dynamic(() => import("./SystemScene"), { ssr: false });
+
+// A failed model download must leave the portfolio and its poster usable.
+class SceneBoundary extends Component<{ children: ReactNode; onError: () => void }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError();
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 function supportsWebGL() {
   try {
@@ -45,7 +62,11 @@ export function HeroScene() {
         className={`absolute inset-0 bg-contain bg-center bg-no-repeat transition-opacity duration-300 ${drawn ? "opacity-0" : ""}`}
         style={{ backgroundImage: "url(/device.webp)" }}
       />
-      {ready ? <SystemScene onDrawn={setDrawn} /> : null}
+      {ready && (
+        <SceneBoundary onError={() => setDrawn(false)}>
+          <SystemScene onDrawn={setDrawn} />
+        </SceneBoundary>
+      )}
     </div>
   );
 }
