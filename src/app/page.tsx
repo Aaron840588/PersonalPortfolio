@@ -47,6 +47,7 @@ export default function Home() {
         <div className="hero-stage relative flex min-h-svh flex-col overflow-hidden">
         <div className="sculpture">
           <HeroScene />
+          <div aria-hidden="true" className="scroll-hint"><span /> Scroll to explore</div>
         </div>
 
         <div className="hero-exit shell relative flex flex-1 flex-col justify-end pb-10 lg:justify-center lg:pb-0 lg:pt-16">
@@ -90,6 +91,18 @@ export default function Home() {
               <dd className="text-mute">National University, 2026</dd>
             </div>
           </dl>
+        </div>
+        <div className="layer-story shell" aria-hidden="true">
+          {[
+            ["People", "Understand what gets in someone’s way."],
+            ["Process", "Map the steps and find the bottleneck."],
+            ["Systems", "Build a tool and test it against the workflow."],
+          ].map(([title, detail], i) => (
+            <div className="layer-row" key={title}>
+              <span>0{i + 1}</span>
+              <div><strong>{title}</strong><p>{detail}</p></div>
+            </div>
+          ))}
         </div>
         </div>
       </section>

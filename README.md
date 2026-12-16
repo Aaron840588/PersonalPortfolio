@@ -4,10 +4,13 @@ A dark, 3D portfolio for Aaron Tagapan, a BS Information Systems graduate
 focused on IT operations, systems, application support, QA/UAT, and business
 technology.
 
-The hero uses a continuous trefoil knot to connect people, process and
-systems. A custom shader draws fine grooves in silver-blue and amber. The
-sculpture responds to the pointer and turns as the visitor scrolls into the
-work section. Project screenshots flatten from a slight 3D tilt on entry.
+The hero is a custom three-layer device. Scrolling separates the plates,
+reveals the people, process and systems story on desktop, and reassembles
+the device before the work section. Phones use a shorter sequence.
+
+Rebuild the model with Blender 5.3 from the repository root using
+`blender -b --factory-startup -P tools/device.py`. The runtime batches
+the meshes by layer and material and lights them with a custom shader.
 
 ## Stack
 
@@ -16,7 +19,7 @@ work section. Project screenshots flatten from a slight 3D tilt on entry.
 - three.js with React Three Fiber (orthographic, no post-processing), in
   `src/components/hero/`
 - Motion for scroll-linked transforms, Lenis for smooth wheel scrolling
-- CSS scroll-driven animations (`animation-timeline`) for the hero exit
+- GSAP ScrollTrigger for the device and CSS view timelines for section entrances
 - Playwright and axe-core for end-to-end and accessibility checks
 
 The 3D scene loads after first paint, pauses when off-screen, uses a

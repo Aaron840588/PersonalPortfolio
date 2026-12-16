@@ -20,13 +20,20 @@ export function HeroScene() {
 
   useEffect(() => {
     // Defer the WebGL bundle until the browser is idle so the headline paints first.
-    const start = () => setReady(!window.matchMedia("(prefers-reduced-motion: reduce)").matches && supportsWebGL());
-    if ("requestIdleCallback" in window) {
-      const id = window.requestIdleCallback(start, { timeout: 900 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = setTimeout(start, 200);
-    return () => clearTimeout(id);
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const start = () => {
+      const active = !motion.matches && supportsWebGL();
+      if (!active) setDrawn(false);
+      setReady(active);
+    };
+    motion.addEventListener("change", start);
+    const idle = typeof window.requestIdleCallback === "function";
+    const id = idle ? window.requestIdleCallback(start, { timeout: 900 }) : window.setTimeout(start, 200);
+    return () => {
+      motion.removeEventListener("change", start);
+      if (idle) window.cancelIdleCallback(id);
+      else window.clearTimeout(id);
+    };
   }, []);
 
   return (
@@ -36,7 +43,7 @@ export function HeroScene() {
     >
       <div
         className={`absolute inset-0 bg-contain bg-center bg-no-repeat transition-opacity duration-300 ${drawn ? "opacity-0" : ""}`}
-        style={{ backgroundImage: "url(/knot.webp)" }}
+        style={{ backgroundImage: "url(/device.webp)" }}
       />
       {ready ? <SystemScene onDrawn={setDrawn} /> : null}
     </div>

@@ -292,26 +292,62 @@
       animation-range: entry 0% entry 32%;
     }
   }
-  @media (min-width: 64rem) and (min-height: 46rem) and (prefers-reduced-motion: no-preference) {
-    .masthead { height: 137svh; }
-    .hero-stage { position: sticky; top: 0; }
-    .hero-exit, .sculpture {
-      animation: recede linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 58svh;
-    }
-    .sculpture { animation-name: drift; }
-  }
 }
 
 @keyframes lift {
   from { transform: translateY(2.5rem); }
 }
-@keyframes recede {
-  to { transform: translateY(-6rem) scale(.96); }
-}
-@keyframes drift {
-  to { transform: translate(0, 0) scale(.92); }
+
+.layer-story, .scroll-hint { display: none; }
+.layer-row { visibility: hidden; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .is-animated .hero-stage {
+    position: sticky;
+    top: 0;
+  }
+  /* Give sticky content room to travel, even when the stage is taller than a phone. */
+  .is-animated::after { content: ""; display: block; height: 48svh; }
+  @media (min-width: 64rem) {
+    .is-animated::after { height: 143svh; }
+    .is-animated .layer-story {
+      display: grid;
+      position: absolute;
+      inset: 4rem 0 0;
+      align-content: center;
+      pointer-events: none;
+    }
+    .layer-row {
+      display: flex;
+      gap: 1.6rem;
+      width: 46%;
+      border-top: 1px solid var(--color-line-2);
+      padding: clamp(.8rem, 2.6svh, 2rem) 0;
+    }
+    .layer-row span {
+      font: .875rem monospace;
+      margin-top: .8em;
+      color: var(--color-spark);
+    }
+    .layer-row strong {
+      font: 600 clamp(2.2rem, 4vw, 3.8rem)/1 var(--font-display);
+      letter-spacing: -.045em;
+    }
+    .layer-row p { margin-top: .55rem; color: var(--color-ink-2); }
+    .hero-exit:focus-within { opacity: 1 !important; visibility: visible !important; transform: none !important; }
+    .hero-exit:focus-within + .layer-story { display: none; }
+    .is-animated .scroll-hint {
+      position: absolute;
+      inset: auto 0 1% 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .8rem;
+      font-size: .8rem;
+      color: var(--color-ink-2);
+    }
+    .scroll-hint span { height: 1px; width: 2rem; background: var(--color-spark); }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
