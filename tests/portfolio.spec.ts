@@ -174,7 +174,7 @@ test("reduced motion and disabled JavaScript retain readable content", async ({ 
   await context.close();
 });
 
-test("hero 3D systems map renders without errors and stays decorative", async ({ page }) => {
+test("hero 3D sculpture renders without errors and stays decorative", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
@@ -191,6 +191,8 @@ test("reduced motion keeps the hero static and skips smooth scrolling", async ({
   const page = await context.newPage();
   await page.goto("http://127.0.0.1:3100/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator(".sculpture canvas")).toHaveCount(0);
+  await expect(page.locator(".sculpture [style]")).toHaveCSS("background-image", /knot\.webp/);
   expect(await page.evaluate(() => document.documentElement.classList.contains("lenis"))).toBe(false);
   await context.close();
 });

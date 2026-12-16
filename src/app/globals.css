@@ -248,23 +248,70 @@
   animation: settle 0.8s ease-out 450ms both;
 }
 
-/* Desktop: the pinned hero text recedes as the systems map takes the stage. */
-@supports (animation-timeline: scroll()) {
-  @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
-    .hero-exit {
-      animation: hero-exit linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 55svh;
+
+.sculpture {
+  position: relative;
+  margin: 4rem auto 0;
+  height: clamp(15rem, 37svh, 30rem);
+  width: 100%;
+  pointer-events: none;
+  background: radial-gradient(ellipse closest-side, #26365770, transparent);
+}
+
+.hero-line { font-size: min(1em, 12vw); }
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .hero-line { font-size: 4rem; }
+}
+.hero-exit .btn { border-radius: 100px; }
+.hero-exit .btn-primary span { transition: translate .3s; }
+.hero-exit .btn-primary:hover span { translate: 0 3px; }
+
+@media (max-width: 40rem) {
+  .hero-line { font-size: 11.3vw; }
+  .hero-exit .btn { padding-inline: .72rem; font-size: .9rem; }
+}
+
+@media (min-width: 64rem) {
+  .sculpture {
+    position: absolute;
+    top: calc(50% - 2rem);
+    translate: 0 -50%;
+    left: 51%;
+    width: min(49%, 40rem);
+    height: min(68svh, 39rem);
+    margin: 0;
+  }
+  .hero-exit > div { max-width: 51%; }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .section-heading, #main-content > section article {
+      animation: lift linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 32%;
     }
+  }
+  @media (min-width: 64rem) and (min-height: 46rem) and (prefers-reduced-motion: no-preference) {
+    .masthead { height: 137svh; }
+    .hero-stage { position: sticky; top: 0; }
+    .hero-exit, .sculpture {
+      animation: recede linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 58svh;
+    }
+    .sculpture { animation-name: drift; }
   }
 }
 
-@keyframes hero-exit {
-  to {
-    opacity: 0;
-    transform: translateY(-3rem) scale(0.97);
-    filter: blur(6px);
-  }
+@keyframes lift {
+  from { transform: translateY(2.5rem); }
+}
+@keyframes recede {
+  to { transform: translateY(-6rem) scale(.96); }
+}
+@keyframes drift {
+  to { transform: translate(0, 0) scale(.92); }
 }
 
 @media (prefers-reduced-motion: reduce) {

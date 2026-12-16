@@ -4,12 +4,10 @@ A dark, 3D portfolio for Aaron Tagapan, a BS Information Systems graduate
 focused on IT operations, systems, application support, QA/UAT, and business
 technology.
 
-The hero is a live WebGL technical drawing: an exploded isometric view of three
-drafting planes (people, process, systems). It inks itself in once, then one
-request at a time traces a route from a person, through a process, into a
-system and back. On desktop the hero pins while the layers pull apart as you
-scroll. Project screenshots flatten from a slight 3D tilt as they scroll into
-view.
+The hero uses a continuous trefoil knot to connect people, process and
+systems. A custom shader draws fine grooves in silver-blue and amber. The
+sculpture responds to the pointer and turns as the visitor scrolls into the
+work section. Project screenshots flatten from a slight 3D tilt on entry.
 
 ## Stack
 
@@ -21,9 +19,8 @@ view.
 - CSS scroll-driven animations (`animation-timeline`) for the hero exit
 - Playwright and axe-core for end-to-end and accessibility checks
 
-The 3D scene loads after first paint, pauses when off-screen, renders a
-single static frame for reduced-motion users, and is skipped when WebGL is
-unavailable. Lenis is disabled for touch devices and reduced motion.
+The 3D scene loads after first paint, pauses when off-screen, uses a
+static WebP for reduced motion or when WebGL 2 is unavailable. Lenis is disabled for touch devices and reduced motion.
 
 ## Local development and checks
 
@@ -57,7 +54,7 @@ The current production site is hosted on Vercel at
 ## Design system
 
 - Tokens live in the `@theme` block of `src/app/globals.css`: navy-black
-  ground, off-white ink, and amber as the single accent for live states.
+  ground, off-white ink, and amber for emphasis and live states.
 - Bricolage Grotesque (display) and Hanken Grotesk (text) through `next/font`.
 - The visual language is a technical drawing set: hairline rules, registration
   ticks, numbered figures, and three layer marks (people ring, process diamond,

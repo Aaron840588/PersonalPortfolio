@@ -8,7 +8,7 @@ const SystemScene = dynamic(() => import("./SystemScene"), { ssr: false });
 function supportsWebGL() {
   try {
     const canvas = document.createElement("canvas");
-    return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
+    return Boolean(canvas.getContext("webgl2"));
   } catch {
     return false;
   }
@@ -16,10 +16,11 @@ function supportsWebGL() {
 
 export function HeroScene() {
   const [ready, setReady] = useState(false);
+  const [drawn, setDrawn] = useState(false);
 
   useEffect(() => {
     // Defer the WebGL bundle until the browser is idle so the headline paints first.
-    const start = () => setReady(supportsWebGL());
+    const start = () => setReady(!window.matchMedia("(prefers-reduced-motion: reduce)").matches && supportsWebGL());
     if ("requestIdleCallback" in window) {
       const id = window.requestIdleCallback(start, { timeout: 900 });
       return () => window.cancelIdleCallback(id);
@@ -31,9 +32,13 @@ export function HeroScene() {
   return (
     <div
       aria-hidden="true"
-      className={`absolute inset-0 transition-opacity duration-[1600ms] ${ready ? "opacity-100" : "opacity-0"}`}
+      className="absolute inset-0"
     >
-      {ready ? <SystemScene /> : null}
+      <div
+        className={`absolute inset-0 bg-contain bg-center bg-no-repeat transition-opacity duration-300 ${drawn ? "opacity-0" : ""}`}
+        style={{ backgroundImage: "url(/knot.webp)" }}
+      />
+      {ready ? <SystemScene onDrawn={setDrawn} /> : null}
     </div>
   );
 }

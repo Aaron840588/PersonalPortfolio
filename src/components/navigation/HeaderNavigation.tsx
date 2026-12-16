@@ -58,7 +58,7 @@ export function HeaderNavigation() {
             <path d="M2.4 4.7 8 7.9v6.6L2.4 11.3Z" fill="currentColor" opacity=".55" />
             <path d="M13.6 4.7 8 7.9v6.6l5.6-3.2Z" fill="currentColor" opacity=".8" />
           </svg>
-          <span className="hidden min-[400px]:inline">Aaron Tagapan</span>
+          <span className="hidden whitespace-nowrap min-[440px]:inline">Aaron Tagapan</span>
         </Link>
 
         <nav aria-label="Main navigation" className="flex items-center gap-1 sm:gap-2">
@@ -85,7 +85,7 @@ export function HeaderNavigation() {
           })}
           <a
             href="mailto:aarontagapan@gmail.com"
-            className="ml-2 inline-flex h-9 items-center rounded-md border border-line-2 px-3.5 text-[0.9rem] font-medium text-ink transition-colors hover:border-ink-2"
+            className="ml-1 whitespace-nowrap inline-flex h-9 items-center rounded-md border border-line-2 px-2 sm:px-3.5 text-[0.9rem] font-medium text-ink transition-colors hover:border-ink-2"
           >
             Email Aaron
           </a>
