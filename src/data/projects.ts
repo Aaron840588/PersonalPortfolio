@@ -62,14 +62,14 @@ export const featuredProjects = [
       availability: "verified-live",
       label: "Original interface · fictional data",
       detail: "Explore the original H+H screens with isolated fictional records. Changes reset on refresh. External account connections and private uploads are unavailable in this public demo.",
-      verifiedAt: "2026-10-23",
+      verifiedAt: "2026-12-17",
       evidence: ["deployment"],
     },
     liveDemo: {
       href: "https://food-operations-erp-demo.vercel.app",
       label: "Open H+H demo",
-      accessNote: "No login required · Fictional browser-only simulation",
-      verifiedAt: "2026-10-23",
+      accessNote: "No login required · Isolated fictional records",
+      verifiedAt: "2026-12-17",
       evidence: ["deployment"],
     },
     media: [
@@ -174,7 +174,7 @@ export const featuredProjects = [
           evidence: ["repository", "deployment"],
         },
         {
-          text: "Generic mutation replay is disabled. The full prototype has a dedicated idempotent Market Event offline journal; the public browser simulation does not replay or synchronize writes.",
+          text: "The public demo runs business rules through a FastAPI endpoint with a temporary SQLite workspace. Refreshing the page restores the sample data.",
           evidence: ["repository"],
         },
       ],
@@ -226,7 +226,7 @@ export const featuredProjects = [
       ],
       contentWarnings: [
         {
-          text: "These screenshots show a sanitized local demo, not the current availability of the hosted service. Public demo access was checked on October 20, 2026.",
+          text: "Six checks passed on the live sandbox on December 17, 2026. They covered navigation, task updates, wholesale invoicing and stock changes, mobile navigation, exports, and the preorder catalog.",
           evidence: ["repository", "deployment"],
         },
       ],
@@ -249,15 +249,15 @@ export const featuredProjects = [
         kind: "repository",
         label: "Aaron840588/food-operations-erp-demo",
         href: "https://github.com/Aaron840588/food-operations-erp-demo",
-        verifiedAt: "2026-07-18",
+        verifiedAt: "2026-12-17",
       },
       {
         id: "hh-public-deployment",
         kind: "deployment",
         label: "Food Operations ERP public deployment",
         href: "https://food-operations-erp-demo.vercel.app",
-        verifiedAt: "2026-07-15",
-        note: "October 23, 2026: fictional browser workspace published; separate database-backed API remains unavailable.",
+        verifiedAt: "2026-12-17",
+        note: "Six browser checks passed against the public sandbox on December 17, 2026.",
       },
     ],
   },
@@ -317,14 +317,14 @@ export const featuredProjects = [
       availability: "verified-live",
       label: "Live public demo",
       detail: "Explore fictional clients, scheduling, billing, and visit reports without an account. Core demo records reset when you refresh the page.",
-      verifiedAt: "2026-07-15",
+      verifiedAt: "2026-12-17",
       evidence: ["deployment"],
     },
     liveDemo: {
       href: "https://pet-care-crm-demo.vercel.app",
       label: "Open live demo",
       accessNote: "No login required · Uses synthetic demo records",
-      verifiedAt: "2026-07-18",
+      verifiedAt: "2026-12-17",
       evidence: ["deployment"],
     },
     media: [
@@ -425,7 +425,7 @@ export const featuredProjects = [
       ],
       testingAndReliability: [
         {
-          text: "On October 20, 2026, the public project completed a production build and passed all 16 helper tests. Its lint check reported 13 errors and two warnings; cleanup remains outstanding.",
+          text: "On December 17, 2026, the public demo passed lint, a production build, and all 16 Node tests.",
           evidence: ["repository"],
         },
         {
@@ -437,13 +437,13 @@ export const featuredProjects = [
           evidence: ["repository"],
         },
         {
-          text: "On October 20, 2026, the public demo launched and all 11 application views rendered. This was a navigation smoke test, not an exhaustive test of every save, export, and payment-state workflow.",
+          text: "All 18 live browser checks passed on December 17, 2026. Nine scenarios ran in desktop Chromium and again at a mobile viewport, covering bookings, client records, invoices, report downloads, and more.",
           evidence: ["deployment"],
         },
       ],
       challengesAndTradeoffs: [
         {
-          text: "Core demo records reset on refresh, while custom service configuration persists in localStorage until Reset Demo is used.",
+          text: "Records and custom service settings reset on refresh so visitors can experiment with fictional data.",
           evidence: ["repository"],
         },
         {
@@ -494,15 +494,15 @@ export const featuredProjects = [
         kind: "repository",
         label: "Aaron840588/pet-care-crm-demo",
         href: "https://github.com/Aaron840588/pet-care-crm-demo",
-        verifiedAt: "2026-07-19",
+        verifiedAt: "2026-12-17",
       },
       {
         id: "pet-crm-public-deployment",
         kind: "deployment",
         label: "Pet Care CRM public demo",
         href: "https://pet-care-crm-demo.vercel.app",
-        verifiedAt: "2026-07-15",
-        note: "October 20, 2026: demo launch and all 11 views checked; individual mutations and exports not exhaustively tested.",
+        verifiedAt: "2026-12-17",
+        note: "All 18 desktop and mobile Chromium checks passed against the public demo on December 17, 2026.",
       },
     ],
   },
