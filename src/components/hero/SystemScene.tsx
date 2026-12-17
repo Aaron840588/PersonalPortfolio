@@ -8,6 +8,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
+import { drawLight } from "./AmberLight";
 import { finish, studioMap } from "./studio";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -82,7 +83,7 @@ function Device({ shot, onDrawn }: SceneProps & { shot: Shot }) {
 
   useFrame(({ size: frame, clock, camera, scene: world }, delta) => {
     const model = device.current!;
-    const time = clock.elapsedTime;
+    const time = Math.min(4, clock.elapsedTime);
     const ease = 1 - Math.exp(-delta*14);
     model.userData.gap.value = shot.spread;
     const fit = Math.max(1, frame.height / frame.width);
@@ -97,8 +98,8 @@ function Device({ shot, onDrawn }: SceneProps & { shot: Shot }) {
     model.rotation.y += (turn - model.rotation.y)*ease;
     model.rotation.z = -.045*(1-shot.spread);
     model.children.forEach((layer, i) => {
-      layer.position.y = (i-1)*(.73 + .93*shot.spread);
-      layer.rotation.y = (i-1)*.18*shot.spread;
+      layer.position.y = (i-1)*(.73 + .93*shot.spread + .12*Math.sin(shot.spread*Math.PI)*(i-1));
+      layer.rotation.y = (i-1)*.23*shot.spread;
     });
   });
   return <primitive ref={device} object={model} />;
@@ -113,6 +114,9 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     const el = container.current!;
     const hero = el.closest<HTMLElement>(".masthead")!;
     const stage = el.closest<HTMLElement>(".sculpture")!;
+    const light = hero.querySelector<SVGSVGElement>(".hero-light")!;
+    const paths = light.querySelectorAll("path");
+    const playhead = { progress: 0 };
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
     observer.observe(el);
     const media = gsap.matchMedia();
@@ -122,15 +126,23 @@ export default function SystemScene({ onDrawn }: SceneProps) {
       const timeline = gsap.timeline({
         scrollTrigger: { trigger: hero, start: "top top", end: () => "+=" + (hero.offsetHeight - hero.firstElementChild!.clientHeight), scrub: .28, invalidateOnRefresh: true },
       });
+      timeline.fromTo(playhead, { progress: 0 }, {
+        progress: 1, ease: "none", duration: 1, onUpdate: () => drawLight(paths, playhead.progress),
+      }, 0);
       // Push in on the lit seam, crane up through the separation,
       // then orbit the exposed stack before its final docking motion.
-      timeline.to(shot, { spread: .08, turn: -.14, pitch: .22, zoom: 1.14, duration: .21, ease: "sine.inOut" }, 0)
-        .to(shot, { spread: 1, turn: .77, pitch: .34, zoom: .87, duration: .32, ease: "power2.inOut" }, .21)
+      timeline.to(shot, { spread: .08, turn: -.09, pitch: .24, zoom: 1.14, duration: .21, ease: "sine.inOut" }, 0)
+        .to(shot, { spread: 1, turn: .66, pitch: .31, zoom: .87, duration: .32, ease: "power2.inOut" }, .21)
         .to(shot, { turn: 1.22, pitch: .41, zoom: .86, duration: .21, ease: "sine.inOut" }, .53)
         .to(shot, { spread: 0, turn: 2.32, pitch: .79, zoom: .94, duration: .26, ease: "power2.inOut" }, .74)
         .to(".scroll-hint", { autoAlpha: 0, duration: .08 }, 0);
       if (desktop) {
-        timeline.to(".hero-exit", { autoAlpha: 0, y: -65, duration: .14 }, .005)
+        // Open the full width of the moving light only while the copy is away.
+        timeline.to(light, { "--reveal": "-30%", duration: .16 }, .07)
+          .to(light, { "--reveal": "32%", duration: .15 }, .30)
+          .to(el, { scale: 1.36, duration: .15, ease: "sine.inOut" }, .09)
+          .to(el, { scale: 1, duration: .18, ease: "sine.inOut" }, .265)
+          .to(".hero-exit", { autoAlpha: 0, y: -65, duration: .14 }, .005)
           .to(el, {
             x: () => hero.clientWidth / 2 - stage.offsetLeft - el.clientWidth / 2,
             duration: .15, ease: "power2.inOut",
@@ -144,12 +156,14 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     return () => {
       observer.disconnect();
       media.revert();
+      drawLight(paths, 0);
     };
   }, [shot]);
 
   return (
     <div ref={container} className="absolute inset-0">
-      <Canvas frameloop={visible ? "always" : "never"} dpr={[1, 1.5]}
+      {/* Ignore the camera push transform when measuring the drawing buffer. */}
+      <Canvas resize={{ offsetSize: true, scroll: false }} frameloop={visible ? "always" : "never"} dpr={[1, 1.5]}
         camera={{ position: [0, 0, 11.45], fov: 26, near: .1, far: 80 }} gl={{ antialias: true, alpha: true }}>
         <directionalLight position={[-4, 7, 4]} intensity={1.55} color="#e4ebff" />
         <directionalLight position={[4, 2, -4]} intensity={2.4} color="#ffcc91" />

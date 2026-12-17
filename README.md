@@ -20,6 +20,12 @@ blender -b --factory-startup -P tools/device.py
 npx --yes @gltf-transform/cli@4.5.1 dedup studio.glb public/device.glb --vertex-layout separate
 ```
 
+The amber ribbon uses the original Flow clip as motion data. Run
+`node tools/trace-light.mjs path/to/Flow-Amber.mp4` with FFmpeg installed
+to regenerate amber.json. GSAP interpolates the sampled centerline. SVG
+strokes scale independently of the viewport, with fewer strands on phones.
+Reduced motion uses a static path and device poster. No video is downloaded.
+
 ## Stack
 
 - Next.js 16 (App Router, static output), React 19, TypeScript

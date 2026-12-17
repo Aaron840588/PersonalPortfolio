@@ -1,3 +1,4 @@
+import { AmberLight } from "@/components/hero/AmberLight";
 import Link from "next/link";
 import { HeroScene } from "@/components/hero/HeroScene";
 import { ProjectFeature } from "@/components/projects/ProjectFeature";
@@ -45,6 +46,7 @@ export default function Home() {
         className="masthead relative isolate"
       >
         <div className="hero-stage relative flex min-h-svh flex-col overflow-hidden">
+        <AmberLight />
         <div className="sculpture">
           <HeroScene />
           <div aria-hidden="true" className="scroll-hint"><span /> Scroll to explore</div>
@@ -122,7 +124,7 @@ export default function Home() {
               href={`#${project.id}`}
               className="group inline-flex items-baseline gap-2 text-[0.98rem] text-ink-2 transition-colors hover:text-ink"
             >
-              <span className="text-[0.82rem] tabular-nums text-mute">Fig. {index + 1}</span>
+              <span className="text-sm font-medium tabular-nums text-mute">Fig. {index + 1}</span>
               <span className="border-b border-line-2 pb-0.5 transition-colors group-hover:border-spark">
                 {project.name}
               </span>
@@ -175,7 +177,7 @@ export default function Home() {
                   key={highlight.text}
                   className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-2 border-b border-line py-5 text-ink-2"
                 >
-                  <span className="pt-0.5 text-[0.85rem] tabular-nums text-mute">{index + 1}</span>
+                  <span className="pt-0.5 text-sm font-medium tabular-nums text-mute">{index + 1}</span>
                   <span className="max-w-[44rem] leading-relaxed">{highlight.text}</span>
                 </li>
               ))}

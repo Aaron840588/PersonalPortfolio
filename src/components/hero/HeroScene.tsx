@@ -32,7 +32,7 @@ function supportsWebGL() {
 }
 
 export function HeroScene() {
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState<boolean | null>(null);
   const [drawn, setDrawn] = useState(false);
 
   useEffect(() => {
@@ -56,6 +56,7 @@ export function HeroScene() {
   return (
     <div
       aria-hidden="true"
+      data-static={ready === false || undefined}
       className="absolute inset-0"
     >
       <div
@@ -63,7 +64,7 @@ export function HeroScene() {
         style={{ backgroundImage: "url(/device.webp)" }}
       />
       {ready && (
-        <SceneBoundary onError={() => setDrawn(false)}>
+        <SceneBoundary onError={() => { setDrawn(false); setReady(false); }}>
           <SystemScene onDrawn={setDrawn} />
         </SceneBoundary>
       )}
