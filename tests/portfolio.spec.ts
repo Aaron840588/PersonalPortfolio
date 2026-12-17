@@ -8,6 +8,7 @@ for (const route of routes) {
   test(`${route} has working structure, metadata, and no critical accessibility issues`, async ({
     page,
   }) => {
+    if (route === "/") test.slow();
     const response = await page.goto(route);
 
     expect(response?.ok()).toBeTruthy();
@@ -211,6 +212,8 @@ test("project index jumps to both projects", async ({ page }) => {
 });
 
 test("scrolling pins the Blender device and reveals the desktop layer story", async ({ page, isMobile }) => {
+  test.slow();
+  const expect = test.expect.configure({ timeout: 15000 });
   if (!isMobile) await page.setViewportSize({ width: 1280, height: 720 });
   const light = page.locator("svg.hero-light path").first();
   const model = page.waitForResponse(response => response.url().endsWith("/device.glb"));
@@ -221,6 +224,7 @@ test("scrolling pins the Blender device and reveals the desktop layer story", as
   await expect(light).toHaveAttribute("vector-effect", "non-scaling-stroke");
   await expect(page.locator(".masthead")).toHaveClass(/is-animated/);
   if (!isMobile) {
+    await expect(page.locator('.sculpture [style*="device.webp"]')).toHaveCSS("opacity", "0");
     await page.evaluate(() => window.scrollTo(0, window.innerHeight * .35));
     await expect.poll(() => page.locator(".sculpture canvas").evaluate(el => {
       const rect = el.getBoundingClientRect();
