@@ -1,139 +1,68 @@
-# Aaron Tagapan Portfolio
+# Aaron Tagapan
 
-A dark, 3D portfolio for Aaron Tagapan, a BS Information Systems graduate
-focused on IT operations, systems, application support, QA/UAT, and business
-technology.
+[**View portfolio**](https://aarontagapan.vercel.app/) · [Résumé](https://aarontagapan.vercel.app/resume) · [Build and accessibility checks](https://github.com/Aaron840588/PersonalPortfolio/actions/workflows/quality.yml)
 
-The hero is a custom three-layer device. Scrolling separates the plates,
-reveals the people, process and systems story on desktop, and reassembles
-the device before the work section. Phones use a shorter sequence.
+I'm a BS Information Systems graduate focused on IT operations, application support, systems analysis, and QA/UAT. My portfolio shows how I approach the everyday work behind a business system, from tracking stock through production to managing appointments and invoices.
 
-The perspective camera pushes toward the seam and pulls back during the
-exploded view. The procedural HDR environment lights the brushed metal and
-coated glass without an external texture download.
+[![Dark portfolio homepage with a three-layer device lit by amber trails](.github/portfolio.png)](https://aarontagapan.vercel.app/)
 
-Rebuild from the repository root with Blender 5.3 and glTF Transform 4.5.1.
-Keep the vertex streams separate for Three.js geometry batching.
+## Selected work
+
+| Case study | What to explore |
+| --- | --- |
+| [H+H Hub](https://aarontagapan.vercel.app/work/hh-hub) | Follow inventory through production, costing, sales, and consignment. |
+| [Pet-Care CRM](https://aarontagapan.vercel.app/work/pet-care-crm) | Explore customer records, booking calendars, invoicing, and report exports in a pet-care operations prototype. |
+
+Both demos use fictional records and reset on refresh. H+H Hub disables private uploads, Google Sheets accounts, and push delivery. Pet-Care CRM keeps demo records in memory. The case studies link to separate proprietary projects.
+
+## How the hero works
+
+The three plates represent **people, process, and systems**. Scroll to separate them, see how the layers fit together, and bring the device back into focus. Phones use a shorter sequence.
+
+- **Model and lighting** — [Blender builds the device](tools/device.py). [Three.js and React Three Fiber](src/components/hero/SystemScene.tsx) light the brushed metal and coated glass with a procedural studio environment.
+- **Amber trails** — [A tracing script](tools/trace-light.mjs) samples the motion of a Google Flow clip. GSAP ScrollTrigger coordinates the camera and [SVG strands](src/components/hero/AmberLight.tsx) as you scroll in either direction. The browser loads the motion data without downloading a video.
+- **Accessibility** — The page shows a still image while the 3D scene loads. Reduced motion or unavailable WebGL 2 keeps that image in place. The scene pauses offscreen. Keyboard users can skip to the main content and follow visible focus indicators.
+
+## Run locally
+
+The site uses Next.js 16 App Router, React 19, TypeScript, and Tailwind CSS 4. Use **Node.js 24** and npm. The model, poster, and motion data are included.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [localhost on port 3000](http://localhost:3000). To run lint, type checking, the production build, and Playwright tests with axe-core, run the following commands.
+
+```sh
+npx playwright install chromium
+npm run check
+```
+
+<details>
+<summary>Rebuild the hero assets (optional)</summary>
+
+Run from the repository root with Blender 5.3 and glTF Transform 4.5.1. Keep vertex streams separate for geometry batching.
 
 ```sh
 blender -b --factory-startup -P tools/device.py
 npx --yes @gltf-transform/cli@4.5.1 dedup studio.glb public/device.glb --vertex-layout separate
 ```
 
-The amber ribbon uses the original Flow clip as motion data. Run
-`node tools/trace-light.mjs path/to/Flow-Amber.mp4` with FFmpeg installed
-to regenerate amber.json. GSAP interpolates the sampled centerline. SVG
-strokes scale independently of the viewport, with fewer strands on phones.
-Reduced motion uses a static path and device poster. No video is downloaded.
-
-## Stack
-
-- Next.js 16 (App Router, static output), React 19, TypeScript
-- Tailwind CSS v4 (`@theme` tokens in `src/app/globals.css`)
-- three.js with React Three Fiber (perspective camera, studio lighting), in
-  `src/components/hero/`
-- Motion for scroll-linked transforms, Lenis for smooth wheel scrolling
-- GSAP ScrollTrigger for the device and CSS view timelines for section entrances
-- Playwright and axe-core for end-to-end and accessibility checks
-
-The 3D scene loads after first paint, pauses when off-screen, uses a
-static WebP for reduced motion or when WebGL 2 is unavailable. Lenis is disabled for touch devices and reduced motion.
-
-## Local development and checks
-
-Use Node.js 24 and npm.
+To regenerate [amber.json](src/components/hero/amber.json), install FFmpeg and supply the original Flow export separately.
 
 ```sh
-npm ci
-npm run dev
-# Full production validation:
-npx playwright install chromium
-npm run check
+node tools/trace-light.mjs path/to/Flow-Amber.mp4
 ```
 
-## Deployment
+</details>
 
-The current production site is hosted on Vercel at
-[aarontagapan.vercel.app](https://aarontagapan.vercel.app/).
+## Deployment and maintenance
 
-## Routes
+Vercel deploys `main` to [aarontagapan.vercel.app](https://aarontagapan.vercel.app/). GitHub Actions runs [quality checks](.github/workflows/quality.yml) for pull requests and pushes to `main`.
 
-| Route | Purpose |
-| --- | --- |
-| `/` | Portfolio overview, selected work, experience, capabilities, and contact |
-| `/work/hh-hub` | H+H Hub case study |
-| `/work/pet-care-crm` | Pet-Care CRM case study |
-| `/resume` | Embedded résumé with open and download actions |
-| `/opengraph-image` | Generated social-sharing image |
-| `/sitemap.xml` | Generated sitemap |
-| `/robots.txt` | Generated crawler policy |
+- [Release notes](RELEASE_NOTES.md) and [validation results](VALIDATION_REPORT.md)
+- [Design tokens](src/app/globals.css) and [project content](src/data/projects.ts)
+- [Content sources](CONTENT_SOURCE.md) and [portfolio strategy](PORTFOLIO_STRATEGY.md)
 
-## Design system
-
-- Tokens live in the `@theme` block of `src/app/globals.css`: navy-black
-  ground, off-white ink, and amber for emphasis and live states.
-- Bricolage Grotesque (display) and Hanken Grotesk (text) through `next/font`.
-- The visual language is a technical drawing set: hairline rules, registration
-  ticks, numbered figures, and three layer marks (people ring, process diamond,
-  systems block) that tie sections back to the hero drawing.
-- `DESIGN_SYSTEM.md`, `design.md` and the `DESIGN_RESEARCH*.md` files record
-  earlier iterations and are kept for history; this README and the code take
-  precedence.
-
-The layout is validated from 320 to 2560 CSS pixels.
-
-## Source integrity
-
-- Identity, education, internship, training, and personal claims are grounded
-  in the supplied and independently checked résumé.
-- Project implementation claims are limited to reviewed repository and
-  deployment evidence.
-- Screenshots use synthetic or otherwise reviewed data under `public/projects/`.
-- Unsupported outcomes, metrics, credential identifiers, private-client
-  details, and an unverified TOEIC result remain omitted.
-- Both featured public repositories are presented as proprietary and not open
-  source.
-
-Supporting records:
-
-- `CONTENT_SOURCE.md` — claim and source ledger
-- `RESEARCH.md` — technical and portfolio research
-- `PORTFOLIO_STRATEGY.md` — content and presentation decisions
-- `VALIDATION_REPORT.md` — current build and browser QA evidence
-
-## Accessibility and motion
-
-The site targets WCAG 2.2 AA with semantic landmarks, one H1 per route,
-sequential headings, a skip link, visible keyboard focus, descriptive links and
-image alternatives, 24px-or-larger tap targets, and 320px reflow.
-
-Motion is limited to one orchestrated hero (the drawing inks in, a single
-request traces its route, the layers separate on scroll), scroll-linked project
-figures, and small hover states. Reduced-motion users get a still drawing and
-native scrolling; content is readable without JavaScript.
-
-## Featured demo caveats
-
-### H+H Hub
-
-The public link opens the original H+H interface backed by isolated fictional data and the existing ERP business handlers. Stock, costing, sales, consignment and production stay connected. Changes reset on refresh. Google Sheets accounts, push delivery and private uploads are intentionally unavailable; no private production database is connected.
-
-### Pet-Care CRM
-
-The demo uses fictional in-memory records. Records and service settings reset on refresh. Local production tests cover core CRUD workflows, booking calendars, invoice/report exports and backup downloads. No Firebase or Gemini calls occur during the tested demo flows. Browser/device permission flows are not exhaustively certified.
-
-## Release evidence — November 21, 2026
-
-Lint, TypeScript, production build, `npm audit` and 34 desktop/mobile Chromium
-checks (including axe) pass. A separate audit covered every route at 320, 375,
-390, 414, 768, 1024 and 1440px for overflow, clipped text, tap-target size,
-console errors, failed requests and broken links or anchors, plus a tap-through
-of every navigation path on a phone and a desktop viewport.
-
-The résumé PDF is the owner-supplied November 2026 version and includes the
-owner's phone number by their choice. "Dean's Lister" appears only in the PDF,
-not in the site text. Historical privacy findings in the demo repositories still
-require provider credential rotation and separate history remediation.
-
-Never add production credentials, private customer records, or unreviewed
-historical screenshots to this portfolio.
+Keep private records, production credentials, and unreviewed screenshots out of the repository. Older design research documents describe previous releases.

@@ -1,4 +1,16 @@
-# Current validation — October 27, 2026
+# December 17, 2026 · Interactive portfolio
+
+[Production revision 2d94fe4](https://github.com/Aaron840588/PersonalPortfolio/commit/2d94fe4079ebbb63a2a5618a9c7e9b17b96bca8a) · [PR #10 checks](https://github.com/Aaron840588/PersonalPortfolio/pull/10/checks)
+
+- All 38 local desktop and mobile Chromium checks passed, including axe scans. The final GitHub verification passed after serializing browser workers and waiting for the device to render before checking its position.
+- The home page, both case studies, and résumé showed no horizontal overflow at 320, 390, 768, 1280, 1920, and 2560 CSS pixels. The social preview was checked at 1200 × 630.
+- Vercel served the merged revision at [aarontagapan.vercel.app](https://aarontagapan.vercel.app/). The live homepage returned HTTP 200. Chromium confirmed the device canvas loaded and the amber trail changed on scroll and returned to its initial path at the top.
+
+These checks used Chromium with emulated viewports. Physical phones, Safari, Firefox, and social network caches remain unverified. Automated tests do not certify accessibility compliance.
+
+---
+
+# Historical validation — October 27, 2026
 
 Latest implementation: Next.js 16.4.3, React 19.3.1 and TypeScript 6.0.3; ivory/green editorial hero with real project previews; phone-free public résumé. Lint, TypeScript, production build and all 34 desktop/mobile Chromium tests passed in [GitHub CI](https://github.com/Aaron840588/PersonalPortfolio/actions/runs/40436861342). Checks include four-page accessibility, six viewport widths (320–2560px), links/images/PDF, headers, keyboard interaction, workflow switching without layout shifts, reduced motion and JavaScript-disabled operation. CI screenshots were reviewed. Production URLs must be checked after publishing. Safari, Firefox and physical-device flows were not tested in this run.
 
