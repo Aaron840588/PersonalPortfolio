@@ -77,7 +77,7 @@ def emblem(name, pts):
 for layer, name in enumerate(['Systems','Process','People']):
     root = bpy.data.objects.new(name,None)
     bpy.context.collection.objects.link(root)
-    root.location.z = (layer-1)*.62
+    root.location.z = (layer-1)*.73
     plate('Chassis',3.32,3.32,.32,.32,.044,'Slate',0)
     plate('LowerLip',3.27,3.27,.064,.31,.019,'Titanium',-.173)
     plate('BrightEdge',3.33,3.33,.075,.33,.018,'Titanium',.155)
@@ -103,7 +103,19 @@ for layer, name in enumerate(['Systems','Process','People']):
         plate('CoreBase',1.68,1.68,.063,.16,.018,'Brass',.414)
         plate('Core',1.59,1.59,.035,.13,.009,'Amber',.46)
         plate('Chip',1.52,1.52,.036,.13,.012,'Glass',.492)
-        plate('DieMark',.61,.61,.013,.065,.004,'Nickel',.516)
+        # Stagger the etched light paths around each processor.
+        plate('DieMark',.62,.62,.012,.065,.004,'Nickel',.516)
+        for corner in range(4):
+            a=corner*m.pi/2+m.pi/4
+            x,y=1.525*m.cos(a),1.525*m.sin(a)
+            plate('Socket',.21,.21,.056,.104,.012,'Titanium',.415,x,y,steps=4)
+            plate('InnerSocket',.157,.157,.025,.078,.005,'Black',.45,x,y,steps=4)
+            plate('Optic',.083,.083,.022,.041,.007,'Amber',.468,x,y,steps=4)
+            for i in range(3):
+                t=corner*m.pi/2
+                v=.422+.09*i
+                plate('Gate',.71,.024,.009,.011,.003,'Brass' if i!=layer else 'Amber',.517,
+                      -.065*m.cos(t)-v*m.sin(t),v*m.cos(t)-.065*m.sin(t),t,2)
     for side in range(4):
         a = side*m.pi/2
         def edge(label,w,h,offset,material,depth=1.661):
@@ -126,7 +138,7 @@ for layer, name in enumerate(['Systems','Process','People']):
         ring('Dial',.91,.006,.217,'Nickel')
         for i in range(48):
             a=m.tau*i/48
-            plate('Index',.068,.014,.009,.006,.002,'Brass',.222,.846*m.cos(a),.846*m.sin(a),a,1)
+            plate('Beacon' if i%12==0 else 'Index',.068,.014,.009,.006,.002,'Glow' if i%12==0 else 'Brass',.222,.846*m.cos(a),.846*m.sin(a),a,1)
         # The three facets echo the cube in the site navigation.
         emblem('Top',[(-.88,.47),(0,.02),(.88,.47),(0,.94)])
         emblem('Left',[(-.88,.36),(-.88,-.49),(-.06,-.94),(-.06,-.08)])
@@ -136,4 +148,4 @@ bpy.ops.export_scene.gltf(filepath=str(Path('studio.glb').resolve()),export_form
 
 if '--save-source' in sys.argv:
     bpy.context.preferences.filepaths.save_version=0
-    bpy.ops.wm.save_as_mainfile(filepath=str(Path('Studio-Device.blend').resolve()),compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(Path('Flow-Device.blend').resolve()),compress=True)

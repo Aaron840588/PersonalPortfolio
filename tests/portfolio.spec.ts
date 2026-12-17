@@ -192,6 +192,7 @@ test("reduced motion keeps the hero static and skips smooth scrolling", async ({
   await page.goto("http://127.0.0.1:3100/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator(".sculpture canvas")).toHaveCount(0);
+  await expect(page.locator(".hero-light")).not.toHaveAttribute("src");
   await expect(page.locator(".sculpture [style]")).toHaveCSS("background-image", /device\.webp/);
   expect(await page.evaluate(() => document.documentElement.classList.contains("lenis"))).toBe(false);
   await context.close();
@@ -222,10 +223,16 @@ test("scrolling pins the Blender device and reveals the desktop layer story", as
     })).toBeLessThan(2);
   }
   await page.evaluate(() => window.scrollTo(0, window.innerHeight * (innerWidth < 1024 ? .3 : .9)));
+  const light = page.locator("video.hero-light");
+  await expect.poll(() => light.evaluate(el => (el as HTMLVideoElement).currentTime)).toBeGreaterThan(4);
   if (!isMobile) await expect(page.locator(".layer-row").last()).toHaveCSS("opacity", "1");
   await expect.poll(() => page.locator(".hero-stage").evaluate(el => el.getBoundingClientRect().top)).toBe(0);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page.locator(".hero-exit")).toHaveCSS("opacity", "1");
+  await expect.poll(() => light.evaluate(el => (el as HTMLVideoElement).currentTime)).toBeLessThan(.05);
+  await expect.poll(() => page.locator(".sculpture canvas").evaluate(el =>
+    Math.abs(el.clientWidth - el.closest(".sculpture")!.clientWidth),
+  )).toBeLessThan(2);
 });
 
 test("the portfolio remains usable if the device cannot load", async ({ page }) => {

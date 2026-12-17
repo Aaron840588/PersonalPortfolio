@@ -79,6 +79,9 @@ export function finish(source: THREE.MeshStandardMaterial, layer: string, gap: {
       if (cover<.5 && localP.y>.22) {
         outgoingLight += amber*.35*exp(-abs(localP.y-.314)*29.);
       }
+      // Warm travelling reflection on the chassis as the layers lift.
+      float sweep = localP.x + .22*localP.z - mix(-2.4,2.4,openGap);
+      outgoingLight += amber * .23 * exp(-3.*sweep*sweep) * (1.-smoothstep(.05,.29,abs(localP.y)));
       #include <opaque_fragment>
     `);
   };

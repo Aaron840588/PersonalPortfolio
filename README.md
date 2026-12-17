@@ -20,6 +20,12 @@ blender -b --factory-startup -P tools/device.py
 npx --yes @gltf-transform/cli@4.5.1 dedup studio.glb public/device.glb --vertex-layout separate
 ```
 
+The amber light behind the device is an eight-second Google Flow clip.
+A muted H.264 copy at 896 × 504 with keyframes every half second follows
+scroll progress in both directions. The model and camera remain live.
+Reduced motion uses only the poster, and browsers reporting Save-Data skip
+the clip. A missing video leaves the dark WebGL scene usable.
+
 ## Stack
 
 - Next.js 16 (App Router, static output), React 19, TypeScript

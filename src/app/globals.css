@@ -249,6 +249,33 @@
 }
 
 
+/* The film lives behind the interactive model. Keep text on a dark ground. */
+.hero-light {
+  position: absolute;
+  inset: 4rem 0 auto;
+  width: 100%;
+  height: clamp(15rem, 37svh, 30rem);
+  object-fit: cover;
+  mix-blend-mode: screen;
+  mask-image: linear-gradient(transparent, black 18%, black 80%, transparent);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.hero-light[data-ready] { opacity: .75; }
+
+@media (min-width: 64rem) {
+  .hero-light {
+    --reveal: 32%;
+    inset: 0;
+    height: 100%;
+    object-fit: fill;
+    mask-image: linear-gradient(90deg, transparent var(--reveal), black calc(var(--reveal) + 30%)),
+      linear-gradient(transparent, black 18%, black 80%, transparent);
+    mask-composite: intersect;
+  }
+}
+
 .sculpture {
   position: relative;
   margin: 4rem auto 0;
@@ -309,10 +336,20 @@
     position: sticky;
     top: 0;
   }
-  /* Give sticky content room to travel, even when the stage is taller than a phone. */
-  .is-animated::after { content: ""; display: block; height: 48svh; }
+  /* Reserve the scroll distance before the lazy 3D bundle loads so that
+     early anchor clicks land at the same position after hydration. */
+  @media (scripting: enabled) {
+    .masthead:not(:has([data-static]))::after {
+      content: "";
+      display: block;
+      height: 48svh;
+    }
+    @media (min-width: 64rem) {
+      .masthead:not(:has([data-static]))::after { height: 143svh; }
+    }
+  }
   @media (min-width: 64rem) {
-    .is-animated::after { height: 143svh; }
+
     .is-animated .layer-story {
       display: grid;
       position: absolute;

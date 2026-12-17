@@ -45,6 +45,7 @@ export default function Home() {
         className="masthead relative isolate"
       >
         <div className="hero-stage relative flex min-h-svh flex-col overflow-hidden">
+        <video className="hero-light" muted playsInline aria-hidden="true" preload="none" />
         <div className="sculpture">
           <HeroScene />
           <div aria-hidden="true" className="scroll-hint"><span /> Scroll to explore</div>
