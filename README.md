@@ -20,11 +20,11 @@ blender -b --factory-startup -P tools/device.py
 npx --yes @gltf-transform/cli@4.5.1 dedup studio.glb public/device.glb --vertex-layout separate
 ```
 
-The amber light behind the device is an eight-second Google Flow clip.
-A muted H.264 copy at 896 × 504 with keyframes every half second follows
-scroll progress in both directions. The model and camera remain live.
-Reduced motion uses only the poster, and browsers reporting Save-Data skip
-the clip. A missing video leaves the dark WebGL scene usable.
+The amber ribbon uses the original Flow clip as motion data. Run
+`node tools/trace-light.mjs path/to/Flow-Amber.mp4` with FFmpeg installed
+to regenerate amber.json. GSAP interpolates the sampled centerline. SVG
+strokes scale independently of the viewport, with fewer strands on phones.
+Reduced motion uses a static path and device poster. No video is downloaded.
 
 ## Stack
 

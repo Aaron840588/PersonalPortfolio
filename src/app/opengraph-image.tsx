@@ -31,71 +31,54 @@ export default function OpenGraphImage() {
             justifyContent: "space-between",
             paddingBottom: 20,
             borderBottom: `1px solid ${color.rule}`,
-            fontSize: 20,
+            fontSize: 26,
           }}
         >
           <span style={{ fontWeight: 700, letterSpacing: -0.4 }}>Aaron Tagapan</span>
           <span style={{ color: color.muted, fontSize: 16, letterSpacing: 1.4 }}>
-            Portfolio 2026
+            aarontagapan.vercel.app
           </span>
         </div>
 
         <div
           style={{
             display: "flex",
-            alignItems: "flex-end",
+            alignItems: "center",
             justifyContent: "space-between",
             gap: 58,
           }}
         >
-          <div style={{ display: "flex", flexDirection: "column", maxWidth: 850 }}>
+          <div style={{ display: "flex", flexDirection: "column", width: 700 }}>
             <span
               style={{
                 marginBottom: 22,
                 color: color.accent,
-                fontSize: 17,
+                fontSize: 21,
                 fontWeight: 700,
                 letterSpacing: 1.6,
               }}
             >
               IT operations, systems and support
             </span>
-            <span
-              style={{
+            {["People, process", "and the systems", "between them."].map((line, index) => (
+              <span key={line} style={{
                 fontFamily: font.display,
-                fontSize: 70,
+                fontSize: 76,
                 fontWeight: 700,
-                lineHeight: 0.98,
+                lineHeight: 1.04,
                 letterSpacing: -2.2,
-              }}
-            >
-              People, process and the systems between them.
-            </span>
+                color: index === 2 ? color.spark : color.ink,
+              }}>{line}</span>
+            ))}
           </div>
-
-          <div
-            style={{
-              width: 176,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "flex-start",
-              padding: "18px 20px",
-              borderTop: `6px solid ${color.accent}`,
-              background: color.paperAlt,
-              color: color.inkSoft,
-            }}
-          >
-            <span style={{ marginBottom: 24, fontSize: 13, letterSpacing: 1.2 }}>
-              Practice
-            </span>
-            <span style={{ fontSize: 18, lineHeight: 1.35 }}>
-              Operations
-              <br />
-              Systems
-              <br />
-              Support
-            </span>
-          </div>
+          <svg width="300" height="280" viewBox="0 0 300 280">
+            {[148, 86, 24].map(y => (
+              <path key={y} d={`M 14 ${y+51} l 136 -51 136 51 v 13 l -136 51 -136 -51 Z`}
+                fill={color.paperAlt} stroke={color.spark} strokeWidth="3" />
+            ))}
+            <path d="M 14 75 L 150 126 L 286 75" fill="none" stroke={color.muted} strokeWidth="2" />
+            <path d="M 114 73 L 150 58 L 186 73 L 150 88 Z" fill={color.spark} />
+          </svg>
         </div>
 
         <div

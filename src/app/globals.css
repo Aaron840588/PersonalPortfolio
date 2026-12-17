@@ -88,6 +88,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.55rem;
+    white-space: nowrap;
     min-height: 2.875rem;
     padding: 0 1.25rem;
     border-radius: 0.5rem;
@@ -180,7 +181,7 @@
     inset: 0;
     border-radius: inherit;
     background: var(--color-spark);
-    animation: live-ping 2.4s var(--ease-out-expo) infinite;
+    animation: live-ping 2s var(--ease-out-expo) 2;
   }
 
   .grain {
@@ -249,30 +250,29 @@
 }
 
 
-/* The film lives behind the interactive model. Keep text on a dark ground. */
+/* Fade all strands together, keeping their edges at native resolution. */
 .hero-light {
   position: absolute;
   inset: 4rem 0 auto;
   width: 100%;
   height: clamp(15rem, 37svh, 30rem);
-  object-fit: cover;
-  mix-blend-mode: screen;
-  mask-image: linear-gradient(transparent, black 18%, black 80%, transparent);
   pointer-events: none;
-  opacity: 0;
+  opacity: .78;
 }
 
-.hero-light[data-ready] { opacity: .75; }
+@media (max-width: 40rem) {
+  .hero-light { width: 160%; left: -30%; }
+  .hero-light path:nth-child(even) { display: none; }
+}
 
 @media (min-width: 64rem) {
   .hero-light {
     --reveal: 32%;
     inset: 0;
     height: 100%;
-    object-fit: fill;
-    mask-image: linear-gradient(90deg, transparent var(--reveal), black calc(var(--reveal) + 30%)),
-      linear-gradient(transparent, black 18%, black 80%, transparent);
-    mask-composite: intersect;
+    mask-image: linear-gradient(90deg, transparent var(--reveal),
+      #0002 calc(var(--reveal) + 8%), #0008 calc(var(--reveal) + 16%),
+      #000e calc(var(--reveal) + 24%), black calc(var(--reveal) + 32%));
   }
 }
 
@@ -285,7 +285,7 @@
 }
 
 .sculpture canvas {
-  background: radial-gradient(ellipse closest-side, #26365770, transparent);
+  background: radial-gradient(ellipse closest-side, #26365770, #26365752 35%, #26365718 73%, transparent);
 }
 
 .hero-line { font-size: min(1em, 12vw); }
@@ -383,7 +383,8 @@
       align-items: center;
       justify-content: center;
       gap: .8rem;
-      font-size: .8rem;
+      font-size: .875rem;
+      font-weight: 500;
       color: var(--color-ink-2);
     }
     .scroll-hint span { height: 1px; width: 2rem; background: var(--color-spark); }

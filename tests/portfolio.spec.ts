@@ -192,7 +192,8 @@ test("reduced motion keeps the hero static and skips smooth scrolling", async ({
   await page.goto("http://127.0.0.1:3100/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator(".sculpture canvas")).toHaveCount(0);
-  await expect(page.locator(".hero-light")).not.toHaveAttribute("src");
+  await expect(page.locator("video.hero-light")).toHaveCount(0);
+  await expect(page.locator("svg.hero-light")).toBeVisible();
   await expect(page.locator(".sculpture [style]")).toHaveCSS("background-image", /device\.webp/);
   expect(await page.evaluate(() => document.documentElement.classList.contains("lenis"))).toBe(false);
   await context.close();
@@ -211,9 +212,13 @@ test("project index jumps to both projects", async ({ page }) => {
 
 test("scrolling pins the Blender device and reveals the desktop layer story", async ({ page, isMobile }) => {
   if (!isMobile) await page.setViewportSize({ width: 1280, height: 720 });
+  const light = page.locator("svg.hero-light path").first();
   const model = page.waitForResponse(response => response.url().endsWith("/device.glb"));
   await page.goto("/");
   expect((await model).ok()).toBeTruthy();
+  const initial = await light.getAttribute("d");
+  expect(initial).toBeTruthy();
+  await expect(light).toHaveAttribute("vector-effect", "non-scaling-stroke");
   await expect(page.locator(".masthead")).toHaveClass(/is-animated/);
   if (!isMobile) {
     await page.evaluate(() => window.scrollTo(0, window.innerHeight * .35));
@@ -223,13 +228,12 @@ test("scrolling pins the Blender device and reveals the desktop layer story", as
     })).toBeLessThan(2);
   }
   await page.evaluate(() => window.scrollTo(0, window.innerHeight * (innerWidth < 1024 ? .3 : .9)));
-  const light = page.locator("video.hero-light");
-  await expect.poll(() => light.evaluate(el => (el as HTMLVideoElement).currentTime)).toBeGreaterThan(4);
+  await expect(light).not.toHaveAttribute("d", initial!);
   if (!isMobile) await expect(page.locator(".layer-row").last()).toHaveCSS("opacity", "1");
   await expect.poll(() => page.locator(".hero-stage").evaluate(el => el.getBoundingClientRect().top)).toBe(0);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page.locator(".hero-exit")).toHaveCSS("opacity", "1");
-  await expect.poll(() => light.evaluate(el => (el as HTMLVideoElement).currentTime)).toBeLessThan(.05);
+  await expect(light).toHaveAttribute("d", initial!);
   await expect.poll(() => page.locator(".sculpture canvas").evaluate(el =>
     Math.abs(el.clientWidth - el.closest(".sculpture")!.clientWidth),
   )).toBeLessThan(2);

@@ -8,6 +8,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
+import { drawLight } from "./AmberLight";
 import { finish, studioMap } from "./studio";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -82,7 +83,7 @@ function Device({ shot, onDrawn }: SceneProps & { shot: Shot }) {
 
   useFrame(({ size: frame, clock, camera, scene: world }, delta) => {
     const model = device.current!;
-    const time = clock.elapsedTime;
+    const time = Math.min(4, clock.elapsedTime);
     const ease = 1 - Math.exp(-delta*14);
     model.userData.gap.value = shot.spread;
     const fit = Math.max(1, frame.height / frame.width);
@@ -113,26 +114,9 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     const el = container.current!;
     const hero = el.closest<HTMLElement>(".masthead")!;
     const stage = el.closest<HTMLElement>(".sculpture")!;
-    const film = hero.querySelector<HTMLVideoElement>(".hero-light")!;
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    // Seek to the newest requested frame once decoding catches up. Never queue
-    // intermediate frames during a fast fling or an anchor jump.
+    const light = hero.querySelector<SVGSVGElement>(".hero-light")!;
+    const paths = light.querySelectorAll("path");
     const playhead = { progress: 0 };
-    const seek = () => {
-      if (film.seeking || !Number.isFinite(film.duration)) return;
-      const time = playhead.progress * Math.max(0, film.duration - 1 / 24);
-      if (Math.abs(film.currentTime - time) > 1 / 48) film.currentTime = time;
-    };
-    const loaded = () => {
-      film.dataset.ready = "true";
-      seek();
-    };
-    if (!connection?.saveData) {
-      film.addEventListener("loadeddata", loaded);
-      film.addEventListener("seeked", seek);
-      film.preload = "auto";
-      film.src = "/amber-light.mp4";
-    }
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
     observer.observe(el);
     const media = gsap.matchMedia();
@@ -143,7 +127,7 @@ export default function SystemScene({ onDrawn }: SceneProps) {
         scrollTrigger: { trigger: hero, start: "top top", end: () => "+=" + (hero.offsetHeight - hero.firstElementChild!.clientHeight), scrub: .28, invalidateOnRefresh: true },
       });
       timeline.fromTo(playhead, { progress: 0 }, {
-        progress: 1, ease: "none", duration: 1, onUpdate: seek,
+        progress: 1, ease: "none", duration: 1, onUpdate: () => drawLight(paths, playhead.progress),
       }, 0);
       // Push in on the lit seam, crane up through the separation,
       // then orbit the exposed stack before its final docking motion.
@@ -154,8 +138,8 @@ export default function SystemScene({ onDrawn }: SceneProps) {
         .to(".scroll-hint", { autoAlpha: 0, duration: .08 }, 0);
       if (desktop) {
         // Open the full width of the moving light only while the copy is away.
-        timeline.to(film, { "--reveal": "-30%", duration: .16 }, .07)
-          .to(film, { "--reveal": "32%", duration: .15 }, .30)
+        timeline.to(light, { "--reveal": "-30%", duration: .16 }, .07)
+          .to(light, { "--reveal": "32%", duration: .15 }, .30)
           .to(el, { scale: 1.36, duration: .15, ease: "sine.inOut" }, .09)
           .to(el, { scale: 1, duration: .18, ease: "sine.inOut" }, .265)
           .to(".hero-exit", { autoAlpha: 0, y: -65, duration: .14 }, .005)
@@ -172,11 +156,7 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     return () => {
       observer.disconnect();
       media.revert();
-      film.removeEventListener("loadeddata", loaded);
-      film.removeEventListener("seeked", seek);
-      delete film.dataset.ready;
-      film.removeAttribute("src");
-      film.load();
+      drawLight(paths, 0);
     };
   }, [shot]);
 
