@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
-type Uniform = { value: number };
+import { clamp, type Drive, stagger, surface } from "./paint";
+
 type Layer = "People" | "Process" | "Systems";
 export type Shot = Record<Layer, number> & {
   /** 0 is closed up, 1 is fully apart. */
@@ -45,15 +46,6 @@ const LEAN = { open: -.3, apart: -.8, People: -.34, Process: -1.16, Systems: 1.5
 /** Hinge to the middle of the lid. */
 const HALF = 1.15;
 
-const clamp = (value: number) => Math.min(1, Math.max(0, value));
-/** Overshoots a little, so parts pop rather than slide. */
-const pop = (t: number) => 1 + 2.5 * (t - 1) ** 3 + 1.5 * (t - 1) ** 2;
-/** Each part's own share of the shared movement. */
-const turnOf = (progress: number, late: number, overlap = 1.1) => pop(clamp(progress * (1 + overlap) - late * overlap));
-
-type Drive = { level: Uniform; move: Uniform; glow: Uniform };
-const SHARED = "varying vec2 vPaint;\nvarying vec2 vExtra;\nuniform float move;\n";
-
 /** The display makes its own light, so it skips lighting altogether. */
 function display(art: THREE.Texture, drive: Drive) {
   const material = new THREE.MeshBasicMaterial({ map: art });
@@ -66,49 +58,6 @@ function display(art: THREE.Texture, drive: Drive) {
       transformed.y -= move * uv1.x * .2;`);
     shader.fragmentShader = "uniform float level;\nuniform float glow;\n" + shader.fragmentShader
       .replace("#include <opaque_fragment>", "outgoingLight *= level * glow;\n#include <opaque_fragment>");
-  };
-  return material;
-}
-
-/**
- * Plain parts carry colour, metal, roughness and glow on their vertices, so a
- * part is one draw call. The square undoes the encoding from tools/laptop.py.
- */
-function surface(kind: string, thin: boolean, art: THREE.Texture, drive: Drive) {
-  const material = new THREE.MeshStandardMaterial();
-  if (kind === "Paint") {
-    material.vertexColors = true;
-    if (thin) material.side = THREE.DoubleSide;
-  } else if (kind === "Art") {
-    material.map = art;
-  } else {
-    material.emissiveMap = art;
-    material.emissive.set("#fff");
-    material.color.setRGB(.02, .024, .034);
-    material.roughness = .46;
-  }
-  material.customProgramCacheKey = () => `laptop-${kind}`;
-  material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, drive);
-    shader.vertexShader = SHARED + "#ifndef USE_UV1\nattribute vec2 uv1;\n#endif\n" + shader.vertexShader.replace("#include <begin_vertex>", `
-      #include <begin_vertex>
-      vPaint = uv;
-      vExtra = uv1;
-      ${kind === "Keys" ? `float t = clamp(abs(move) * 2.0 - uv1.y, 0.0, 1.0) - 1.0;
-      transformed.y += .16 * (1.0 + 2.9 * t * t * t + 1.9 * t * t);` : ""}`);
-    let code = shader.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight *= level;\n#include <opaque_fragment>");
-    if (kind === "Paint") {
-      code = code
-        .replace("#include <color_fragment>", "diffuseColor.rgb = vColor.rgb * vColor.rgb * (1.0 - .85 * vExtra.x);")
-        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vPaint.y;")
-        .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vPaint.x;")
-        // Black glass would mirror the lamps as a flat grey, so calm it down.
-        .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nif (vPaint.y < .1) { reflectedLight.indirectSpecular *= .3; reflectedLight.directSpecular *= .4; }")
-        .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance = vColor.rgb * vColor.rgb * vExtra.x * glow;");
-    } else if (kind === "Keys") {
-      code = code.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= glow;");
-    }
-    shader.fragmentShader = "uniform float level;\nuniform float glow;\n" + SHARED + code;
   };
   return material;
 }
@@ -169,10 +118,10 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, sharp = 
     for (const { name, plan, object, level, move, glow, scale, home } of pieces) {
       // Nothing inside the closed case is worth drawing.
       object.visible = spread > 0 || !inside.has(name) || (name === "Switches" && hello > 0);
-      const out = turnOf(spread, plan.late);
+      const out = stagger(spread, plan.late);
       const focus = shot[plan.layer];
       // Parts answer one after another here too, which keeps the stack lively.
-      const share = layers.map(layer => turnOf(shot[layer], plan.late, .5));
+      const share = layers.map(layer => stagger(shot[layer], plan.late, .5));
       const rest = 1 - share[0] - share[1] - share[2];
       const [y, z] = [0, 1].map(axis => plan.apart[axis] * rest
         + layers.reduce((sum, layer, i) => sum + plan[layer][axis] * share[i], 0));

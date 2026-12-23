@@ -6,21 +6,24 @@ Writes laptop.glb and keys.json. With --art it also renders the two detailed
 surfaces, deck.png and board.png, that tools/laptop-art.mjs packs with the
 screen and the key letters into one texture.
 
-To keep the browser fast, every plain part is a single mesh. Its colour and
-baked shadow are vertex colours, and its first UV holds (metal, roughness).
-The second UV holds (glow, delay or depth) for the scene's shader.
+Plain parts follow kit.py. The laptop adds a depth for the cards that float off
+its screen, and a delay for each key.
 """
 import json
 import random
 import sys
 
-import bpy
-import bmesh
-import math as m
-from mathutils import Euler, Vector
+from pathlib import Path
 
-import objects as o
-from objects import lathe, out, part, slab, tube
+import bpy
+import math as m
+from mathutils import Euler
+
+import kit as o
+from kit import UP, lathe, paint_uv, part, rim, screw, slab, tile, tray, tube
+
+out = Path(sys.argv[1]).resolve()
+out.mkdir(parents=True, exist_ok=True)
 
 W, D = 3.5, 2.36
 SIZE = 2048
@@ -49,7 +52,6 @@ o.PALETTE.update({
     "Screen": ((1, 1, 1), 0, .1, 1),
     "Keycap": ((.02, .024, .034), 0, .5, 0),
 })
-UP = (m.pi / 2, 0, 0)
 
 ROWS = [
     (.108, [("esc", 1.35)] + [(f"F{i}", 1) for i in range(1, 13)] + [("⏻", 1.35)]),
@@ -81,17 +83,6 @@ def pixels(box, u, v):
     return (x + u * w) / SIZE, 1 - (y + v * h) / SIZE
 
 
-def paint_uv(obj, uv, second=(0, 0)):
-    mesh = obj.data
-    first = mesh.uv_layers.new(name="UVMap")
-    other = mesh.uv_layers.new(name="Extra")
-    for loop in mesh.loops:
-        co = mesh.vertices[loop.vertex_index].co
-        first.data[loop.index].uv = [min(1, max(0, share)) for share in uv(co)]
-        other.data[loop.index].uv = (second[0], 1 - second[1])
-    obj["done"] = True
-
-
 def plate(corners, at, mat, uv, r=.1):
     """One flat rounded face pointing up."""
     (x0, y0, x1, y1), pts, steps = corners, [], 8
@@ -106,49 +97,11 @@ def plate(corners, at, mat, uv, r=.1):
     return obj
 
 
-def tile(x, y, w, d, z, mat):
-    """A flat rectangle with clipped corners."""
-    c, a, b = min(w, d) * .14, w / 2, d / 2
-    mesh = bpy.data.meshes.new("Tile")
-    mesh.from_pydata([(-a + c, -b, 0), (a - c, -b, 0), (a, -b + c, 0), (a, b - c, 0), (a - c, b, 0), (-a + c, b, 0), (-a, b - c, 0), (-a, -b + c, 0)], [], [tuple(range(8))])
-    return o.add(mesh, mat, (x, y, z), smooth=False)
-
-
-def tray(w, d, h, wall, floor, r, mat):
-    """An open case: rolled outer wall, bright rim, recessed floor."""
-    rings, n, steps = [], 0, 8
-    outline = [(-.03, 0), (-.008, .008), (0, .03), (0, h - .008), (-.004, h), (-wall, h), (-wall, floor)]
-    verts, faces = [], []
-    for j, (grow, z) in enumerate(outline):
-        n = 0
-        for k in range(4):
-            cx = (1 if k in (0, 3) else -1) * (w / 2 - r)
-            cy = (1 if k < 2 else -1) * (d / 2 - r)
-            for i in range(steps + 1):
-                a = k * m.pi / 2 + i * m.pi / (2 * steps)
-                q = max(.01, r + grow)
-                verts.append((cx + q * m.cos(a), cy + q * m.sin(a), z))
-                n += 1
-        if j:
-            faces += [((j - 1) * n + i, (j - 1) * n + (i + 1) % n, j * n + (i + 1) % n, j * n + i) for i in range(n)]
-    faces += [tuple(reversed(range(n))), tuple(range(len(verts) - n, len(verts)))]
-    mesh = bpy.data.meshes.new("Tray")
-    mesh.from_pydata(verts, [], faces)
-    obj = o.add(mesh, mat)
-    for face in mesh.polygons:
-        face.use_smooth = abs(face.normal.z) < .9
-    return obj
-
-
 def port(side, y, wide, tall, z, r=.02):
     x = side * (W / 2 - .012)
     turn = (m.pi / 2, 0, m.pi / 2)
     slab(wide + .022, tall + .022, .03, "Edge", (x, y, z), r=r + .01, bevel=.004, turn=turn, steps=3)
     slab(wide, tall, .036, "Glass", (x, y, z), r=r, bevel=.002, turn=turn, steps=3)
-
-
-def screw(x, y, z, mat="Steel", r=.034):
-    lathe([(0, z + .006), (r * .45, z + .006), (r * .5, z + .014), (r * .85, z + .014), (r, z + .004), (r, z - .01)], mat, (x, y, 0), steps=8)
 
 
 def base():
@@ -167,15 +120,6 @@ def base():
     for side in (-1, 1):
         for i in range(9):
             slab(.6, .02, .006, "Glass", (side * 1.17, .2 + .07 * i, .032), r=.008, bevel=.001, steps=1)
-
-
-def rim(w, d, r, steps=8):
-    pts = []
-    for k in range(4):
-        cx = (1 if k in (0, 3) else -1) * (w / 2 - r)
-        cy = (1 if k < 2 else -1) * (d / 2 - r)
-        pts += [(cx + r * m.cos(a), cy + r * m.sin(a)) for a in [k * m.pi / 2 + i * m.pi / (2 * steps) for i in range(steps + 1)]]
-    return pts
 
 
 def battery():
@@ -354,68 +298,6 @@ def panel():
         card(228 + bx, 217 + 492 - tall, 56, tall, ATLAS["today" if i == 5 else "bar"], .7 + .06 * i, 10)
 
 
-def trim(obj):
-    """Remove faces that look straight down; the scene is only seen from above."""
-    bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    spin = obj.rotation_euler.to_matrix()
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if (spin @ f.normal).z < -.6], context="FACES")
-    bm.to_mesh(obj.data)
-    bm.free()
-
-
-def finish():
-    """Bake soft contact shadows into vertex colours, then merge each part."""
-    scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
-    scene.cycles.samples = 48
-    world = bpy.data.worlds.new("Bake")
-    scene.world = world
-    world.light_settings.distance = .22
-    layer = {"Base": 0, "Battery": 1, "Board": 1, "Cooling": 2, "FanL": 2, "FanR": 2, "Deck": 3, "Switches": 3, "Keys": 4, "Lid": 5, "Panel": 6}
-    for holder in [x for x in bpy.data.objects if x.type == "EMPTY"]:
-        for child in holder.children:
-            if holder.name not in ("Lid", "Panel", "FanL", "FanR"):
-                trim(child)
-            mesh, mat = child.data, o.PALETTE[child.data.materials[0].name]
-            (r, g, b), metal, rough, glow = mat
-            if not child.get("done"):
-                paint_uv(child, lambda co: (metal, 1 - rough), (glow, 0))
-            tint = mesh.color_attributes.new("Tint", "FLOAT_COLOR", "CORNER")
-            for item in tint.data:
-                item.color = (r, g, b, 1)
-            mesh.color_attributes.new("Shade", "FLOAT_COLOR", "CORNER")
-            mesh.color_attributes.active_color = mesh.color_attributes["Shade"]
-            mesh.color_attributes.render_color_index = 1
-            name = mesh.materials[0].name
-            if name not in ("Art", "Screen", "Keycap"):
-                mesh.materials.clear()
-                mesh.materials.append(bpy.data.materials["Shell"])
-    o.join()
-    meshes = [x for x in bpy.data.objects if x.type == "MESH"]
-    for obj in meshes:
-        kind = obj.data.materials[0].name
-        if kind not in ("Screen", "Art", "Keycap"):
-            for other in meshes:
-                other.hide_render = layer[other.parent.name] != layer[obj.parent.name]
-            with bpy.context.temp_override(active_object=obj, object=obj, selected_objects=[obj], selected_editable_objects=[obj]):
-                bpy.context.view_layer.objects.active = obj
-                bpy.ops.object.select_all(action="DESELECT")
-                obj.select_set(True)
-                bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
-        tint, shade = obj.data.color_attributes["Tint"], obj.data.color_attributes["Shade"]
-        plain = kind in ("Screen", "Art", "Keycap")
-        for a, b in zip(tint.data, shade.data):
-            dark = 1 if plain else .22 + .78 * min(1, b.color[0] * 1.25)
-            # Square roots keep dark tones smooth in eight bits.
-            b.color = (*[m.sqrt(c * dark) for c in a.color[:3]], 1)
-        obj.data.color_attributes.remove(tint)
-        names = {"Screen": "Screen", "Art": "Art", "Keycap": "Keys"}
-        final = bpy.data.materials.get(names.get(kind, "Paint")) or bpy.data.materials.new(names.get(kind, "Paint"))
-        obj.data.materials.clear()
-        obj.data.materials.append(final)
-
-
 def flat_material(name, color):
     """Colour times ambient occlusion, with no lighting."""
     mat = bpy.data.materials.new(name)
@@ -532,10 +414,9 @@ if "--art" in sys.argv:
 o.reset()
 for build in (base, battery, board, cooling, lambda: blades("FanL", -1.17), lambda: blades("FanR", 1.17), deck, switches, keys, lid, panel):
     build()
-finish()
-bpy.ops.export_scene.gltf(filepath=str(out / "laptop.glb"), export_format="GLB", export_cameras=False, export_image_format="NONE", export_vertex_color="ACTIVE", export_all_vertex_colors=False)
+o.finish(
+    {"Base": 0, "Battery": 1, "Board": 1, "Cooling": 2, "FanL": 2, "FanR": 2, "Deck": 3, "Switches": 3, "Keys": 4, "Lid": 5, "Panel": 6},
+    below=("Base", "Battery", "Board", "Cooling", "Deck", "Switches", "Keys"),
+)
+o.export(out / "laptop.glb")
 (out / "keys.json").write_text(json.dumps({"box": KEYS, "keys": layout()}))
-for obj in bpy.data.objects:
-    if obj.type == "MESH":
-        print("PART", obj.name, obj.data.materials[0].name, sum(len(p.vertices) - 2 for p in obj.data.polygons))
-print("LAPTOP", sum(len(p.vertices) - 2 for x in bpy.data.objects if x.type == "MESH" for p in x.data.polygons), "triangles", (out / "laptop.glb").stat().st_size // 1024, "KB")

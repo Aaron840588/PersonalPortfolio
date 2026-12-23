@@ -22,7 +22,7 @@ The hero is a laptop running a small operations dashboard. Scroll to turn it onc
 - **Models** — [One Blender script](tools/laptop.py) builds the laptop and [another](tools/objects.py) the server, clipboard and headset. Soft shadows are baked into vertex colours, so each plain part of the laptop is a single draw call with no texture.
 - **Artwork** — [One image](tools/laptop-art.mjs) holds the dashboard, the key letters, the circuit board and the speaker grille.
 - **Hero** — [The laptop's parts](src/components/hero/laptop.ts) and [its scroll timeline](src/components/hero/SystemScene.tsx) use Three.js, React Three Fiber and GSAP. A frame is drawn only when you scroll or move the pointer, and slower devices drop to a lighter resolution.
-- **Section objects** — [One small canvas](src/components/hero/objects.ts) is shared by the server, clipboard and headset. Each makes one full turn as its section crosses the screen.
+- **Section objects** — [Three short acts](src/components/hero/acts.ts) share [one small canvas](src/components/hero/objects.ts). The server's drawers slide out and its lights come on, the clipboard's pages fan out while a pen ticks them off, and the headset comes apart around its speakers. Each makes one full turn as its section crosses the screen, slowing down in the middle.
 - **Amber trails** — [A tracing script](tools/trace-light.mjs) samples the motion of a Google Flow clip. GSAP ScrollTrigger coordinates the camera and [SVG strands](src/components/hero/AmberLight.tsx) as you scroll in either direction. The browser loads the motion data without downloading a video.
 - **Accessibility** — Each object shows a still image until its 3D model loads. Reduced motion or unavailable WebGL 2 keeps the stills in place. Keyboard users can skip to the main content and follow visible focus indicators.
 
@@ -45,25 +45,28 @@ npm run check
 <details>
 <summary>Rebuild the hero assets (optional)</summary>
 
-Run from the repository root with Python 3.13, `pip install bpy==5.3.0 pillow`, and glTF Transform 4.5.1.
-
-```sh
-python tools/objects.py ../objects --stills
-for name in server clipboard headset; do
-  npx --yes @gltf-transform/cli@4.5.1 optimize ../objects/$name.glb public/models/$name.glb \
-    --compress quantize --texture-compress false --simplify false --join false \
-    --flatten false --instance false --palette false --prune-attributes false
-  python -c "from PIL import Image; Image.open('../objects/$name.png').save('public/models/$name.webp', quality=84)"
-done
-```
-
-The laptop also needs its artwork packed. Its still, `laptop.webp`, is a 1000×900 capture of the live scene's opening pose.
+Run from the repository root with Python 3.13, `pip install bpy==5.3.0 pillow`, and glTF Transform 4.5.1. [kit.py](tools/kit.py) holds the shared modelling tools.
 
 ```sh
 python tools/laptop.py ../objects --art
+python tools/objects.py ../objects
 node tools/laptop-art.mjs ../objects
-npx --yes @gltf-transform/cli@4.5.1 quantize ../objects/laptop.glb public/models/laptop.glb --quantize-normal 8
-python -c "from PIL import Image; Image.open('../objects/laptop-art.png').convert('RGB').save('public/models/laptop-art.webp', quality=82)"
+node tools/clipboard-art.mjs ../objects
+for name in laptop server clipboard headset; do
+  npx --yes @gltf-transform/cli@4.5.1 quantize ../objects/$name.glb public/models/$name.glb --quantize-normal 8
+done
+for name in laptop-art clipboard-art; do
+  python -c "from PIL import Image; Image.open('../objects/$name.png').convert('RGB').save('public/models/$name.webp', quality=82)"
+done
+```
+
+The loading stills come from the site itself. Start it, then run the following commands.
+
+```sh
+node tools/stills.mjs http://localhost:3000 ../objects
+for name in laptop server clipboard headset; do
+  python -c "from PIL import Image; Image.open('../objects/$name.png').save('public/models/$name.webp', quality=84)"
+done
 ```
 
 To regenerate [amber.json](src/components/hero/amber.json), install FFmpeg and supply the original Flow export separately.

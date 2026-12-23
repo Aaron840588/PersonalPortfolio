@@ -350,27 +350,31 @@
   }
 }
 
-/* A still until the live object is drawn over it. */
+/* A still until the live object is drawn over it. The picture reaches past its
+   slot, so parts have room to come away without pushing the text around. */
 .layer-object {
   position: relative;
   display: block;
   flex: none;
-  width: 9rem;
+  width: 10rem;
   aspect-ratio: 1;
-  margin: -1.5rem -.5rem -1rem 0;
+  /* The canvas is larger than its slot; the right margin keeps it on narrow screens. */
+  margin: -1.5rem .75rem -.5rem 0;
+  pointer-events: none;
 }
 
 .layer-object :is(img, canvas) {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: -16%;
+  width: 132%;
+  height: 132%;
+  max-width: none;
 }
 
 .layer-object[data-live] img { visibility: hidden; }
 
 @media (min-width: 48rem) {
-  .layer-object { width: min(100%, 14.5rem); margin: .25rem 0 -2rem -1.25rem; }
+  .layer-object { width: min(100%, 15.5rem); margin: 1.5rem 0 0; }
 }
 
 @keyframes lift {
