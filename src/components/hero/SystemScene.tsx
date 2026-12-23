@@ -1,7 +1,7 @@
 "use client";
 
 import { advance, Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { type RefObject, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { gsap } from "gsap";
@@ -68,13 +68,19 @@ function follow(shot: Shot, progress: number) {
   shot.lift = at(4);
 }
 
+const MODEL = "/models/laptop.glb";
+const ART = "/models/laptop-art.webp";
+// Start both downloads together, before anything is drawn.
+useLoader.preload(GLTFLoader, MODEL);
+useLoader.preload(THREE.ImageBitmapLoader, ART);
+
 type SceneProps = { onDrawn: (value: boolean) => void };
 type DeviceProps = SceneProps & { shot: RefObject<Shot>; onReady: (render: () => void) => void; request: () => void; onSlow: (sharpness: number) => void };
 
 function Device({ shot: current, onDrawn, onReady, request, onSlow }: DeviceProps) {
-  const { scene } = useLoader(GLTFLoader, "/models/laptop.glb");
+  const { scene } = useLoader(GLTFLoader, MODEL);
   // A bitmap arrives decoded; an ordinary image would be decoded as it is first drawn.
-  const art = useLoader(THREE.ImageBitmapLoader, "/models/laptop-art.webp");
+  const art = useLoader(THREE.ImageBitmapLoader, ART);
   const laptop = useMemo(() => buildLaptop(scene, new THREE.CanvasTexture(art)), [scene, art]);
   const renderer = useThree(state => state.gl);
   const get = useThree(state => state.get);
@@ -106,8 +112,11 @@ function Device({ shot: current, onDrawn, onReady, request, onSlow }: DeviceProp
     };
   }, [renderer, get, request]);
 
-  // A new size clears the canvas, so draw again.
-  useEffect(request, [request, size, dpr]);
+  // A new size clears the canvas, so draw again before the browser shows it.
+  const started = useRef(false);
+  useLayoutEffect(() => {
+    if (started.current) advance(frameTime() / 1000, true, get());
+  }, [get, size, dpr]);
 
   useEffect(() => {
     // Draw only when something moved: scrolling and the pointer both ask for a frame.
@@ -120,10 +129,11 @@ function Device({ shot: current, onDrawn, onReady, request, onSlow }: DeviceProp
     };
     window.addEventListener("pointermove", move, { passive: true });
     let live = true;
+    opening.files.open();
     const { camera, scene: world } = get();
     Promise.all([
       renderer.compileAsync(world, camera).catch(() => {}),
-      within(900, opening.studio.done),
+      within(1200, opening.objects.done),
       // The first draw is the heaviest, so keep it out of a scroll already under way.
     ]).then(() => within(1500, atRest())).then(() => {
       if (!live) return;
@@ -131,9 +141,10 @@ function Device({ shot: current, onDrawn, onReady, request, onSlow }: DeviceProp
       // out. The real pose replaces it before the browser shows anything.
       laptop.pose({ ...current.current, spread: 1, hello: .5 }, 0, .4);
       renderer.render(world, camera);
+      started.current = true;
       advance(frameTime() / 1000, true, get());
       requestAnimationFrame(() => {
-        opening.hero.open();
+        opening.hero = true;
         if (live) onDrawn(true);
       });
     });
@@ -146,19 +157,23 @@ function Device({ shot: current, onDrawn, onReady, request, onSlow }: DeviceProp
     };
   }, [laptop, current, renderer, get, onReady, onDrawn, request]);
 
-  useFrame(({ size, camera, viewport }, delta) => {
+  useFrame(({ size, camera, viewport, setDpr }, delta) => {
     // Step down to a lighter resolution if this device keeps missing frames.
     // The switch waits for a pause, because resizing mid-scroll would itself be
     // a skip. Screens held at 30 frames a second, as in Low Power Mode, are not slow.
     const gap = gsap.ticker.deltaRatio(1000);
     if (gap < 20) fast.current = true;
-    if (viewport.dpr > 1) {
-      slow.current = gap > (fast.current ? 21 : 36) ? slow.current + 2 : Math.max(0, slow.current - 1);
+    if (viewport.dpr > 1.25) {
+      slow.current = gap > (fast.current ? 28 : 40) ? slow.current + 2 : Math.max(0, slow.current - 1);
       window.clearTimeout(calm.current);
-      if (slow.current > 24) calm.current = window.setTimeout(() => {
+      if (slow.current > 40) calm.current = window.setTimeout(() => {
         slow.current = 0;
-        onSlow(viewport.dpr > 1.5 ? 1.5 : viewport.dpr > 1.25 ? 1.25 : 1);
-      }, 300);
+        const next = viewport.dpr > 1.5 ? 1.5 : 1.25;
+        // Resize and redraw together, or the laptop would blink.
+        setDpr(next);
+        advance(frameTime() / 1000, true, get());
+        onSlow(next);
+      }, 400);
     }
 
     const shot = current.current;
@@ -192,7 +207,7 @@ export default function SystemScene({ onDrawn }: SceneProps) {
   const wanted = useRef(false);
   const request = useCallback(() => { wanted.current = true; }, []);
   const [smooth] = useState(smoothEdges);
-  const [sharpness, setSharpness] = useState(() => smooth && window.matchMedia(PHONE).matches ? 2 : 1.5);
+  const [sharpness, setSharpness] = useState(() => !smooth ? 1.25 : window.matchMedia(PHONE).matches ? 2 : 1.5);
   const onReady = useCallback((next: () => void) => { render.current = next; }, []);
   const appear = useCallback((value: boolean) => {
     onDrawn(value);
@@ -318,10 +333,12 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     <div ref={container} className="hero-canvas">
       {/* Ignore the camera push transform when measuring the drawing buffer. */}
       {/* Reading the shader log makes the page wait for the graphics card. */}
+      {/* The default card is the one that draws the page. On laptops with two, asking for
+          the faster one can mean copying every frame between them. */}
       <Canvas onCreated={({ gl }) => { gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; }}
         resize={{ offsetSize: true, scroll: false }} frameloop="never" dpr={[1, sharpness]}
         camera={{ position: [0, 0, 10.6], fov: 26, near: 2, far: 40 }}
-        gl={{ antialias: smooth, alpha: true, toneMapping: THREE.NeutralToneMapping, powerPreference: "high-performance" }}>
+        gl={{ antialias: smooth, alpha: true, toneMapping: THREE.NeutralToneMapping, powerPreference: "default" }}>
         <directionalLight position={[-4, 7, 4]} intensity={1.1} color="#e4ebff" />
         <Suspense fallback={null}><Device shot={shotRef} onDrawn={appear} onReady={onReady} request={request} onSlow={setSharpness} /></Suspense>
       </Canvas>

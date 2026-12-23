@@ -13,7 +13,7 @@ export function SectionObjects() {
     let stop: (() => void) | null = null;
     let run = 0;
     let later = 0;
-    // The canvas and its lighting are made at once, behind the hero's picture.
+    // Everything is made at once, behind the hero's picture.
     const prepare = async () => {
       const mine = run;
       try {
@@ -21,8 +21,8 @@ export function SectionObjects() {
         if (mine === run) stop = turnObjects(slots);
       } catch {
         // The stills stay in place.
+        opening.objects.open();
       }
-      opening.studio.open();
     };
     const start = () => {
       run += 1;

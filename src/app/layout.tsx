@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
 import { HeaderNavigation } from "@/components/navigation/HeaderNavigation";
+import { FrameMeter } from "@/components/motion/FrameMeter";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { getSiteUrl, siteDescription, siteName } from "@/lib/metadata";
 import "./globals.css";
@@ -129,6 +130,7 @@ export default function RootLayout({
           Skip to main content
         </a>
         <SmoothScroll />
+        <FrameMeter />
         <HeaderNavigation />
         {children}
         <script

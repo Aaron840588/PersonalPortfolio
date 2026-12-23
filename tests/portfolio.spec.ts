@@ -330,9 +330,11 @@ test("each section's object turns all the way round and comes apart in the middl
       });
     };
     const early = await visit(0.04);
+    // Still closed while it comes in at the bottom of the screen.
+    expect((await visit(0.3)).open).toBe(0);
     expect(early.open).toBe(0);
     expect(early.turn).toBeLessThan(-0.7 * Math.PI);
-    const middle = await visit(0.55);
+    const middle = await visit(0.68);
     expect(middle.open).toBeGreaterThan(0.95);
     const late = await visit(0.97);
     expect(late.turn).toBeGreaterThan(middle.turn);
