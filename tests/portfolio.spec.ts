@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { extractText } from "unpdf";
 
 const routes = ["/", "/work/hh-hub", "/work/pet-care-crm", "/resume"];
 const productionUrl = "https://aarontagapan.vercel.app";
@@ -86,6 +87,18 @@ test("resume PDF and custom not-found route remain usable", async ({ page, reque
     "href",
     "/",
   );
+});
+
+test("resume PDF keeps the phone number private and matches the site's project claims", async ({ request }) => {
+  const pdf = await request.get("/resume/Aaron_Tagapan_Resume.pdf");
+  const { text } = await extractText(new Uint8Array(await pdf.body()), { mergePages: true });
+
+  // Prove the text was readable before trusting that something is absent from it.
+  expect(text).toContain("aarontagapan@gmail.com");
+  expect(text).toContain("Gardenia");
+  // Philippine mobile numbers, local or +63, with any common separators.
+  expect(text).not.toMatch(/(?:\+?63|0)[\s().-]*9(?:[\s().-]*\d){9}/);
+  expect(text).not.toMatch(/SaaS|client-facing/i);
 });
 
 test("production responses include the expected security headers", async ({ request }) => {

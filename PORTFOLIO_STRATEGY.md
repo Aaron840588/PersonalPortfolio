@@ -179,7 +179,7 @@ The page must remain complete with motion disabled. Respect `prefers-reduced-mot
 3. Treat deployment status as time-sensitive and reverify before changing availability language.
 4. Use only reviewed, privacy-safe screenshots and synthetic records.
 5. Omit unsupported claims instead of softening them with vague language.
-6. Do not expose Aaron's phone number outside the downloadable résumé.
+6. Do not expose Aaron's phone number anywhere on the public site, including the downloadable résumé.
 7. Explain AI only as a support for research, implementation, testing, debugging, documentation, or verification where accurate.
 
 ## Final review
