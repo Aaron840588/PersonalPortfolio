@@ -4,7 +4,7 @@
 
 I'm a BS Information Systems graduate focused on IT operations, application support, systems analysis, and QA/UAT. My portfolio shows how I approach the everyday work behind a business system, from tracking stock through production to managing appointments and invoices.
 
-[![Dark portfolio homepage with a three-layer device lit by amber trails](.github/portfolio.png)](https://aarontagapan.vercel.app/)
+[![Dark portfolio homepage with a laptop floating apart in layers above amber trails](.github/portfolio.png)](https://aarontagapan.vercel.app/)
 
 ## Selected work
 

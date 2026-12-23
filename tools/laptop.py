@@ -17,7 +17,6 @@ from pathlib import Path
 
 import bpy
 import math as m
-from mathutils import Euler
 
 import kit as o
 from kit import UP, lathe, paint_uv, part, rim, screw, slab, tile, tray, tube
@@ -47,7 +46,6 @@ o.PALETTE.update({
     "Steel": ((.3, .33, .4), 1, .3, 0),
     "Copper": ((.72, .3, .1), 1, .24, 0),
     "Light": ((1, .42, .09), 0, .5, 1),
-    "Mark": ((1, .45, .107), .2, .3, .8),
     "Art": ((1, 1, 1), .9, .36, 0),
     "Screen": ((1, 1, 1), 0, .1, 1),
     "Keycap": ((.02, .024, .034), 0, .5, 0),
@@ -268,7 +266,6 @@ def lid():
     slab(2.4, .11, .006, "Mask", (0, -.006, .2), r=.02, bevel=.001, turn=UP, steps=2)
     for i in range(12):
         slab(.08, .05, .008, "Cell", (-1.0 + .18 * i, -.009, .2), r=.005, bevel=.002, turn=UP, steps=1)
-    o.monogram((0, .0455, H / 2 + .02), .3, Euler((m.pi / 2, 0, m.pi)), "Mark")
     tube([(-.68, -.002, .0), (.68, -.002, .0)], .03, "Inner", 14)
 
 

@@ -10,10 +10,10 @@ from pathlib import Path
 
 import bpy
 import math as m
-from mathutils import Euler, Vector
+from mathutils import Vector
 
 import kit
-from kit import UP, add, arc, lathe, monogram, paint_uv, part, slab, tube
+from kit import UP, add, arc, lathe, paint_uv, part, slab, tube
 
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
@@ -32,7 +32,6 @@ kit.PALETTE.update({
     "Ink": ((.05, .065, .1), 0, .7, 0),
     "Amber": ((1, .42, .09), 0, .5, 1),
     "Blue": ((.22, .43, 1), 0, .5, 1),
-    "Mark": ((1, .45, .107), .2, .3, .8),
     "Art": ((1, 1, 1), 0, .8, 0),
 })
 
@@ -82,7 +81,6 @@ def top():
     slab(W + .15, D + .11, .02, "Edge", (0, 0, -.03), r=.105, bevel=.006, steps=6)
     for i in range(12):
         slab(.05, .5, .006, "Dark", (.2 + .07 * i - .02, .3, .05), r=.02, bevel=.002, steps=2)
-    monogram((-.62, .1, .051), .34, Euler((0, 0, 0)), "Mark")
 
 
 def fins(x, y, w, d, z, count):
@@ -168,7 +166,6 @@ def backing():
     slab(2.15, 2.9, .09, "Shell", r=.16, bevel=.03, turn=UP, steps=8)
     slab(2.16, 2.91, .016, "Edge", (0, -.01, 0), r=.165, bevel=.005, turn=UP, steps=8)
     slab(1.98, 2.6, .006, "Inner", (0, -.045, -.08), r=.06, bevel=.002, turn=UP, steps=4)
-    monogram((0, .05, .1), .42, Euler((m.pi / 2, 0, m.pi)), "Mark")
     slab(1.04, .34, .05, "Steel", (0, -.06, 1.3), r=.06, bevel=.015, turn=UP)
     for x in (-.36, .36):
         lathe([(0, .012), (.03, .012), (.036, 0)], "Edge", (x, -.085, 1.3), UP, 14)
@@ -250,7 +247,6 @@ def ear(side):
     lathe([(0, .19), (.2, .2), (.33, .19), (.36, .165), (.36, .14)], "Shell", turn=turn, steps=48)
     lathe([(.29, .196), (.295, .214), (.33, .21), (.336, .19)], "Amber", turn=turn, steps=48)
     lathe([(.0, .204), (.17, .21), (.18, .2)], "Inner", turn=turn, steps=36)
-    monogram((side * .212, 0, 0), .15, Euler((m.pi / 2, 0, side * m.pi / 2)), "Mark")
     # The speaker: basket, copper coil, cone and dust cap.
     part(f"Driver{name}", at)
     lathe([(.37, -.02), (.37, .02), (.33, .03), (.33, -.02)], "Steel", turn=turn, steps=40)

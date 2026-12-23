@@ -34,7 +34,7 @@ const html = `<!doctype html><meta charset="utf-8"><style>
 *{box-sizing:border-box;margin:0}body{width:2048px;height:2048px;background:#000;color:#eef2fb;position:relative;font:600 26px "Hanken Grotesk",system-ui,sans-serif}
 body>*{position:absolute}.screen{left:0;top:0;width:1280px;height:800px;background:radial-gradient(900px 700px at 78% 0,#17264a,#0a1122 70%)}
 .screen>*{position:absolute}.side{left:0;top:0;width:190px;height:800px;background:#0c1428;border-right:2px solid #1c2947}
-.logo{left:28px;top:36px;width:54px;height:54px;border-radius:15px;background:linear-gradient(140deg,#ffc27a,#f0892f);color:#241204;display:grid;place-items:center;font-size:24px}
+.logo{left:28px;top:36px;width:54px;height:54px;border-radius:15px;background:linear-gradient(140deg,#ffc27a,#f0892f);display:flex;gap:5px;align-items:end;justify-content:center;padding-bottom:14px}.logo b{width:7px;border-radius:2px;background:#241204}
 .side i{position:absolute;left:28px;height:13px;border-radius:7px;background:#2c3a60}.side i.on{background:#ffb35c}
 h1{left:228px;top:36px;font-size:46px;letter-spacing:-.035em}.live{left:1108px;top:46px;font-size:22px;color:#9fb0d6;display:flex;gap:12px;align-items:center}.live b{width:13px;height:13px;border-radius:50%;background:#58d6a0}
 .link{height:4px;top:150px;width:53px;background:#ffb35c}.link.next{background:#34446e}
@@ -46,7 +46,7 @@ h1{left:228px;top:36px;font-size:46px;letter-spacing:-.035em}.live{left:1108px;t
 .task{position:absolute;left:28px;display:flex;gap:18px;align-items:center;font-size:29px}.task em{width:34px;height:34px;border-radius:10px;background:#ffb35c;display:grid;place-items:center}.task em.o{background:none;border:3px solid #5a6b98}
 text{font-family:"Hanken Grotesk",system-ui,sans-serif;font-weight:600;text-anchor:middle;dominant-baseline:central}
 </style>
-<div class="screen"><div class="side"><div class="logo" style="position:absolute">AT</div>${[112, 88, 124, 76, 104].map((w, i) => `<i class="${i ? "" : "on"}" style="top:${134 + i * 40}px;width:${w}px"></i>`).join("")}</div>
+<div class="screen"><div class="side"><div class="logo" style="position:absolute"><b style="height:14px"></b><b style="height:26px"></b><b style="height:20px"></b></div>${[112, 88, 124, 76, 104].map((w, i) => `<i class="${i ? "" : "on"}" style="top:${134 + i * 40}px;width:${w}px"></i>`).join("")}</div>
 <h1>Operations dashboard</h1><div class="live"><b></b>On track</div>
 ${[0, 1, 2].map((i) => `<div class="link ${i === 2 ? "next" : ""}" style="left:${442 + i * 266.7}px"></div>`).join("")}
 ${[0, 1, 2, 3].map((i) => `<div class="ghost" style="left:${228 + i * 266.7}px;top:113px;width:214px;height:78px"></div>`).join("")}

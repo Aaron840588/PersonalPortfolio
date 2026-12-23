@@ -8,7 +8,7 @@ import math as m
 
 import bpy
 import bmesh
-from mathutils import Euler, Matrix, Vector
+from mathutils import Matrix, Vector
 
 # name: colour, metallic, roughness, emission strength (linear colours)
 PALETTE = {
@@ -161,14 +161,6 @@ def arc(radius, start, end, count, centre=(0, 0, 0), plane="xz"):
         u, v = radius * m.cos(a), radius * m.sin(a)
         pts.append(Vector(centre) + (Vector((u, 0, v)) if plane == "xz" else Vector((u, v, 0)) if plane == "xy" else Vector((0, u, v))))
     return pts
-
-
-def monogram(at, size, turn, mat="Amber"):
-    """The AT mark, drawn with five bars."""
-    base = Matrix.Translation(at) @ turn.to_matrix().to_4x4()
-    for x, y, w, h, lean in [(-.62, 0, .2, 1.24, -.36), (-.18, 0, .2, 1.24, .36), (-.4, -.18, .42, .16, 0), (.58, .5, .92, .2, 0), (.58, -.1, .2, 1.04, 0)]:
-        bar = slab(w * size, h * size, .008, mat, r=.01, bevel=.002, steps=2)
-        bar.matrix_basis = base @ Matrix.Translation((x * size, y * size, 0)) @ Matrix.Rotation(lean, 4, "Z")
 
 
 def paint_uv(obj, uv, second=(0, 0)):

@@ -7,13 +7,18 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-import { scroller } from "@/components/motion/scroller";
+import { atRest, frameTime, scroller } from "@/components/motion/scroller";
 import { drawLight } from "./AmberLight";
 import { buildLaptop, type Shot } from "./laptop";
+import { opening, within } from "./opening";
 import { studioMap } from "./studio";
 import { smoothEdges } from "./webgl";
 
 gsap.registerPlugin(ScrollTrigger);
+// By default GSAP measures the page again once every image has loaded, even in
+// the middle of a scroll, which shows as a skip. The hero's length depends only
+// on the size of the window, so there is nothing to measure.
+ScrollTrigger.config({ autoRefreshEvents: "visibilitychange,resize" });
 
 // Facing the headline; the scroll ends one full turn later.
 const TURN = -.5;
@@ -64,18 +69,20 @@ function follow(shot: Shot, progress: number) {
 }
 
 type SceneProps = { onDrawn: (value: boolean) => void };
-type DeviceProps = SceneProps & { shot: RefObject<Shot>; onReady: (render: () => void) => void; request: () => void };
+type DeviceProps = SceneProps & { shot: RefObject<Shot>; onReady: (render: () => void) => void; request: () => void; onSlow: (sharpness: number) => void };
 
-function Device({ shot: current, onDrawn, onReady, request }: DeviceProps) {
+function Device({ shot: current, onDrawn, onReady, request, onSlow }: DeviceProps) {
   const { scene } = useLoader(GLTFLoader, "/models/laptop.glb");
-  const art = useLoader(THREE.TextureLoader, "/models/laptop-art.webp");
-  const laptop = useMemo(() => buildLaptop(scene, art), [scene, art]);
+  // A bitmap arrives decoded; an ordinary image would be decoded as it is first drawn.
+  const art = useLoader(THREE.ImageBitmapLoader, "/models/laptop-art.webp");
+  const laptop = useMemo(() => buildLaptop(scene, new THREE.CanvasTexture(art)), [scene, art]);
   const renderer = useThree(state => state.gl);
   const get = useThree(state => state.get);
   const size = useThree(state => state.size);
   const dpr = useThree(state => state.viewport.dpr);
   const pointer = useRef({ x: 0, y: 0, atX: 0, atY: 0 });
   const slow = useRef(0);
+  const fast = useRef(false);
   const calm = useRef(0);
 
   useEffect(() => {
@@ -104,7 +111,7 @@ function Device({ shot: current, onDrawn, onReady, request }: DeviceProps) {
 
   useEffect(() => {
     // Draw only when something moved: scrolling and the pointer both ask for a frame.
-    onReady(() => advance(performance.now() / 1000, true, get()));
+    onReady(() => advance(frameTime() / 1000, true, get()));
     const move = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" || scrollY > innerHeight * 3.5) return;
       pointer.current.x = event.clientX / innerWidth - .5;
@@ -114,14 +121,21 @@ function Device({ shot: current, onDrawn, onReady, request }: DeviceProps) {
     window.addEventListener("pointermove", move, { passive: true });
     let live = true;
     const { camera, scene: world } = get();
-    renderer.compileAsync(world, camera).catch(() => {}).then(() => {
+    Promise.all([
+      renderer.compileAsync(world, camera).catch(() => {}),
+      within(900, opening.studio.done),
+      // The first draw is the heaviest, so keep it out of a scroll already under way.
+    ]).then(() => within(1500, atRest())).then(() => {
       if (!live) return;
       // Draw every part once, hidden ones too, so none has to load as it pops
       // out. The real pose replaces it before the browser shows anything.
-      laptop.pose({ ...current.current, spread: .5, hello: .5 }, 0, .4);
+      laptop.pose({ ...current.current, spread: 1, hello: .5 }, 0, .4);
       renderer.render(world, camera);
-      advance(performance.now() / 1000, true, get());
-      requestAnimationFrame(() => { if (live) onDrawn(true); });
+      advance(frameTime() / 1000, true, get());
+      requestAnimationFrame(() => {
+        opening.hero.open();
+        if (live) onDrawn(true);
+      });
     });
     return () => {
       live = false;
@@ -132,16 +146,18 @@ function Device({ shot: current, onDrawn, onReady, request }: DeviceProps) {
     };
   }, [laptop, current, renderer, get, onReady, onDrawn, request]);
 
-  useFrame(({ size, camera, viewport, setDpr }, delta) => {
+  useFrame(({ size, camera, viewport }, delta) => {
     // Step down to a lighter resolution if this device keeps missing frames.
-    // Longer gaps are pauses between scrolls, not slow frames. The switch waits
-    // for a pause too, because resizing mid-scroll would itself be a skip.
-    if (delta < .15 && viewport.dpr > 1) {
-      slow.current = delta > .036 ? slow.current + 1 : Math.max(0, slow.current - 1);
+    // The switch waits for a pause, because resizing mid-scroll would itself be
+    // a skip. Screens held at 30 frames a second, as in Low Power Mode, are not slow.
+    const gap = gsap.ticker.deltaRatio(1000);
+    if (gap < 20) fast.current = true;
+    if (viewport.dpr > 1) {
+      slow.current = gap > (fast.current ? 21 : 36) ? slow.current + 2 : Math.max(0, slow.current - 1);
       window.clearTimeout(calm.current);
-      if (slow.current > 16) calm.current = window.setTimeout(() => {
+      if (slow.current > 24) calm.current = window.setTimeout(() => {
         slow.current = 0;
-        setDpr(viewport.dpr > 1.5 ? 1.5 : 1);
+        onSlow(viewport.dpr > 1.5 ? 1.5 : viewport.dpr > 1.25 ? 1.25 : 1);
       }, 300);
     }
 
@@ -176,7 +192,7 @@ export default function SystemScene({ onDrawn }: SceneProps) {
   const wanted = useRef(false);
   const request = useCallback(() => { wanted.current = true; }, []);
   const [smooth] = useState(smoothEdges);
-  const [sharpness] = useState(() => smooth && window.matchMedia(PHONE).matches ? 2 : 1.5);
+  const [sharpness, setSharpness] = useState(() => smooth && window.matchMedia(PHONE).matches ? 2 : 1.5);
   const onReady = useCallback((next: () => void) => { render.current = next; }, []);
   const appear = useCallback((value: boolean) => {
     onDrawn(value);
@@ -197,29 +213,36 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     const playhead = { progress: 0 };
     // One clock, in order: ease the wheel, move the timeline, draw the result.
     const { lenis } = scroller;
-    const scroll = () => scroller.lenis?.raf(performance.now());
+    const scroll = () => scroller.lenis?.raf(frameTime());
+    let track: ScrollTrigger | null = null;
+    let story: gsap.core.Timeline | null = null;
+    let shown = -1;
     const draw = () => {
+      if (lenis && story && track?.end) {
+        // Browsers round the page's position to whole pixels, which a turning
+        // laptop shows as tiny hops. The smooth scroller knows the exact value.
+        const at = gsap.utils.clamp(0, 1, (lenis.animatedScroll - track.start) / (track.end - track.start));
+        if (at !== shown) story.progress(shown = at);
+      }
       if (!wanted.current) return;
       wanted.current = false;
       render.current();
     };
     scroller.driven = true;
-    lenis?.on("scroll", ScrollTrigger.update);
     gsap.ticker.add(scroll);
     gsap.ticker.add(draw);
     const media = gsap.matchMedia();
     media.add({ desktop: "(min-width: 64rem)", mobile: PHONE }, context => {
       const desktop = context.conditions?.desktop;
       hero.classList.add("is-animated");
+      const range = {
+        trigger: hero, start: "top top",
+        end: () => "+=" + (hero.offsetHeight - hero.firstElementChild!.clientHeight),
+      };
+      // With a wheel, draw() sets the position. Touch follows the page itself.
       const timeline = gsap.timeline({
-        onUpdate: request,
-        scrollTrigger: {
-          trigger: hero, start: "top top",
-          end: () => "+=" + (hero.offsetHeight - hero.firstElementChild!.clientHeight),
-          // The wheel is already eased; easing twice is what makes it feel late.
-          scrub: scroller.lenis ? true : .15,
-          invalidateOnRefresh: true,
-        },
+        onUpdate: request, paused: Boolean(lenis),
+        scrollTrigger: lenis ? undefined : { ...range, scrub: .15, invalidateOnRefresh: true },
       });
       timeline.fromTo(playhead, { progress: 0 }, {
         progress: 1, ease: "none", duration: 1, onUpdate: () => {
@@ -265,12 +288,25 @@ export default function SystemScene({ onDrawn }: SceneProps) {
           .to(shot, { stage: 0, duration: .12, ease: "power2.inOut" }, .87)
           .to(".hero-copy", { autoAlpha: 1, y: 0, duration: .07 }, .925);
       }
-      return () => hero.classList.remove("is-animated");
+      if (lenis) {
+        story = timeline;
+        track = ScrollTrigger.create({
+          ...range,
+          onRefresh: () => {
+            // Run to the end once, so every step is measured now and not mid-scroll.
+            timeline.progress(0, true).invalidate().progress(1, true);
+            shown = -1;
+          },
+        });
+      }
+      return () => {
+        track = story = null;
+        hero.classList.remove("is-animated");
+      };
     }, hero);
     return () => {
       gsap.ticker.remove(scroll);
       gsap.ticker.remove(draw);
-      lenis?.off("scroll", ScrollTrigger.update);
       gsap.killTweensOf(shot);
       scroller.driven = false;
       media.revert();
@@ -281,11 +317,13 @@ export default function SystemScene({ onDrawn }: SceneProps) {
   return (
     <div ref={container} className="hero-canvas">
       {/* Ignore the camera push transform when measuring the drawing buffer. */}
-      <Canvas resize={{ offsetSize: true, scroll: false }} frameloop="never" dpr={[1, sharpness]}
+      {/* Reading the shader log makes the page wait for the graphics card. */}
+      <Canvas onCreated={({ gl }) => { gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; }}
+        resize={{ offsetSize: true, scroll: false }} frameloop="never" dpr={[1, sharpness]}
         camera={{ position: [0, 0, 10.6], fov: 26, near: 2, far: 40 }}
         gl={{ antialias: smooth, alpha: true, toneMapping: THREE.NeutralToneMapping, powerPreference: "high-performance" }}>
         <directionalLight position={[-4, 7, 4]} intensity={1.1} color="#e4ebff" />
-        <Suspense fallback={null}><Device shot={shotRef} onDrawn={appear} onReady={onReady} request={request} /></Suspense>
+        <Suspense fallback={null}><Device shot={shotRef} onDrawn={appear} onReady={onReady} request={request} onSlow={setSharpness} /></Suspense>
       </Canvas>
     </div>
   );

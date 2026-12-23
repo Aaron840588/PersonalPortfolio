@@ -2,8 +2,7 @@
 
 import { useEffect } from "react";
 
-import { atRest } from "@/components/motion/scroller";
-
+import { opening, reopen } from "./opening";
 import { supportsWebGL } from "./webgl";
 
 /** Swaps the section stills for live objects. */
@@ -14,25 +13,25 @@ export function SectionObjects() {
     let stop: (() => void) | null = null;
     let run = 0;
     let later = 0;
-    // Set up early and in a quiet moment, never in the middle of the hero's scroll.
+    // The canvas and its lighting are made at once, behind the hero's picture.
     const prepare = async () => {
       const mine = run;
-      const close = () => slots.some((slot) => slot.getBoundingClientRect().top < innerHeight * 1.2);
       try {
         const { turnObjects } = await import("./objects");
-        await atRest(close);
         if (mine === run) stop = turnObjects(slots);
       } catch {
         // The stills stay in place.
       }
+      opening.studio.open();
     };
     const start = () => {
       run += 1;
       window.clearTimeout(later);
       stop?.();
       stop = null;
-      // The hero comes first; give it time to appear.
-      if (!motion.matches && supportsWebGL()) later = window.setTimeout(prepare, scrollY > innerHeight ? 0 : 1800);
+      reopen();
+      // Let the headline paint first.
+      if (!motion.matches && supportsWebGL()) later = window.setTimeout(prepare, 150);
     };
     start();
     motion.addEventListener("change", start);
