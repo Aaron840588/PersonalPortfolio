@@ -297,7 +297,7 @@ test("project screenshots never cover their own caption while scrolling", async 
   }
 });
 
-test("each section's object turns all the way round as it crosses the screen", async ({ page }) => {
+test("each section's object turns all the way round and comes apart in the middle", async ({ page }) => {
   test.slow();
   await page.goto("/");
   const objects = page.locator(".layer-object");
@@ -305,13 +305,20 @@ test("each section's object turns all the way round as it crosses the screen", a
   for (let i = 0; i < 3; i += 1) {
     const object = objects.nth(i);
     // 0 is just entering at the bottom of the screen, 1 just leaving at the top.
-    const angleAt = async (progress: number) => {
-      await object.evaluate((el, share) => {
+    const visit = async (progress: number) => {
+      const place = () => object.evaluate((el, share) => {
         const box = el.getBoundingClientRect();
-        window.scrollTo({ top: box.top + scrollY - innerHeight + share * (innerHeight + box.height), behavior: "instant" });
+        const top = Math.round(box.top + scrollY - innerHeight + share * (innerHeight + box.height));
+        const end = document.documentElement.scrollHeight - innerHeight;
+        const off = Math.abs(Math.min(top, end) - scrollY);
+        window.scrollTo({ top, behavior: "instant" });
+        return off;
       }, progress);
+      // Images loading above can still move the page, so scroll until it holds.
+      await place();
       await expect(object).toHaveAttribute("data-live", "", { timeout: 20_000 });
-      // Read the angle and the position together, once the object has stopped.
+      await expect.poll(place, { intervals: [250] }).toBeLessThan(2);
+      // Read everything together, once the object has stopped.
       return object.evaluate(async (el) => {
         for (let still = 0, last = ""; still < 12;) {
           await new Promise(requestAnimationFrame);
@@ -319,14 +326,21 @@ test("each section's object turns all the way round as it crosses the screen", a
           last = el.dataset.turn!;
         }
         const box = el.getBoundingClientRect();
-        return { turn: Number(el.dataset.turn), at: (innerHeight - box.top) / (innerHeight + box.height) };
+        return { turn: Number(el.dataset.turn), open: Number(el.dataset.open), at: (innerHeight - box.top) / (innerHeight + box.height) };
       });
     };
-    const early = await angleAt(0.1);
-    const late = await angleAt(0.9);
-    expect(late.at - early.at).toBeGreaterThan(0.5);
-    // Always the same rate: one whole turn per crossing.
-    expect((late.turn - early.turn) / (late.at - early.at)).toBeCloseTo(2 * Math.PI, 1);
+    const early = await visit(0.04);
+    expect(early.open).toBe(0);
+    expect(early.turn).toBeLessThan(-0.7 * Math.PI);
+    const middle = await visit(0.55);
+    expect(middle.open).toBeGreaterThan(0.95);
+    const late = await visit(0.97);
+    expect(late.turn).toBeGreaterThan(middle.turn);
+    // The page can end before the last object leaves; the others finish the turn closed.
+    if (i < 2) {
+      expect(late.turn - early.turn).toBeGreaterThan(1.6 * Math.PI);
+      expect(late.open).toBeLessThan(0.05);
+    }
     await expect(object.locator("canvas")).toHaveCount(1);
   }
   // All three share a single canvas.

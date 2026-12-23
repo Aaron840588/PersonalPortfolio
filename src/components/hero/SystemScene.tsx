@@ -1,6 +1,6 @@
 "use client";
 
-import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
+import { advance, Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { type RefObject, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -23,18 +23,60 @@ const STUDIO = { size: 256, sheen: .5 };
 const PHONE = "(max-width: 63.999rem)";
 const layers = ["People", "Process", "Systems"] as const;
 
-type SceneProps = { onDrawn: (value: boolean) => void };
-type DeviceProps = SceneProps & { shot: RefObject<Shot>; onReady: (draw: () => void) => void };
+/**
+ * The camera's path: share of the scroll, then turn, pitch, zoom and height.
+ * One smooth curve runs through all of it, so the laptop never stops and starts.
+ */
+const path = [
+  [0, TURN, .3, ZOOM, 0],
+  [.1, 0, .13, 1.12, 0],
+  [.24, 2.86, .24, .97, -.02],
+  [.38, FULL - .66, .38, .98, -.1],
+  [.46, FULL - .55, .34, 1.01, -.11],
+  [.56, FULL - .42, .15, 1.08, -.1],
+  [.7, FULL - .1, .56, 1.04, -.56],
+  [.84, FULL + .4, .64, 1.04, -.42],
+  [.9, FULL + .3, .52, 1.02, -.24],
+  [1, FULL + TURN, .3, ZOOM, 0],
+];
 
-function Device({ shot: current, onDrawn, onReady }: DeviceProps) {
+/** Slopes that never overshoot a key (Fritsch and Carlson's monotone cubic). */
+const slopes = path.map((_, i) => [1, 2, 3, 4].map(k => {
+  const rate = (a: number, b: number) => (path[b][k] - path[a][k]) / (path[b][0] - path[a][0]);
+  if (i === 0 || i === path.length - 1) return 0;
+  const [before, after] = [rate(i - 1, i), rate(i, i + 1)];
+  return before * after <= 0 ? 0 : 2 * before * after / (before + after);
+}));
+
+function follow(shot: Shot, progress: number) {
+  let i = 0;
+  while (i < path.length - 2 && progress > path[i + 1][0]) i += 1;
+  const span = path[i + 1][0] - path[i][0];
+  const t = Math.min(1, Math.max(0, (progress - path[i][0]) / span));
+  const at = (k: number) => {
+    const [a, b, m, n] = [path[i][k], path[i + 1][k], slopes[i][k - 1] * span, slopes[i + 1][k - 1] * span];
+    return a + t * (m + t * (3 * (b - a) - 2 * m - n + t * (2 * (a - b) + m + n)));
+  };
+  shot.turn = at(1);
+  shot.pitch = at(2);
+  shot.zoom = at(3);
+  shot.lift = at(4);
+}
+
+type SceneProps = { onDrawn: (value: boolean) => void };
+type DeviceProps = SceneProps & { shot: RefObject<Shot>; onReady: (render: () => void) => void; request: () => void };
+
+function Device({ shot: current, onDrawn, onReady, request }: DeviceProps) {
   const { scene } = useLoader(GLTFLoader, "/models/laptop.glb");
   const art = useLoader(THREE.TextureLoader, "/models/laptop-art.webp");
   const laptop = useMemo(() => buildLaptop(scene, art), [scene, art]);
   const renderer = useThree(state => state.gl);
   const get = useThree(state => state.get);
-  const invalidate = useThree(state => state.invalidate);
+  const size = useThree(state => state.size);
+  const dpr = useThree(state => state.viewport.dpr);
   const pointer = useRef({ x: 0, y: 0, atX: 0, atY: 0 });
   const slow = useRef(0);
+  const calm = useRef(0);
 
   useEffect(() => {
     const world = get().scene;
@@ -46,52 +88,61 @@ function Device({ shot: current, onDrawn, onReady }: DeviceProps) {
       studio.dispose();
       studio = studioMap(renderer, STUDIO);
       world.environment = studio.texture;
-      invalidate();
+      request();
     };
     canvas.addEventListener("webglcontextrestored", restore);
-    invalidate();
+    request();
     return () => {
       canvas.removeEventListener("webglcontextrestored", restore);
       world.environment = null;
       studio.dispose();
     };
-  }, [renderer, get, invalidate]);
+  }, [renderer, get, request]);
+
+  // A new size clears the canvas, so draw again.
+  useEffect(request, [request, size, dpr]);
 
   useEffect(() => {
     // Draw only when something moved: scrolling and the pointer both ask for a frame.
-    onReady(invalidate);
+    onReady(() => advance(performance.now() / 1000, true, get()));
     const move = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" || scrollY > innerHeight * 3.5) return;
       pointer.current.x = event.clientX / innerWidth - .5;
       pointer.current.y = event.clientY / innerHeight - .5;
-      invalidate();
+      request();
     };
     window.addEventListener("pointermove", move, { passive: true });
     let live = true;
     const { camera, scene: world } = get();
-    // Compile first, so the still is swapped for a finished frame.
     renderer.compileAsync(world, camera).catch(() => {}).then(() => {
       if (!live) return;
-      invalidate();
-      requestAnimationFrame(() => requestAnimationFrame(() => { if (live) onDrawn(true); }));
+      // Draw every part once, hidden ones too, so none has to load as it pops
+      // out. The real pose replaces it before the browser shows anything.
+      laptop.pose({ ...current.current, spread: .5, hello: .5 }, 0, .4);
+      renderer.render(world, camera);
+      advance(performance.now() / 1000, true, get());
+      requestAnimationFrame(() => { if (live) onDrawn(true); });
     });
     return () => {
       live = false;
       onReady(() => {});
+      window.clearTimeout(calm.current);
       window.removeEventListener("pointermove", move);
       laptop.dispose();
     };
-  }, [laptop, renderer, get, onReady, onDrawn, invalidate]);
+  }, [laptop, current, renderer, get, onReady, onDrawn, request]);
 
   useFrame(({ size, camera, viewport, setDpr }, delta) => {
     // Step down to a lighter resolution if this device keeps missing frames.
-    // Longer gaps are pauses between scrolls, not slow frames.
+    // Longer gaps are pauses between scrolls, not slow frames. The switch waits
+    // for a pause too, because resizing mid-scroll would itself be a skip.
     if (delta < .15 && viewport.dpr > 1) {
       slow.current = delta > .036 ? slow.current + 1 : Math.max(0, slow.current - 1);
-      if (slow.current > 16) {
+      window.clearTimeout(calm.current);
+      if (slow.current > 16) calm.current = window.setTimeout(() => {
         slow.current = 0;
         setDpr(viewport.dpr > 1.5 ? 1.5 : 1);
-      }
+      }, 300);
     }
 
     const shot = current.current;
@@ -110,7 +161,7 @@ function Device({ shot: current, onDrawn, onReady }: DeviceProps) {
     const ease = 1 - Math.exp(-Math.min(delta, .05) * 9);
     p.atX += (p.x - p.atX) * ease;
     p.atY += (p.y - p.atY) * ease;
-    if (Math.abs(p.x - p.atX) + Math.abs(p.y - p.atY) > .001) invalidate();
+    if (Math.abs(p.x - p.atX) + Math.abs(p.y - p.atY) > .001) request();
     laptop.pose(shot, shot.turn + p.atX * .3, shot.pitch + p.atY * .12);
   });
   return <primitive object={laptop.root} />;
@@ -121,19 +172,21 @@ export default function SystemScene({ onDrawn }: SceneProps) {
   const shotRef = useRef<Shot>({
     spread: 0, turn: TURN, pitch: .3, zoom: ZOOM, lift: 0, hello: 0, stage: 0, People: 0, Process: 0, Systems: 0,
   });
-  const draw = useRef(() => {});
+  const render = useRef(() => {});
+  const wanted = useRef(false);
+  const request = useCallback(() => { wanted.current = true; }, []);
   const [smooth] = useState(smoothEdges);
   const [sharpness] = useState(() => smooth && window.matchMedia(PHONE).matches ? 2 : 1.5);
-  const onReady = useCallback((next: () => void) => { draw.current = next; }, []);
+  const onReady = useCallback((next: () => void) => { render.current = next; }, []);
   const appear = useCallback((value: boolean) => {
     onDrawn(value);
     if (!value || scrollY > 80) return;
     // Wake up: a ripple runs across the keys and the dashboard lifts off the glass.
     gsap.fromTo(shotRef.current, { hello: 0 }, {
       hello: 1, duration: .75, ease: "power2.out", repeat: 1, yoyo: true, repeatDelay: .15, delay: .35,
-      onUpdate: () => draw.current(),
+      onUpdate: request,
     });
-  }, [onDrawn]);
+  }, [onDrawn, request]);
 
   useEffect(() => {
     const shot = shotRef.current;
@@ -142,16 +195,24 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     const sculpture = el.closest<HTMLElement>(".sculpture")!;
     const paths = hero.querySelectorAll<SVGPathElement>(".hero-light path");
     const playhead = { progress: 0 };
-    // One clock for wheel easing and the timeline.
-    const advance = () => scroller.lenis?.raf(performance.now());
+    // One clock, in order: ease the wheel, move the timeline, draw the result.
+    const { lenis } = scroller;
+    const scroll = () => scroller.lenis?.raf(performance.now());
+    const draw = () => {
+      if (!wanted.current) return;
+      wanted.current = false;
+      render.current();
+    };
     scroller.driven = true;
-    gsap.ticker.add(advance);
+    lenis?.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add(scroll);
+    gsap.ticker.add(draw);
     const media = gsap.matchMedia();
     media.add({ desktop: "(min-width: 64rem)", mobile: PHONE }, context => {
       const desktop = context.conditions?.desktop;
       hero.classList.add("is-animated");
       const timeline = gsap.timeline({
-        onUpdate: () => draw.current(),
+        onUpdate: request,
         scrollTrigger: {
           trigger: hero, start: "top top",
           end: () => "+=" + (hero.offsetHeight - hero.firstElementChild!.clientHeight),
@@ -161,31 +222,23 @@ export default function SystemScene({ onDrawn }: SceneProps) {
         },
       });
       timeline.fromTo(playhead, { progress: 0 }, {
-        progress: 1, ease: "none", duration: 1, onUpdate: () => drawLight(paths, playhead.progress, desktop ? 1 : 2),
+        progress: 1, ease: "none", duration: 1, onUpdate: () => {
+          follow(shot, playhead.progress);
+          drawLight(paths, playhead.progress, desktop ? 1 : 2);
+        },
       }, 0);
-      // Turn once around while closed, showing the back of the lid, then come apart.
-      timeline.to(shot, { turn: 0, pitch: .12, zoom: 1.14, duration: .1, ease: "sine.inOut" }, 0)
-        .to(shot, { turn: FULL - .62, duration: .28, ease: "sine.inOut" }, .1)
-        .to(shot, { pitch: .4, duration: .26, ease: "sine.inOut" }, .12)
-        .to(shot, { spread: 1, duration: .22, ease: "none" }, .24)
-        .to(shot, { zoom: .96, duration: .1, ease: "sine.inOut" }, .11)
-        .to(shot, { zoom: 1, lift: -.12, duration: .22, ease: "sine.inOut" }, .24)
-        // People: the dashboard floats out of the screen.
-        .to(shot, { turn: FULL - .42, pitch: .15, zoom: 1.08, lift: -.1, duration: .1, ease: "sine.inOut" }, .45)
-        // Process: over the keys.
-        .to(shot, { turn: FULL - .1, pitch: .56, zoom: 1.04, lift: -.56, duration: .1, ease: "sine.inOut" }, .59)
-        // Systems: the lid shuts and floats back, uncovering the board and fans.
-        .to(shot, { turn: FULL + .42, pitch: .64, zoom: 1.04, lift: -.42, duration: .1, ease: "sine.inOut" }, .73)
-        // And closed again.
-        .to(shot, { spread: 0, duration: .13, ease: "power1.in" }, .865)
-        .to(shot, { turn: FULL + TURN, pitch: .3, zoom: ZOOM, lift: 0, duration: .13, ease: "power2.inOut" }, .87)
+      // The path turns it once around while closed; then the parts come away.
+      timeline.to(shot, { spread: 1, duration: .24, ease: "none" }, .23)
+        .to(shot, { spread: 0, duration: .13, ease: "sine.in" }, .865)
         .to(".scroll-hint", { autoAlpha: 0, duration: .05 }, 0);
+      // People: the dashboard floats out. Process: over the keys. Systems: the lid
+      // shuts and floats back, uncovering the board and fans.
       const rows = gsap.utils.toArray<HTMLElement>(".layer-row", hero);
       layers.forEach((name, i) => {
         const at = .47 + .14 * i;
-        timeline.to(shot, { [name]: 1, duration: .05, ease: "power2.out" }, at)
+        timeline.to(shot, { [name]: 1, duration: .06, ease: "sine.inOut" }, at)
           .to(rows[i], { "--on": 1, duration: .04 }, at)
-          .to(shot, { [name]: 0, duration: .05, ease: "power2.inOut" }, at + .115);
+          .to(shot, { [name]: 0, duration: .055, ease: "sine.inOut" }, at + .115);
         if (i < 2 || !desktop) timeline.to(rows[i], { "--on": 0, duration: .035 }, at + .115);
       });
       if (desktop) {
@@ -193,14 +246,14 @@ export default function SystemScene({ onDrawn }: SceneProps) {
         // Uncover the full width of the moving light only while the copy is away.
         timeline.to(".hero-veil", { xPercent: -98, duration: .1 }, .04)
           .to(".hero-veil", { xPercent: -36, duration: .1 }, .34)
-          .to(el, { scale: 1.2, duration: .1, ease: "sine.inOut" }, .05)
-          .to(el, { scale: 1, duration: .12, ease: "sine.inOut" }, .31)
+          .to(el, { scale: 1.2, duration: .13, ease: "sine.inOut" }, .02)
+          .to(el, { scale: 1, duration: .17, ease: "sine.inOut" }, .28)
           .to(".hero-exit", { autoAlpha: 0, y: -65, duration: .09 }, .005)
           .to(el, {
             x: () => hero.clientWidth / 2 - sculpture.offsetLeft - el.clientWidth / 2,
-            duration: .1, ease: "power2.inOut",
-          }, .05)
-          .to(el, { x: 0, duration: .13, ease: "power2.inOut" }, .31)
+            duration: .13, ease: "sine.inOut",
+          }, .02)
+          .to(el, { x: 0, duration: .17, ease: "sine.inOut" }, .28)
           .fromTo(rows, { autoAlpha: 0, y: 36 }, { autoAlpha: 1, y: 0, stagger: .025, duration: .06 }, .39)
           .to(rows, { "--on": 1, duration: .05 }, .88)
           .to(rows, { y: -20, stagger: .02, duration: .1 }, .88);
@@ -215,22 +268,24 @@ export default function SystemScene({ onDrawn }: SceneProps) {
       return () => hero.classList.remove("is-animated");
     }, hero);
     return () => {
-      gsap.ticker.remove(advance);
+      gsap.ticker.remove(scroll);
+      gsap.ticker.remove(draw);
+      lenis?.off("scroll", ScrollTrigger.update);
       gsap.killTweensOf(shot);
       scroller.driven = false;
       media.revert();
       drawLight(paths, 0);
     };
-  }, []);
+  }, [request]);
 
   return (
     <div ref={container} className="hero-canvas">
       {/* Ignore the camera push transform when measuring the drawing buffer. */}
-      <Canvas resize={{ offsetSize: true, scroll: false }} frameloop="demand" dpr={[1, sharpness]}
+      <Canvas resize={{ offsetSize: true, scroll: false }} frameloop="never" dpr={[1, sharpness]}
         camera={{ position: [0, 0, 10.6], fov: 26, near: 2, far: 40 }}
         gl={{ antialias: smooth, alpha: true, toneMapping: THREE.NeutralToneMapping, powerPreference: "high-performance" }}>
         <directionalLight position={[-4, 7, 4]} intensity={1.1} color="#e4ebff" />
-        <Suspense fallback={null}><Device shot={shotRef} onDrawn={appear} onReady={onReady} /></Suspense>
+        <Suspense fallback={null}><Device shot={shotRef} onDrawn={appear} onReady={onReady} request={request} /></Suspense>
       </Canvas>
     </div>
   );

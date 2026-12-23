@@ -25,12 +25,12 @@ const LAYER_NAME: Record<Layer, string> = {
 
 const OBJECT: Record<Layer, string> = { people: "headset", process: "clipboard", systems: "server" };
 
-/** A Blender render that SectionObjects replaces with the live, turning model. */
+/** A still that SectionObjects replaces with the live model. */
 function LayerObject({ layer }: { layer: Layer }) {
   const name = OBJECT[layer];
   return (
     <span aria-hidden="true" className="layer-object" data-object={name}>
-      <Image src={`/models/${name}.webp`} alt="" width={560} height={560} sizes="16rem" />
+      <Image src={`/models/${name}.webp`} alt="" width={640} height={640} sizes="21rem" />
     </span>
   );
 }

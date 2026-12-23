@@ -38,11 +38,3 @@ export function studioMap(renderer: THREE.WebGLRenderer, { size = 128, sheen = 0
   cards.forEach(card => card.dispose());
   return map;
 }
-
-/** Strong emission washes amber out to pink, so keep it just under full brightness. */
-export function tame(material: THREE.MeshStandardMaterial) {
-  if (material.emissiveIntensity > 1) {
-    material.emissiveIntensity = .8;
-    material.color.multiplyScalar(.12);
-  }
-}
