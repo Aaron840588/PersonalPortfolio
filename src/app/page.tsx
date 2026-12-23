@@ -56,7 +56,7 @@ export default function Home() {
         </div>
 
         <div className="hero-exit shell relative flex flex-1 flex-col justify-end pb-10 lg:justify-center lg:pb-0 lg:pt-16">
-          <div className="max-w-[44rem]">
+          <div className="hero-copy max-w-[44rem]">
             <p className="hero-fade flex items-center gap-2.5 text-[0.95rem] text-ink-2">
               <span className="live-dot" aria-hidden="true" />
               Open to IT and systems support roles

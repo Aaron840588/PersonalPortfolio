@@ -245,7 +245,7 @@ test("scrolling pins the Blender laptop and reveals the desktop layer story", as
   await expect(page.locator(".masthead")).toHaveClass(/is-animated/);
   if (!isMobile) {
     await expect(page.locator('.sculpture [style*="laptop.webp"]')).toHaveCSS("opacity", "0");
-    await page.evaluate(() => window.scrollTo(0, window.innerHeight * .35));
+    await page.evaluate(() => window.scrollTo(0, window.innerHeight * .5));
     await expect.poll(() => page.locator(".sculpture canvas").evaluate(el => {
       const rect = el.getBoundingClientRect();
       return Math.abs(rect.left + rect.width / 2 - innerWidth / 2);
@@ -345,15 +345,39 @@ test("section stills stay if their models cannot load", async ({ page }) => {
 });
 
 test("the hero presents one layer at a time beside its text", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Phones use the shorter sequence without the text");
+  test.skip(isMobile, "Phones show one caption at a time; see the next test");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await expect(page.locator(".masthead")).toHaveClass(/is-animated/, { timeout: 15_000 });
   const lit = () => page.locator(".layer-row div").evaluateAll((rows) => rows.map((row) => Number(getComputedStyle(row).opacity) > 0.9));
-  for (const [at, expected] of [[0.44, [true, false, false]], [0.57, [false, true, false]], [0.7, [false, false, true]], [0.98, [true, true, true]]] as const) {
+  for (const [at, expected] of [[0.55, [true, false, false]], [0.69, [false, true, false]], [0.83, [false, false, true]], [0.98, [true, true, true]]] as const) {
     await scrollHero(page, at);
     await expect.poll(lit).toEqual(expected);
   }
+});
+
+test("phones get the whole layer story, and the headline comes back after it", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Phone layout only");
+  await page.goto("/");
+  await expect(page.locator(".masthead")).toHaveClass(/is-animated/, { timeout: 15_000 });
+  const copy = page.locator(".hero-copy");
+  // Both buttons fit on the first screen, because the hero stays pinned there.
+  const last = page.getByRole("link", { name: "Read résumé" }).first();
+  expect(await last.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight)).toBe(true);
+  const rows = page.locator(".layer-row");
+  const shown = () => rows.evaluateAll((all) => all.map((row) => Number(getComputedStyle(row).opacity) > 0.9));
+  for (const [at, expected] of [[0.55, [true, false, false]], [0.69, [false, true, false]], [0.83, [false, false, true]]] as const) {
+    await scrollHero(page, at);
+    await expect.poll(shown).toEqual(expected);
+    await expect(copy).toHaveCSS("opacity", "0");
+    // The caption sits fully on screen, below the header.
+    const box = await rows.nth(expected.indexOf(true)).boundingBox();
+    expect(box!.y).toBeGreaterThan(200);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(await page.evaluate(() => innerHeight));
+  }
+  await scrollHero(page, 1);
+  await expect(copy).toHaveCSS("opacity", "1");
+  await expect.poll(shown).toEqual([false, false, false]);
 });
 
 test("reduced motion shows each object as a still", async ({ browser }) => {

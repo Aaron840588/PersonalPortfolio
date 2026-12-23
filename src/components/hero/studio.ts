@@ -1,9 +1,7 @@
 import * as THREE from "three";
 
-export type Level = { value: number };
-
 /** Reflect a small HDR studio in the metal. It is rendered once and never seen directly. */
-export function studioMap(renderer: THREE.WebGLRenderer) {
+export function studioMap(renderer: THREE.WebGLRenderer, { size = 128, sheen = 0 } = {}) {
   const room = new THREE.Scene();
   room.background = new THREE.Color(.035, .046, .075);
   const quad = new THREE.PlaneGeometry(1, 1);
@@ -27,8 +25,14 @@ export function studioMap(renderer: THREE.WebGLRenderer) {
   panel(-3, -2, -4, 3, .75, 0xffab62, 4);
   panel(-1, -3, 4, 6, .6, 0xc1d4ff, 3);
 
+  // Wide, dim cards in front and below give large flat lids a satin finish.
+  if (sheen) {
+    panel(0, 1.5, 6, 11, 6, 0xb9c8ee, sheen);
+    panel(0, -5, 2.5, 13, 7, 0x93a8de, sheen);
+  }
+
   const generator = new THREE.PMREMGenerator(renderer);
-  const map = generator.fromScene(room, 0, .1, 20, { size: 128 });
+  const map = generator.fromScene(room, 0, .1, 20, { size });
   generator.dispose();
   quad.dispose();
   cards.forEach(card => card.dispose());
@@ -41,18 +45,4 @@ export function tame(material: THREE.MeshStandardMaterial) {
     material.emissiveIntensity = .8;
     material.color.multiplyScalar(.12);
   }
-}
-
-/** Let one part of a model brighten or dim without touching the lights. */
-export function dimmable(source: THREE.MeshStandardMaterial, level: Level) {
-  const material = source.clone();
-  material.envMapIntensity = .72;
-  tame(material);
-  material.onBeforeCompile = shader => {
-    shader.uniforms.level = level;
-    shader.fragmentShader = "uniform float level;\n" + shader.fragmentShader.replace(
-      "#include <opaque_fragment>", "outgoingLight *= level;\n#include <opaque_fragment>",
-    );
-  };
-  return material;
 }

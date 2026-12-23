@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { studioMap, tame } from "./studio";
+import { smoothEdges } from "./webgl";
 
 // The turn that faces the visitor, and the camera's distance and tilt.
 const views: Record<string, { front: number; far: number; tilt: number; lift: number }> = {
@@ -16,7 +17,7 @@ const views: Record<string, { front: number; far: number; tilt: number; lift: nu
  */
 export function turnObjects(slots: HTMLElement[]) {
   const canvas = document.createElement("canvas");
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: smoothEdges(), alpha: true });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio));
   renderer.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene();

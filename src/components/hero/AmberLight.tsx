@@ -21,8 +21,9 @@ function curve(progress: number, strand: number) {
   return d + `T1280 ${points[points.length-1].toFixed(2)}`;
 }
 
-export function drawLight(paths: NodeListOf<SVGPathElement>, progress: number) {
-  paths.forEach((path, i) => path.setAttribute("d", curve(progress, strands[i])));
+/** Phones hide every second strand, so skip drawing those with step 2. */
+export function drawLight(paths: NodeListOf<SVGPathElement>, progress: number, step = 1) {
+  for (let i = 0; i < paths.length; i += step) paths[i].setAttribute("d", curve(progress, strands[i]));
 }
 
 export function AmberLight() {
