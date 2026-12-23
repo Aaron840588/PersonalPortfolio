@@ -1,8 +1,8 @@
-"""Model the hero laptop and the three section objects.
+"""Model the three section objects. The hero laptop has its own file, laptop.py.
 
 Run from the repo root with Blender's Python package (bpy 5.3):
     python tools/objects.py OUTPUT_DIR [--stills]
-Writes laptop.glb, server.glb, clipboard.glb and headset.glb, and with
+Writes server.glb, clipboard.glb and headset.glb, and with
 --stills a transparent Cycles render of each for loading and reduced motion.
 """
 import bpy
@@ -15,7 +15,6 @@ from mathutils import Matrix, Vector
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 out = Path(args[0]).resolve()
 out.mkdir(parents=True, exist_ok=True)
-SCREEN = Path("tools/screen.png").resolve()
 
 # name: colour, metallic, roughness, emission strength (linear colours)
 PALETTE = {
@@ -30,7 +29,6 @@ PALETTE = {
     "Soft": ((.02, .024, .034), 0, .85, 0),
     "Amber": ((1, .45, .107), 0, .4, 1.4),
     "Blue": ((.25, .46, 1), 0, .4, 1.1),
-    "Screen": ((1, 1, 1), 0, .3, 1),
 }
 root = None
 
@@ -47,12 +45,6 @@ def reset():
         if power:
             bsdf.inputs["Emission Color"].default_value = (*color, 1)
             bsdf.inputs["Emission Strength"].default_value = power
-        if name == "Screen":
-            image = mat.node_tree.nodes.new("ShaderNodeTexImage")
-            image.image = bpy.data.images.load(str(SCREEN))
-            bsdf.inputs["Base Color"].default_value = (0, 0, 0, 1)
-            bsdf.inputs["Specular IOR Level"].default_value = .08
-            mat.node_tree.links.new(image.outputs["Color"], bsdf.inputs["Emission Color"])
 
 
 def part(name, at=(0, 0, 0)):
@@ -169,81 +161,6 @@ def monogram(at, size, turn, mat="Amber"):
     for x, y, w, h, lean in [(-.62, 0, .2, 1.24, -.36), (-.18, 0, .2, 1.24, .36), (-.4, -.18, .42, .16, 0), (.58, .5, .92, .2, 0), (.58, -.1, .2, 1.04, 0)]:
         bar = slab(w * size, h * size, .008, mat, r=.01, bevel=.002, steps=2)
         bar.matrix_basis = base @ Matrix.Translation((x * size, y * size, 0)) @ Matrix.Rotation(lean, 4, "Z")
-
-
-def laptop():
-    # Front faces -Y. Parts are named for the page's three layers.
-    W, D = 3.5, 2.36
-    part("Systems", (0, 0, 0))
-    slab(W, D, .1, "Shell", r=.17, bevel=.035, steps=8)
-    slab(W - .1, D - .1, .012, "Board", (0, 0, .052), r=.13, bevel=.003, steps=6)
-    # Battery cells along the front, logic board and cooling behind.
-    for i in range(4):
-        slab(.74, .74, .035, "Dark", (-1.17 + .78 * i, -.66, .073), r=.05, bevel=.01)
-        slab(.5, .045, .004, "Edge", (-1.17 + .78 * i, -.42, .092), r=.01, bevel=.001, steps=2)
-    slab(1.62, .9, .016, "Dark", (0, .42, .064), r=.05, bevel=.004)
-    slab(.44, .44, .03, "Edge", (-.3, .42, .084), r=.03, bevel=.008)
-    slab(.3, .3, .012, "Amber", (-.3, .42, .102), r=.03, bevel=.004)
-    slab(.34, .34, .026, "Edge", (.34, .44, .082), r=.03, bevel=.008)
-    for i in range(3):
-        slab(.09, .5, .024, "Key", (.62 + .11 * i - .02, .42, .082), r=.01, bevel=.004, steps=2)
-    for i in range(12):
-        slab(.03, .12, .006, "Copper", (-.7 + .125 * i, .05, .075), r=.004, bevel=.001, steps=2)
-    for side in (-1, 1):
-        lathe([(0, .1), (.1, .1), (.12, .085), (.12, .06)], "Edge", (side * 1.22, .5, 0), steps=24)
-        lathe([(.4, .058), (.4, .098), (.36, .098), (.36, .058)], "Edge", (side * 1.22, .5, 0), steps=48)
-        for i in range(17):
-            a = i * m.tau / 17
-            slab(.24, .022, .03, "Shell", (side * 1.22 + .235 * m.cos(a), .5 + .235 * m.sin(a), .078), r=.006, bevel=.002, turn=(0, 0, a + .5), steps=1)
-        tube([(side * .84, .62, .096), (side * .6, .66, .1), (side * .34, .5, .108), (side * .12 - .16, .44, .112)], .034, "Copper", 8)
-    for x in (-1.6, 1.6):
-        for y in (-1.03, 1.03):
-            lathe([(0, .07), (.036, .07), (.04, .056)], "Copper", (x, y, 0), steps=16)
-
-    part("Process", (0, 0, .13))
-    slab(W, D, .05, "Shell", r=.17, bevel=.018, steps=8)
-    slab(W + .008, D + .008, .012, "Edge", (0, 0, .012), r=.174, bevel=.004, steps=8)
-    slab(2.94, 1.12, .012, "Dark", (0, .37, .021), r=.05, bevel=.004)
-    slab(2.86, 1.04, .004, "Amber", (0, .37, .027), r=.03, bevel=.001, steps=2)
-    rows = [[1] * 14, [1] * 13 + [1.5], [1.5] + [1] * 13, [1.8] + [1] * 11 + [1.9], [1.2, 1, 1, 5, 1, 1, 1, 1, 1.3]]
-    y = .8
-    for index, row in enumerate(rows):
-        depth = .13 if index == 0 else .205
-        gap = .028
-        unit = (2.84 - gap * (len(row) - 1)) / sum(row)
-        x = -1.42
-        for col, width in enumerate(row):
-            w = unit * width
-            lit = (index, col) in {(3, 12), (0, 13)}
-            slab(w, depth, .03, "Amber" if lit else "Key", (x + w / 2, y - depth / 2 + .08, .043), r=.022, bevel=.01, steps=2)
-            x += w + gap
-        y -= depth + gap
-    slab(1.2, .74, .006, "Edge", (0, -.67, .025), r=.07, bevel=.002)
-    slab(1.18, .72, .008, "Shell", (0, -.67, .026), r=.065, bevel=.002)
-    for side in (-1, 1):
-        for i in range(3):
-            for j in range(12):
-                slab(.018, .018, .004, "Dark", (side * (1.56 + .045 * i), .82 - .08 * j, .026), r=.008, bevel=.001, steps=1)
-
-    # The lid's origin is its hinge; it is modelled standing, screen to the front.
-    part("People", (0, 1.14, .17))
-    H = 2.3
-    flat = (m.pi / 2, 0, 0)
-    slab(W, H, .06, "Shell", (0, .02, H / 2 + .03), r=.17, bevel=.022, turn=flat, steps=8)
-    slab(W + .008, H + .008, .012, "Edge", (0, -.004, H / 2 + .03), r=.174, bevel=.004, turn=flat, steps=8)
-    slab(W - .07, H - .07, .008, "Dark", (0, -.012, H / 2 + .03), r=.14, bevel=.002, turn=flat, steps=6)
-    mesh = bpy.data.meshes.new("Display")
-    w, h, z = 3.26, 2.0375, H / 2 + .055
-    mesh.from_pydata([(-w / 2, -.018, z - h / 2), (w / 2, -.018, z - h / 2), (w / 2, -.018, z + h / 2), (-w / 2, -.018, z + h / 2)], [], [(0, 1, 2, 3)])
-    uv = mesh.uv_layers.new(name="UVMap")
-    for loop, co in zip(uv.data, [(0, 0), (1, 0), (1, 1), (0, 1)]):
-        loop.uv = co
-    add(mesh, "Screen", smooth=False)
-    lathe([(0, 0), (.018, 0), (.02, .004)], "Edge", (0, -.016, H - .01), turn=flat, steps=12)
-    from mathutils import Euler
-    monogram((0, .053, H / 2 + .03), .3, Euler((m.pi / 2, 0, m.pi)))
-    for side in (-1, 1):
-        tube([(side * .75, 0, .01), (side * 1.35, 0, .01)], .045, "Dark", 14)
 
 
 def server():
@@ -418,20 +335,21 @@ def still(name, spin, pitch, distance, size, aim=(0, 0, 0)):
     bpy.ops.render.render(write_still=True)
 
 
-LID = m.radians(-17)
-for name, build, view in [
-    ("laptop", laptop, (-.5, .3, 10.4, (1000, 900), (0, .25, .85))),
-    ("server", server, (-.55, .26, 8.4, (560, 560))),
-    ("clipboard", clipboard, (-.42, .16, 8.8, (560, 560))),
-    ("headset", headset, (-.6, .2, 8.2, (560, 560), (0, 0, -.1))),
-]:
-    reset()
-    build()
-    join()
-    bpy.ops.export_scene.gltf(filepath=str(out / f"{name}.glb"), export_format="GLB", export_cameras=False, export_image_format="NONE")
-    tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for p in o.data.polygons)
-    print("OBJECT", name, tris, "triangles", (out / f"{name}.glb").stat().st_size // 1024, "KB")
-    if "--stills" in sys.argv:
-        if name == "laptop":
-            bpy.data.objects["People"].rotation_euler.x = LID
-        still(name, *view)
+def main():
+    for name, build, view in [
+        ("server", server, (-.55, .26, 8.4, (560, 560))),
+        ("clipboard", clipboard, (-.42, .16, 8.8, (560, 560))),
+        ("headset", headset, (-.6, .2, 8.2, (560, 560), (0, 0, -.1))),
+    ]:
+        reset()
+        build()
+        join()
+        bpy.ops.export_scene.gltf(filepath=str(out / f"{name}.glb"), export_format="GLB", export_cameras=False)
+        tris = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for p in o.data.polygons)
+        print("OBJECT", name, tris, "triangles", (out / f"{name}.glb").stat().st_size // 1024, "KB")
+        if "--stills" in sys.argv:
+            still(name, *view)
+
+
+if __name__ == "__main__":
+    main()

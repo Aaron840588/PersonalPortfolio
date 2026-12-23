@@ -256,7 +256,8 @@
   position: absolute;
   inset: 4rem 0 auto;
   width: 100%;
-  height: clamp(15rem, 37svh, 30rem);
+  /* As tall as the laptop's slot, so no strand runs through the text below. */
+  height: calc(.86 * clamp(10.5rem, 100svh - 4rem - 27rem, 30rem));
   pointer-events: none;
   opacity: .78;
 }
@@ -291,9 +292,22 @@
 .sculpture {
   position: relative;
   margin: 4rem auto 0;
-  height: clamp(15rem, 37svh, 30rem);
+  /* Leave room for the headline and both buttons on the first screen. */
+  height: clamp(10.5rem, 100svh - 4rem - 27rem, 30rem);
   width: 100%;
   pointer-events: none;
+}
+
+/* On phones the canvas is taller than its slot: the laptop starts above the
+   headline, then moves into the middle of the screen as the copy steps aside. */
+.hero-canvas {
+  position: absolute;
+  inset: -4rem 0 auto;
+  height: 71svh;
+}
+
+@media (min-width: 64rem) {
+  .hero-canvas { inset: 0; height: auto; }
 }
 
 .sculpture canvas {
@@ -377,14 +391,43 @@
     .masthead:not(:has([data-static]))::after {
       content: "";
       display: block;
-      height: 80svh;
+      height: 200svh;
     }
     @media (min-width: 64rem) {
-      .masthead:not(:has([data-static]))::after { height: 210svh; }
+      .masthead:not(:has([data-static]))::after { height: 260svh; }
     }
   }
-  @media (min-width: 64rem) {
+  .layer-row {
+    --on: 0;
+    display: flex;
+    gap: 1.6rem;
+  }
+  .layer-row span {
+    font: .875rem monospace;
+    margin-top: .8em;
+    color: color-mix(in oklab, var(--color-spark) calc(100% * var(--on)), var(--color-mute));
+  }
+  .layer-row strong {
+    font: 600 clamp(2.2rem, 4vw, 3.8rem)/1 var(--font-display);
+    letter-spacing: -.045em;
+  }
+  .layer-row p { margin-top: .55rem; color: var(--color-ink-2); }
+  .hero-exit:focus-within, .hero-copy:focus-within { opacity: 1 !important; visibility: visible !important; transform: none !important; }
+  .hero-exit:focus-within + .layer-story { display: none; }
 
+  @media (max-width: 63.999rem) {
+    /* One caption at a time, all in the same place below the laptop. */
+    .is-animated .layer-story {
+      display: grid;
+      position: absolute;
+      inset: 69svh 0 auto;
+      pointer-events: none;
+    }
+    .layer-row { grid-area: 1 / 1; opacity: var(--on); translate: 0 calc(1.5rem * (1 - var(--on))); }
+    .layer-row strong { font-size: clamp(2.6rem, 12vw, 4rem); }
+    .layer-row p { font-size: 1.1rem; }
+  }
+  @media (min-width: 64rem) {
     .is-animated .layer-story {
       display: grid;
       position: absolute;
@@ -393,26 +436,11 @@
       pointer-events: none;
     }
     .layer-row {
-      --on: 0;
-      display: flex;
-      gap: 1.6rem;
       width: 46%;
       border-top: 1px solid var(--color-line-2);
       padding: clamp(.8rem, 2.6svh, 2rem) 0;
     }
-    .layer-row span {
-      font: .875rem monospace;
-      margin-top: .8em;
-      color: color-mix(in oklab, var(--color-spark) calc(100% * var(--on)), var(--color-mute));
-    }
     .layer-row div { opacity: calc(.45 + .55 * var(--on)); }
-    .layer-row strong {
-      font: 600 clamp(2.2rem, 4vw, 3.8rem)/1 var(--font-display);
-      letter-spacing: -.045em;
-    }
-    .layer-row p { margin-top: .55rem; color: var(--color-ink-2); }
-    .hero-exit:focus-within { opacity: 1 !important; visibility: visible !important; transform: none !important; }
-    .hero-exit:focus-within + .layer-story { display: none; }
     .is-animated .scroll-hint {
       position: absolute;
       inset: auto 0 calc(1% + 2.25rem) 0;
