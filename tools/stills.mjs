@@ -39,7 +39,8 @@ for (const name of ["server", "clipboard", "headset"]) {
   for (let i = 0; i < 2; i += 1) {
     await page.locator(slot).evaluate((el) => {
       const box = el.getBoundingClientRect();
-      window.scrollTo({ top: box.top + scrollY - (innerHeight - box.height) / 2, behavior: "instant" });
+      // Fully open and nearly facing the front.
+      window.scrollTo({ top: box.top + scrollY - innerHeight + 0.63 * (innerHeight + box.height), behavior: "instant" });
     });
     await page.waitForTimeout(2500);
   }

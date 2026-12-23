@@ -49,7 +49,9 @@ export function turnObjects(slots: HTMLElement[]) {
   let [wide, tall] = [innerWidth, innerHeight];
   const crossing = (slot: HTMLElement) => {
     const box = slot.getBoundingClientRect();
-    return THREE.MathUtils.clamp((tall - box.top) / (tall + box.height), 0, 1);
+    // The power holds the story back, so an object opens in the middle of the
+    // screen, where it is looked at, and not as it comes in at the bottom.
+    return THREE.MathUtils.clamp((tall - box.top) / (tall + box.height), 0, 1) ** 1.5;
   };
   // Quick at the edges and slow in the middle, but always one whole turn.
   const spin = (progress: number) => {
@@ -76,7 +78,7 @@ export function turnObjects(slots: HTMLElement[]) {
     // Longer gaps are pauses between scrolls.
     const gap = last ? now - last : 0;
     if (gap > 1 && gap < 20) fast = true;
-    if (gap < 150) slow = gap > (fast ? 21 : 36) ? slow + 2 : Math.max(0, slow - 1);
+    if (gap < 150) slow = gap > (fast ? 28 : 40) ? slow + 2 : Math.max(0, slow - 1);
     last = now;
     const target = crossing(slot);
     at += (target - at) * (1 - Math.exp(-step * 14));
@@ -96,10 +98,10 @@ export function turnObjects(slots: HTMLElement[]) {
     // Keep drawing only until the object has caught up with the scroll.
     if (Math.abs(target - at) > .0002) wake();
     // Switch only once the object is still, so the change is never a skip.
-    else if (slow > 24 && renderer.getPixelRatio() > 1) {
+    else if (slow > 40 && renderer.getPixelRatio() > 1.25) {
       slow = 0;
       const ratio = renderer.getPixelRatio();
-      renderer.setPixelRatio(ratio > 1.5 ? 1.5 : ratio > 1.25 ? 1.25 : 1);
+      renderer.setPixelRatio(ratio > 1.5 ? 1.5 : 1.25);
       // Resizing clears the canvas, so draw again before it is shown.
       renderer.render(scene, camera);
     }
@@ -125,20 +127,20 @@ export function turnObjects(slots: HTMLElement[]) {
     });
     wake();
   }, { rootMargin: "80px" });
-  // Prefer a pause in the scrolling, but do not hold out for one: what follows is
-  // small enough to fit between frames, and must be done before the slot arrives.
-  const rest = (slot: HTMLElement) => {
-    const limit = performance.now() + 900;
-    return atRest(() => performance.now() > limit || slot.getBoundingClientRect().top < innerHeight * 1.2);
+  // Once the hero is live, work only while the page is still, or when the slot is
+  // about to appear. Before that, nothing can be seen to skip.
+  const rest = async (slot: HTMLElement) => {
+    if (opening.hero) await atRest(() => slot.getBoundingClientRect().top < innerHeight * 1.2);
   };
   const nextFrame = () => new Promise(requestAnimationFrame);
-  /** Send a model to the graphics card one part per frame, so no frame is long. */
-  async function upload(model: THREE.Object3D) {
+  /** Send a model to the graphics card one part at a time, so no frame is long. */
+  async function upload(model: THREE.Object3D, slot: HTMLElement) {
     const parts: THREE.Object3D[] = [];
     model.traverse(part => { if (part instanceof THREE.Mesh) parts.push(part); });
     parts.forEach(part => { part.frustumCulled = false; });
     for (const part of parts) {
-      await nextFrame();
+      await rest(slot);
+      if (opening.hero) await nextFrame();
       if (closed) return;
       const shown = active && models.get(active)?.model;
       if (shown) shown.visible = false;
@@ -164,13 +166,12 @@ export function turnObjects(slots: HTMLElement[]) {
       const { scene: model } = await loader.parseAsync(bytes, "");
       // A bitmap arrives decoded, unlike an ordinary image.
       const art = acts[name].art ? await new THREE.ImageBitmapLoader().loadAsync(acts[name].art) : null;
-      await nextFrame();
       if (closed) return;
       const pose = rig(model, acts[name], art && new THREE.CanvasTexture(art));
       model.visible = false;
       scene.add(model);
       await renderer.compileAsync(model, camera, scene);
-      await upload(model);
+      await upload(model, slot);
       if (closed) return;
       models.set(slot, { model, pose });
       observer.observe(slot);
@@ -192,10 +193,11 @@ export function turnObjects(slots: HTMLElement[]) {
   renderer.render(scene, camera);
   scene.remove(...primer);
   void (async () => {
-    await within(4000, opening.hero.done);
     // Nearest first, and one at a time so no single step is long.
+    await within(3000, opening.files.done);
     const far = (slot: HTMLElement) => Math.abs(slot.getBoundingClientRect().top);
     for (const slot of [...slots].sort((a, b) => far(a) - far(b))) await prepare(slot);
+    opening.objects.open();
   })();
   window.addEventListener("scroll", wake, { passive: true });
   window.addEventListener("resize", resize);

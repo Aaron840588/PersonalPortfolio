@@ -1,7 +1,8 @@
 /**
- * The order in which the 3D scenes get ready. Lighting for the section objects
- * is prepared while the hero still shows its picture, where a busy moment cannot
- * be seen. Their models follow once the hero is live.
+ * The order in which the 3D scenes get ready. The section objects are prepared
+ * while the hero still shows its picture, where a busy moment cannot be seen.
+ * The laptop's files come first; on a slow connection the hero does not wait,
+ * and the objects are finished in a quiet moment instead.
  */
 function latch() {
   let open = () => {};
@@ -9,12 +10,13 @@ function latch() {
   return { open, done };
 }
 
-export const opening = { studio: latch(), hero: latch() };
+export const opening = { files: latch(), objects: latch(), hero: false };
 
 /** Start over, for example on coming back to the home page. */
 export function reopen() {
-  opening.studio = latch();
-  opening.hero = latch();
+  opening.files = latch();
+  opening.objects = latch();
+  opening.hero = false;
 }
 
 /** Wait for a step, but never longer than `ms`: neither scene may block the other. */
