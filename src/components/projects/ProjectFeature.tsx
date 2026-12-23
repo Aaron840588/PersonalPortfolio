@@ -45,7 +45,6 @@ export function ProjectFeature({ project, index }: ProjectFeatureProps) {
   const rotateX = useTransform(progress, [0, 1], [14, 0]);
   const rotateY = useTransform(progress, [0, 1], [flip * -6, 0]);
   const scale = useTransform(progress, [0, 1], [0.94, 1]);
-  const y = useTransform(progress, [0, 1], [48, 0]);
   const backY = useTransform(progress, [0, 1], [36, -24]);
 
   const [hero, ...rest] = project.media;
@@ -86,20 +85,21 @@ export function ProjectFeature({ project, index }: ProjectFeatureProps) {
           ) : null}
 
           <motion.div
-            style={reduce ? undefined : { rotateX, rotateY, scale, y, transformStyle: "preserve-3d" }}
+            style={reduce ? undefined : { rotateX, rotateY, scale, transformStyle: "preserve-3d" }}
             className="relative mx-auto w-full max-w-[66rem] origin-bottom"
           >
             <RegistrationTicks />
             <div className="overflow-hidden border border-line-2 bg-panel">
+              {/* Phones get a larger crop: a whole desktop screen is unreadable at that size. */}
               <Image
                 src={hero.src}
                 alt={hero.alt}
                 width={hero.width}
                 height={hero.height}
-                sizes="(max-width: 66rem) calc(100vw - 2rem), 66rem"
+                sizes="(max-width: 40rem) 145vw, (max-width: 66rem) calc(100vw - 2rem), 66rem"
                 quality={80}
                 preload={index === 1}
-                className="block w-full transition-[filter] duration-500 group-hover:brightness-110"
+                className="block aspect-[5/4] w-full object-cover object-left-top transition-[filter] sm:aspect-auto duration-500 group-hover:brightness-110"
               />
             </div>
           </motion.div>

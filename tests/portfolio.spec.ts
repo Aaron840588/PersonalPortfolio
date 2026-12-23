@@ -265,3 +265,24 @@ test("the portfolio remains usable if the device cannot load", async ({ page }) 
   await expect(page.locator(".sculpture [style]").first()).toHaveCSS("opacity", "1");
   await expect(page.getByRole("link", { name: "View selected work" })).toBeVisible();
 });
+
+test("project screenshots never cover their own caption while scrolling", async ({ page }) => {
+  await page.goto("/");
+  const figures = page.locator("#work article figure");
+  await expect(figures).toHaveCount(2);
+  for (let i = 0; i < 2; i += 1) {
+    const caption = figures.nth(i).locator("figcaption");
+    const image = figures.nth(i).locator('img:not([alt=""])');
+    const captionTop = await caption.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    // From the caption just entering the bottom of the screen to well inside it.
+    for (const inside of [40, 160, 320]) {
+      await page.evaluate(({ y, inside: d }) => window.scrollTo(0, y - window.innerHeight + d), { y: captionTop, inside });
+      await page.waitForTimeout(100);
+      const gap = await caption.evaluate(
+        (el, img) => el.getBoundingClientRect().top - (img as HTMLElement).getBoundingClientRect().bottom,
+        await image.elementHandle(),
+      );
+      expect(gap).toBeGreaterThanOrEqual(0);
+    }
+  }
+});
