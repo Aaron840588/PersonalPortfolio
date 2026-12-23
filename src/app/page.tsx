@@ -1,6 +1,7 @@
 import { AmberLight } from "@/components/hero/AmberLight";
 import Link from "next/link";
 import { HeroScene } from "@/components/hero/HeroScene";
+import { SectionObjects } from "@/components/hero/SectionObjects";
 import { ProjectFeature } from "@/components/projects/ProjectFeature";
 import { SectionHeading } from "@/components/ui/LayerMark";
 import { credentials, education } from "@/data/credentials";
@@ -40,6 +41,7 @@ function NewTab() {
 export default function Home() {
   return (
     <main id="main-content">
+      <SectionObjects />
       {/* Hero */}
       <section
         aria-labelledby="hero-title"
@@ -47,6 +49,7 @@ export default function Home() {
       >
         <div className="hero-stage relative flex min-h-svh flex-col overflow-hidden">
         <AmberLight />
+        <div className="hero-veil" aria-hidden="true" />
         <div className="sculpture">
           <HeroScene />
           <div aria-hidden="true" className="scroll-hint"><span /> Scroll to explore</div>

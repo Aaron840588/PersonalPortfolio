@@ -1,7 +1,8 @@
 import * as THREE from "three";
 
-// Reflect a small HDR studio in the housing. The light cards are only
-// rendered once, and never appear behind the device.
+export type Level = { value: number };
+
+/** Reflect a small HDR studio in the metal. It is rendered once and never seen directly. */
 export function studioMap(renderer: THREE.WebGLRenderer) {
   const room = new THREE.Scene();
   room.background = new THREE.Color(.035, .046, .075);
@@ -34,58 +35,24 @@ export function studioMap(renderer: THREE.WebGLRenderer) {
   return map;
 }
 
-export function finish(source: THREE.MeshStandardMaterial, layer: string, gap: {value: number}, level: {value: number}) {
-  const glass = source.name === "Glass";
-  const lit = source.name === "Amber" || source.name === "Glow";
-  const metal = source.name === "Titanium" || source.name === "Nickel";
-  const black = source.name === "Black";
-  const material = new THREE.MeshPhysicalMaterial({
-    color: source.color,
-    metalness: lit ? 0 : black ? .42 : glass ? .45 : .91,
-    roughness: glass ? .24 : metal ? .245 : black ? .48 : .34,
-    clearcoat: glass ? .84 : 0,
-    clearcoatRoughness: .115,
-    emissive: source.emissive,
-    emissiveIntensity: lit ? (source.name === "Glow" ? 4.2 : 2.6) : 0,
-    envMapIntensity: glass ? .68 : 1.15,
-  });
+/** Strong emission washes amber out to pink, so keep it just under full brightness. */
+export function tame(material: THREE.MeshStandardMaterial) {
+  if (material.emissiveIntensity > 1) {
+    material.emissiveIntensity = .8;
+    material.color.multiplyScalar(.12);
+  }
+}
 
-  // Local coordinates keep the brushed finish attached to the rotating
-  // plates. Simulate bounce and contact shading as their spacing changes.
+/** Let one part of a model brighten or dim without touching the lights. */
+export function dimmable(source: THREE.MeshStandardMaterial, level: Level) {
+  const material = source.clone();
+  material.envMapIntensity = .72;
+  tame(material);
   material.onBeforeCompile = shader => {
-    shader.uniforms.openGap = gap;
     shader.uniforms.level = level;
-    shader.uniforms.cover = { value: layer === "People" ? 1 : 0 };
-    shader.uniforms.brush = { value: metal || source.name === "Slate" ? 1 : 0 };
-    shader.vertexShader = "varying vec3 localP;\n" + shader.vertexShader.replace(
-      "#include <begin_vertex>", "#include <begin_vertex>\nlocalP = position;",
+    shader.fragmentShader = "uniform float level;\n" + shader.fragmentShader.replace(
+      "#include <opaque_fragment>", "outgoingLight *= level;\n#include <opaque_fragment>",
     );
-    shader.fragmentShader = `
-      varying vec3 localP;
-      uniform float openGap, cover, brush, level;
-    ` + shader.fragmentShader.replace("#include <roughnessmap_fragment>", `
-      #include <roughnessmap_fragment>
-      float along = localP.y + .09 * localP.z;
-      float streak = sin(630.*along) * sin(391.*along + localP.x);
-      roughnessFactor += .045 * brush * streak * (1.-smoothstep(.003,.014,fwidth(along)));
-    `).replace("#include <opaque_fragment>", `
-      vec3 amber = vec3(1.,.275,.025);
-      float edge = abs(localP.y+.204);
-      float contact = smoothstep(.18,.34,localP.y)*(1.-cover)*(1.-openGap);
-      outgoingLight *= 1. - .79*contact;
-      outgoingLight += amber*.36*exp(-edge*24.)*(1.-openGap);
-      if (cover>.5 && localP.y>.20) {
-        outgoingLight += amber*.16*exp(-3.8*length(localP.xz));
-      }
-      if (cover<.5 && localP.y>.22) {
-        outgoingLight += amber*.35*exp(-abs(localP.y-.314)*29.);
-      }
-      // Warm travelling reflection on the chassis as the layers lift.
-      float sweep = localP.x + .22*localP.z - mix(-2.4,2.4,openGap);
-      outgoingLight += amber * .23 * exp(-3.*sweep*sweep) * (1.-smoothstep(.05,.29,abs(localP.y)));
-      outgoingLight *= level;
-      #include <opaque_fragment>
-    `);
   };
   return material;
 }

@@ -268,12 +268,23 @@
 
 @media (min-width: 64rem) {
   .hero-light {
-    --reveal: 32%;
     inset: 0;
     height: 100%;
-    mask-image: linear-gradient(90deg, transparent var(--reveal),
-      #0002 calc(var(--reveal) + 8%), #0008 calc(var(--reveal) + 16%),
-      #000e calc(var(--reveal) + 24%), black calc(var(--reveal) + 32%));
+  }
+}
+
+/* Hides the light behind the headline. Sliding this panel is far cheaper than
+   animating a mask, which repaints the whole screen on every frame. */
+.hero-veil { display: none; }
+
+@media (min-width: 64rem) {
+  .hero-veil {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, var(--color-night) 68%, #070a12dd 76%, #070a1277 84%, #070a1211 92%, transparent);
+    transform: translateX(-36%);
   }
 }
 
@@ -325,43 +336,27 @@
   }
 }
 
-/* Each strip holds 28 frames; its resting frame is the middle one. */
-.layer-plate {
+/* A still until the live object is drawn over it. */
+.layer-object {
   position: relative;
   display: block;
-  width: 10.5rem;
-  aspect-ratio: 480 / 336;
-  margin: -1.25rem -.5rem -1rem 0;
-  overflow: clip;
-  view-timeline: --plate block;
+  flex: none;
+  width: 9rem;
+  aspect-ratio: 1;
+  margin: -1.5rem -.5rem -1rem 0;
 }
 
-.layer-plate img {
+.layer-object :is(img, canvas) {
   position: absolute;
-  inset: 0 0 auto;
+  inset: 0;
   width: 100%;
-  max-width: none;
-  height: auto;
-  transform: translateY(-50%);
+  height: 100%;
 }
+
+.layer-object[data-live] img { visibility: hidden; }
 
 @media (min-width: 48rem) {
-  .layer-plate { width: min(100%, 15.5rem); margin: .5rem 0 0 -1.1rem; }
-}
-
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .layer-plate img {
-      animation: layer-turn steps(28, jump-none) both;
-      animation-timeline: --plate;
-      animation-range: cover 5% cover 95%;
-    }
-  }
-}
-
-@keyframes layer-turn {
-  from { transform: translateY(0); }
-  to { transform: translateY(calc(-100% * 27 / 28)); }
+  .layer-object { width: min(100%, 14.5rem); margin: .25rem 0 -2rem -1.25rem; }
 }
 
 @keyframes lift {
@@ -382,10 +377,10 @@
     .masthead:not(:has([data-static]))::after {
       content: "";
       display: block;
-      height: 48svh;
+      height: 80svh;
     }
     @media (min-width: 64rem) {
-      .masthead:not(:has([data-static]))::after { height: 143svh; }
+      .masthead:not(:has([data-static]))::after { height: 210svh; }
     }
   }
   @media (min-width: 64rem) {
@@ -420,7 +415,7 @@
     .hero-exit:focus-within + .layer-story { display: none; }
     .is-animated .scroll-hint {
       position: absolute;
-      inset: auto 0 1% 0;
+      inset: auto 0 calc(1% + 2.25rem) 0;
       display: flex;
       align-items: center;
       justify-content: center;

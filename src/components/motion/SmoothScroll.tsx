@@ -15,7 +15,7 @@ export function SmoothScroll() {
       window.matchMedia("(pointer: coarse)").matches;
     if (skip) return;
 
-    const lenis = new Lenis({ lerp: 0.11, wheelMultiplier: 0.95 });
+    const lenis = new Lenis({ lerp: 0.16, wheelMultiplier: 0.95 });
     scroller.lenis = lenis;
     let frame = requestAnimationFrame(function raf() {
       if (!scroller.driven) lenis.raf(performance.now());

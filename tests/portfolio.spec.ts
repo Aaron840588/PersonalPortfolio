@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { extractText } from "unpdf";
 
 const routes = ["/", "/work/hh-hub", "/work/pet-care-crm", "/resume"];
@@ -208,7 +208,7 @@ test("reduced motion keeps the hero static and skips smooth scrolling", async ({
   await expect(page.locator(".sculpture canvas")).toHaveCount(0);
   await expect(page.locator("video.hero-light")).toHaveCount(0);
   await expect(page.locator("svg.hero-light")).toBeVisible();
-  await expect(page.locator(".sculpture [style]")).toHaveCSS("background-image", /device\.webp/);
+  await expect(page.locator(".sculpture [style]")).toHaveCSS("background-image", /laptop\.webp/);
   expect(await page.evaluate(() => document.documentElement.classList.contains("lenis"))).toBe(false);
   await context.close();
 });
@@ -224,12 +224,19 @@ test("project index jumps to both projects", async ({ page }) => {
   }
 });
 
-test("scrolling pins the Blender device and reveals the desktop layer story", async ({ page, isMobile }) => {
+/** Scroll to a share of the hero's pinned sequence. */
+const scrollHero = (page: Page, share: number) => page.evaluate((progress) => {
+  const hero = document.querySelector<HTMLElement>(".masthead")!;
+  const range = hero.offsetHeight - hero.firstElementChild!.clientHeight;
+  window.scrollTo({ top: range * progress, behavior: "instant" });
+}, share);
+
+test("scrolling pins the Blender laptop and reveals the desktop layer story", async ({ page, isMobile }) => {
   test.slow();
   const expect = test.expect.configure({ timeout: 15000 });
   if (!isMobile) await page.setViewportSize({ width: 1280, height: 720 });
   const light = page.locator("svg.hero-light path").first();
-  const model = page.waitForResponse(response => response.url().endsWith("/device.glb"));
+  const model = page.waitForResponse(response => response.url().endsWith("/models/laptop.glb"));
   await page.goto("/");
   expect((await model).ok()).toBeTruthy();
   const initial = await light.getAttribute("d");
@@ -237,7 +244,7 @@ test("scrolling pins the Blender device and reveals the desktop layer story", as
   await expect(light).toHaveAttribute("vector-effect", "non-scaling-stroke");
   await expect(page.locator(".masthead")).toHaveClass(/is-animated/);
   if (!isMobile) {
-    await expect(page.locator('.sculpture [style*="device.webp"]')).toHaveCSS("opacity", "0");
+    await expect(page.locator('.sculpture [style*="laptop.webp"]')).toHaveCSS("opacity", "0");
     await page.evaluate(() => window.scrollTo(0, window.innerHeight * .35));
     await expect.poll(() => page.locator(".sculpture canvas").evaluate(el => {
       const rect = el.getBoundingClientRect();
@@ -246,7 +253,10 @@ test("scrolling pins the Blender device and reveals the desktop layer story", as
   }
   await page.evaluate(() => window.scrollTo(0, window.innerHeight * (innerWidth < 1024 ? .3 : .9)));
   await expect(light).not.toHaveAttribute("d", initial!);
-  if (!isMobile) await expect(page.locator(".layer-row").last()).toHaveCSS("opacity", "1");
+  if (!isMobile) {
+    await scrollHero(page, 0.6);
+    await expect(page.locator(".layer-row").last()).toHaveCSS("opacity", "1");
+  }
   await expect.poll(() => page.locator(".hero-stage").evaluate(el => el.getBoundingClientRect().top)).toBe(0);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page.locator(".hero-exit")).toHaveCSS("opacity", "1");
@@ -257,8 +267,8 @@ test("scrolling pins the Blender device and reveals the desktop layer story", as
 });
 
 test("the portfolio remains usable if the device cannot load", async ({ page }) => {
-  await page.route("**/device.glb", route => route.abort());
-  const failed = page.waitForEvent("requestfailed", request => request.url().endsWith("/device.glb"));
+  await page.route("**/models/laptop.glb", route => route.abort());
+  const failed = page.waitForEvent("requestfailed", request => request.url().endsWith("/models/laptop.glb"));
   await page.goto("/");
   await failed;
   await expect(page.locator(".sculpture canvas")).toHaveCount(0);
@@ -287,31 +297,51 @@ test("project screenshots never cover their own caption while scrolling", async 
   }
 });
 
-test("each section's layer loads and turns as it crosses the screen", async ({ page }) => {
+test("each section's object turns all the way round as it crosses the screen", async ({ page }) => {
+  test.slow();
   await page.goto("/");
-  const plates = page.locator(".layer-plate img");
-  await expect(plates).toHaveCount(3);
+  const objects = page.locator(".layer-object");
+  await expect(objects).toHaveCount(3);
   for (let i = 0; i < 3; i += 1) {
-    const plate = plates.nth(i);
-    await plate.scrollIntoViewIfNeeded();
-    await expect.poll(() => plate.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBe(336 * 28);
-    const frame = () => plate.evaluate(async (img) => {
-      // Scroll timelines update on the next rendered frame.
-      for (let n = 0; n < 3; n += 1) await new Promise(requestAnimationFrame);
-      const shift = new DOMMatrix(getComputedStyle(img).transform).f / img.clientHeight;
-      return Math.round(-shift * 28 * 100) / 100;
-    });
-    const place = (at: number) => plate.evaluate((img, share) => {
-      const box = img.parentElement!.getBoundingClientRect();
-      window.scrollTo({ top: box.top + window.scrollY - window.innerHeight * share, behavior: "instant" });
-    }, at);
-    await place(0.8);
-    const early = await frame();
-    await place(0.35);
-    await expect.poll(frame).toBeGreaterThan(early);
-    // Always a whole frame, never a slice of two.
-    expect(Number.isInteger(await frame())).toBe(true);
+    const object = objects.nth(i);
+    // 0 is just entering at the bottom of the screen, 1 just leaving at the top.
+    const angleAt = async (progress: number) => {
+      await object.evaluate((el, share) => {
+        const box = el.getBoundingClientRect();
+        window.scrollTo({ top: box.top + scrollY - innerHeight + share * (innerHeight + box.height), behavior: "instant" });
+      }, progress);
+      await expect(object).toHaveAttribute("data-live", "", { timeout: 20_000 });
+      // Read the angle and the position together, once the object has stopped.
+      return object.evaluate(async (el) => {
+        for (let still = 0, last = ""; still < 12;) {
+          await new Promise(requestAnimationFrame);
+          still = el.dataset.turn === last ? still + 1 : 0;
+          last = el.dataset.turn!;
+        }
+        const box = el.getBoundingClientRect();
+        return { turn: Number(el.dataset.turn), at: (innerHeight - box.top) / (innerHeight + box.height) };
+      });
+    };
+    const early = await angleAt(0.1);
+    const late = await angleAt(0.9);
+    expect(late.at - early.at).toBeGreaterThan(0.5);
+    // Always the same rate: one whole turn per crossing.
+    expect((late.turn - early.turn) / (late.at - early.at)).toBeCloseTo(2 * Math.PI, 1);
+    await expect(object.locator("canvas")).toHaveCount(1);
   }
+  // All three share a single canvas.
+  await expect(page.locator(".layer-object canvas")).toHaveCount(1);
+});
+
+test("section stills stay if their models cannot load", async ({ page }) => {
+  await page.route("**/models/server.glb", (route) => route.abort());
+  const failed = page.waitForEvent("requestfailed", (request) => request.url().endsWith("/server.glb"));
+  await page.goto("/");
+  const object = page.locator('[data-object="server"]');
+  await object.scrollIntoViewIfNeeded();
+  await failed;
+  await expect(object.locator("canvas")).toHaveCount(0);
+  await expect(object.locator("img")).toBeVisible();
 });
 
 test("the hero presents one layer at a time beside its text", async ({ page, isMobile }) => {
@@ -320,23 +350,24 @@ test("the hero presents one layer at a time beside its text", async ({ page, isM
   await page.goto("/");
   await expect(page.locator(".masthead")).toHaveClass(/is-animated/, { timeout: 15_000 });
   const lit = () => page.locator(".layer-row div").evaluateAll((rows) => rows.map((row) => Number(getComputedStyle(row).opacity) > 0.9));
-  for (const [at, expected] of [[0.49, [true, false, false]], [0.6, [false, true, false]], [0.71, [false, false, true]], [0.98, [true, true, true]]] as const) {
-    await page.evaluate((progress) => {
-      const hero = document.querySelector<HTMLElement>(".masthead")!;
-      const range = hero.offsetHeight - hero.firstElementChild!.clientHeight;
-      window.scrollTo({ top: range * progress, behavior: "instant" });
-    }, at);
+  for (const [at, expected] of [[0.44, [true, false, false]], [0.57, [false, true, false]], [0.7, [false, false, true]], [0.98, [true, true, true]]] as const) {
+    await scrollHero(page, at);
     await expect.poll(lit).toEqual(expected);
   }
 });
 
-test("reduced motion shows each layer as a still", async ({ browser }) => {
+test("reduced motion shows each object as a still", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
+  const models: string[] = [];
+  page.on("request", (request) => { if (request.url().endsWith(".glb")) models.push(request.url()); });
   await page.goto("/");
-  const plate = page.locator(".layer-plate img").first();
-  await plate.scrollIntoViewIfNeeded();
-  await expect(plate).toHaveCSS("animation-name", "none");
-  expect(await plate.evaluate((img) => new DOMMatrix(getComputedStyle(img).transform).f / img.clientHeight)).toBeCloseTo(-0.5, 2);
+  const objects = page.locator(".layer-object");
+  for (let i = 0; i < 3; i += 1) {
+    await objects.nth(i).scrollIntoViewIfNeeded();
+    await expect(objects.nth(i).locator("img")).toBeVisible();
+  }
+  await expect(page.locator(".layer-object canvas")).toHaveCount(0);
+  expect(models).toEqual([]);
   await context.close();
 });

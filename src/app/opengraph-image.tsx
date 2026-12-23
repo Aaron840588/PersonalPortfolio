@@ -71,13 +71,11 @@ export default function OpenGraphImage() {
               }}>{line}</span>
             ))}
           </div>
-          <svg width="300" height="280" viewBox="0 0 300 280">
-            {[148, 86, 24].map(y => (
-              <path key={y} d={`M 14 ${y+51} l 136 -51 136 51 v 13 l -136 51 -136 -51 Z`}
-                fill={color.paperAlt} stroke={color.spark} strokeWidth="3" />
-            ))}
-            <path d="M 14 75 L 150 126 L 286 75" fill="none" stroke={color.muted} strokeWidth="2" />
-            <path d="M 114 73 L 150 58 L 186 73 L 150 88 Z" fill={color.spark} />
+          <svg width="320" height="260" viewBox="0 0 320 260" fill="none">
+            <rect x="50" y="18" width="220" height="150" rx="14" fill={color.paperAlt} stroke={color.muted} strokeWidth="3" />
+            <path d="M24 196h272l16 28a8 8 0 0 1-7 12H15a8 8 0 0 1-7-12Z" fill={color.paperAlt} stroke={color.muted} strokeWidth="3" />
+            <path d="M74 60h44M138 60h44M202 60h44" stroke={color.spark} strokeWidth="16" strokeLinecap="round" />
+            <path d="M76 140l34-28 34 16 38-34 34 14 30-26" stroke={color.spark} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
 
