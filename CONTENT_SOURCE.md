@@ -64,7 +64,7 @@ The two related private repositories were used only to confirm context the user 
 - **LinkedIn:** `https://www.linkedin.com/in/aaron-tagapan1`
 - **GitHub:** `https://github.com/Aaron840588`
 
-The local-format phone number exists in the resume. It is intentionally not duplicated in the public page or this ledger; the resume is the contact source for recruiters who need it. Do not silently convert it to an international format.
+The phone number appears only in the private source resume. The owner asked on October 22, 2026 to keep it off the public site, including the downloadable PDF. Do not publish the source resume in its place; a browser test checks the public PDF.
 
 ### Positioning limits
 

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { extractText } from "unpdf";
 
 const routes = ["/", "/work/hh-hub", "/work/pet-care-crm", "/resume"];
 const productionUrl = "https://aarontagapan.vercel.app";
@@ -86,6 +87,18 @@ test("resume PDF and custom not-found route remain usable", async ({ page, reque
     "href",
     "/",
   );
+});
+
+test("resume PDF keeps the phone number private and matches the site's project claims", async ({ request }) => {
+  const pdf = await request.get("/resume/Aaron_Tagapan_Resume.pdf");
+  const { text } = await extractText(new Uint8Array(await pdf.body()), { mergePages: true });
+
+  // Prove the text was readable before trusting that something is absent from it.
+  expect(text).toContain("aarontagapan@gmail.com");
+  expect(text).toContain("Gardenia");
+  // Philippine mobile numbers, local or +63, with any common separators.
+  expect(text).not.toMatch(/(?:\+?63|0)[\s().-]*9(?:[\s().-]*\d){9}/);
+  expect(text).not.toMatch(/SaaS|client-facing/i);
 });
 
 test("production responses include the expected security headers", async ({ request }) => {
@@ -251,4 +264,25 @@ test("the portfolio remains usable if the device cannot load", async ({ page }) 
   await expect(page.locator(".sculpture canvas")).toHaveCount(0);
   await expect(page.locator(".sculpture [style]").first()).toHaveCSS("opacity", "1");
   await expect(page.getByRole("link", { name: "View selected work" })).toBeVisible();
+});
+
+test("project screenshots never cover their own caption while scrolling", async ({ page }) => {
+  await page.goto("/");
+  const figures = page.locator("#work article figure");
+  await expect(figures).toHaveCount(2);
+  for (let i = 0; i < 2; i += 1) {
+    const caption = figures.nth(i).locator("figcaption");
+    const image = figures.nth(i).locator('img:not([alt=""])');
+    const captionTop = await caption.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    // From the caption just entering the bottom of the screen to well inside it.
+    for (const inside of [40, 160, 320]) {
+      await page.evaluate(({ y, inside: d }) => window.scrollTo(0, y - window.innerHeight + d), { y: captionTop, inside });
+      await page.waitForTimeout(100);
+      const gap = await caption.evaluate(
+        (el, img) => el.getBoundingClientRect().top - (img as HTMLElement).getBoundingClientRect().bottom,
+        await image.elementHandle(),
+      );
+      expect(gap).toBeGreaterThanOrEqual(0);
+    }
+  }
 });

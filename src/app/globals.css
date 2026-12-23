@@ -27,6 +27,7 @@
   html {
     background: var(--color-night);
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: color-mix(in oklab, var(--color-spark) 25%, transparent);
     scroll-padding-top: 6rem;
   }
 
