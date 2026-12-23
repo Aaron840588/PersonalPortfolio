@@ -20,6 +20,7 @@ Both demos use fictional records and reset on refresh. H+H Hub disables private 
 The three plates represent **people, process, and systems**. Scroll to separate them, see how the layers fit together, and bring the device back into focus. Phones use a shorter sequence.
 
 - **Model and lighting** — [Blender builds the device](tools/device.py). [Three.js and React Three Fiber](src/components/hero/SystemScene.tsx) light the brushed metal and coated glass with a procedural studio environment.
+- **Section layers** — [Blender Cycles renders](tools/layers.py) one slow turn of each plate. CSS scroll timelines step through the frames beside the section that layer stands for, with no extra JavaScript. Browsers without scroll timelines, and visitors who prefer reduced motion, see a still.
 - **Amber trails** — [A tracing script](tools/trace-light.mjs) samples the motion of a Google Flow clip. GSAP ScrollTrigger coordinates the camera and [SVG strands](src/components/hero/AmberLight.tsx) as you scroll in either direction. The browser loads the motion data without downloading a video.
 - **Accessibility** — The page shows a still image while the 3D scene loads. Reduced motion or unavailable WebGL 2 keeps that image in place. The scene pauses offscreen. Keyboard users can skip to the main content and follow visible focus indicators.
 
@@ -47,6 +48,13 @@ Run from the repository root with Blender 5.3 and glTF Transform 4.5.1. Keep ver
 ```sh
 blender -b --factory-startup -P tools/device.py
 npx --yes @gltf-transform/cli@4.5.1 dedup studio.glb public/device.glb --vertex-layout separate
+```
+
+To re-render the section layers, install Pillow and use any folder outside the repository for the frames.
+
+```sh
+blender -b --factory-startup -P tools/layers.py -- ../layer-frames 28
+python tools/pack-layers.py ../layer-frames
 ```
 
 To regenerate [amber.json](src/components/hero/amber.json), install FFmpeg and supply the original Flow export separately.

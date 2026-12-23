@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 /**
  * The three marks from the hero drawing, reused as section markers so each
  * part of the page points back to the layer it belongs to:
@@ -35,6 +37,18 @@ const LAYER_NAME: Record<Layer, string> = {
   systems: "Systems",
 };
 
+/**
+ * The layer from the hero, rendered in Blender as a strip of 28 frames.
+ * CSS steps through them as the heading crosses the screen (globals.css).
+ */
+function LayerPlate({ layer }: { layer: Layer }) {
+  return (
+    <span aria-hidden="true" className="layer-plate">
+      <Image src={`/layers/${layer}.webp`} alt="" width={480} height={336 * 28} unoptimized />
+    </span>
+  );
+}
+
 type SectionHeadingProps = {
   id: string;
   layer?: Layer;
@@ -46,14 +60,17 @@ type SectionHeadingProps = {
 export function SectionHeading({ id, layer, title, intro }: SectionHeadingProps) {
   return (
     <div className="section-heading grid gap-6 border-t border-line pt-6 md:grid-cols-12">
-      <p className="flex items-center gap-2 self-start text-[0.9rem] text-mute md:col-span-3 md:pt-[1.1rem]">
+      <div className="flex items-end justify-between gap-4 self-start md:col-span-3 md:block md:pt-[1.1rem]">
         {layer ? (
           <>
-            <LayerMark layer={layer} className="size-3.5 text-ink-2" />
-            {LAYER_NAME[layer]} layer
+            <p className="flex items-center gap-2 text-[0.9rem] text-mute">
+              <LayerMark layer={layer} className="size-3.5 text-ink-2" />
+              {LAYER_NAME[layer]} layer
+            </p>
+            <LayerPlate layer={layer} />
           </>
         ) : null}
-      </p>
+      </div>
       <div className="md:col-span-9">
         <h2 id={id} className="text-[clamp(2.3rem,5vw,4rem)] font-semibold leading-[0.98] tracking-[-0.035em]">
           {title}

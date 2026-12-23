@@ -286,3 +286,57 @@ test("project screenshots never cover their own caption while scrolling", async 
     }
   }
 });
+
+test("each section's layer loads and turns as it crosses the screen", async ({ page }) => {
+  await page.goto("/");
+  const plates = page.locator(".layer-plate img");
+  await expect(plates).toHaveCount(3);
+  for (let i = 0; i < 3; i += 1) {
+    const plate = plates.nth(i);
+    await plate.scrollIntoViewIfNeeded();
+    await expect.poll(() => plate.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBe(336 * 28);
+    const frame = () => plate.evaluate(async (img) => {
+      // Scroll timelines update on the next rendered frame.
+      for (let n = 0; n < 3; n += 1) await new Promise(requestAnimationFrame);
+      const shift = new DOMMatrix(getComputedStyle(img).transform).f / img.clientHeight;
+      return Math.round(-shift * 28 * 100) / 100;
+    });
+    const place = (at: number) => plate.evaluate((img, share) => {
+      const box = img.parentElement!.getBoundingClientRect();
+      window.scrollTo({ top: box.top + window.scrollY - window.innerHeight * share, behavior: "instant" });
+    }, at);
+    await place(0.8);
+    const early = await frame();
+    await place(0.35);
+    await expect.poll(frame).toBeGreaterThan(early);
+    // Always a whole frame, never a slice of two.
+    expect(Number.isInteger(await frame())).toBe(true);
+  }
+});
+
+test("the hero presents one layer at a time beside its text", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Phones use the shorter sequence without the text");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.locator(".masthead")).toHaveClass(/is-animated/, { timeout: 15_000 });
+  const lit = () => page.locator(".layer-row div").evaluateAll((rows) => rows.map((row) => Number(getComputedStyle(row).opacity) > 0.9));
+  for (const [at, expected] of [[0.49, [true, false, false]], [0.6, [false, true, false]], [0.71, [false, false, true]], [0.98, [true, true, true]]] as const) {
+    await page.evaluate((progress) => {
+      const hero = document.querySelector<HTMLElement>(".masthead")!;
+      const range = hero.offsetHeight - hero.firstElementChild!.clientHeight;
+      window.scrollTo({ top: range * progress, behavior: "instant" });
+    }, at);
+    await expect.poll(lit).toEqual(expected);
+  }
+});
+
+test("reduced motion shows each layer as a still", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.goto("/");
+  const plate = page.locator(".layer-plate img").first();
+  await plate.scrollIntoViewIfNeeded();
+  await expect(plate).toHaveCSS("animation-name", "none");
+  expect(await plate.evaluate((img) => new DOMMatrix(getComputedStyle(img).transform).f / img.clientHeight)).toBeCloseTo(-0.5, 2);
+  await context.close();
+});

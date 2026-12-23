@@ -325,6 +325,45 @@
   }
 }
 
+/* Each strip holds 28 frames; its resting frame is the middle one. */
+.layer-plate {
+  position: relative;
+  display: block;
+  width: 10.5rem;
+  aspect-ratio: 480 / 336;
+  margin: -1.25rem -.5rem -1rem 0;
+  overflow: clip;
+  view-timeline: --plate block;
+}
+
+.layer-plate img {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  transform: translateY(-50%);
+}
+
+@media (min-width: 48rem) {
+  .layer-plate { width: min(100%, 15.5rem); margin: .5rem 0 0 -1.1rem; }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .layer-plate img {
+      animation: layer-turn steps(28, jump-none) both;
+      animation-timeline: --plate;
+      animation-range: cover 5% cover 95%;
+    }
+  }
+}
+
+@keyframes layer-turn {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(-100% * 27 / 28)); }
+}
+
 @keyframes lift {
   from { transform: translateY(2.5rem); }
 }
@@ -359,6 +398,7 @@
       pointer-events: none;
     }
     .layer-row {
+      --on: 0;
       display: flex;
       gap: 1.6rem;
       width: 46%;
@@ -368,8 +408,9 @@
     .layer-row span {
       font: .875rem monospace;
       margin-top: .8em;
-      color: var(--color-spark);
+      color: color-mix(in oklab, var(--color-spark) calc(100% * var(--on)), var(--color-mute));
     }
+    .layer-row div { opacity: calc(.45 + .55 * var(--on)); }
     .layer-row strong {
       font: 600 clamp(2.2rem, 4vw, 3.8rem)/1 var(--font-display);
       letter-spacing: -.045em;
