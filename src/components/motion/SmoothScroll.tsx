@@ -3,7 +3,7 @@
 import Lenis from "lenis";
 import { useEffect } from "react";
 
-import { scroller } from "./scroller";
+import { frameTime, scroller } from "./scroller";
 
 const HEADER_OFFSET = -88;
 
@@ -18,7 +18,7 @@ export function SmoothScroll() {
     const lenis = new Lenis({ lerp: 0.12, wheelMultiplier: 0.95 });
     scroller.lenis = lenis;
     let frame = requestAnimationFrame(function raf() {
-      if (!scroller.driven) lenis.raf(performance.now());
+      if (!scroller.driven) lenis.raf(frameTime());
       frame = requestAnimationFrame(raf);
     });
 

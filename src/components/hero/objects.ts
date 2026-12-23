@@ -3,6 +3,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { atRest } from "@/components/motion/scroller";
 import { acts, rig } from "./acts";
+import { opening, within } from "./opening";
+import { surface } from "./paint";
 import { studioMap } from "./studio";
 import { smoothEdges } from "./webgl";
 
@@ -18,6 +20,8 @@ export function turnObjects(slots: HTMLElement[]) {
   // Without a graphics card, start at the lighter resolution.
   renderer.setPixelRatio(Math.min(smooth ? 2 : 1.25, devicePixelRatio));
   renderer.toneMapping = THREE.NeutralToneMapping;
+  // Reading the shader log makes the page wait for the graphics card.
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   const scene = new THREE.Scene();
   let studio = studioMap(renderer, { sheen: .5 });
   scene.environment = studio.texture;
@@ -36,11 +40,16 @@ export function turnObjects(slots: HTMLElement[]) {
   let last = 0;
   let closed = false;
   let slow = 0;
+  let fast = false;
 
   // 0 as the slot enters from below, 1 as it leaves at the top.
+  // A phone's address bar changes only the height, in mid-scroll; the object
+  // would jerk if it followed, so touch screens keep the height they started with.
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  let [wide, tall] = [innerWidth, innerHeight];
   const crossing = (slot: HTMLElement) => {
     const box = slot.getBoundingClientRect();
-    return THREE.MathUtils.clamp((innerHeight - box.top) / (innerHeight + box.height), 0, 1);
+    return THREE.MathUtils.clamp((tall - box.top) / (tall + box.height), 0, 1);
   };
   // Quick at the edges and slow in the middle, but always one whole turn.
   const spin = (progress: number) => {
@@ -52,7 +61,7 @@ export function turnObjects(slots: HTMLElement[]) {
     if (active) delete active.dataset.live;
     models.forEach(({ model }, owner) => { model.visible = owner === slot; });
     slot.append(canvas);
-    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+    fit(canvas);
     active = slot;
     at = crossing(slot);
   }
@@ -65,8 +74,9 @@ export function turnObjects(slots: HTMLElement[]) {
     const step = last && now - last < 100 ? (now - last) / 1000 : 1 / 60;
     // Frames that keep running late mean this device needs a lighter resolution.
     // Longer gaps are pauses between scrolls.
-    const late = last ? now - last : 0;
-    if (late < 150) slow = late > 36 ? slow + 1 : Math.max(0, slow - 1);
+    const gap = last ? now - last : 0;
+    if (gap > 1 && gap < 20) fast = true;
+    if (gap < 150) slow = gap > (fast ? 21 : 36) ? slow + 2 : Math.max(0, slow - 1);
     last = now;
     const target = crossing(slot);
     at += (target - at) * (1 - Math.exp(-step * 14));
@@ -86,17 +96,25 @@ export function turnObjects(slots: HTMLElement[]) {
     // Keep drawing only until the object has caught up with the scroll.
     if (Math.abs(target - at) > .0002) wake();
     // Switch only once the object is still, so the change is never a skip.
-    else if (slow > 10 && renderer.getPixelRatio() > 1) {
+    else if (slow > 24 && renderer.getPixelRatio() > 1) {
       slow = 0;
-      renderer.setPixelRatio(renderer.getPixelRatio() > 1.5 ? 1.5 : 1);
-      wake();
+      const ratio = renderer.getPixelRatio();
+      renderer.setPixelRatio(ratio > 1.5 ? 1.5 : ratio > 1.25 ? 1.25 : 1);
+      // Resizing clears the canvas, so draw again before it is shown.
+      renderer.render(scene, camera);
     }
   }
   function wake() {
     if (!frame && !closed && visible.size) frame = requestAnimationFrame(draw);
   }
+  /** Resizing rebuilds the canvas even at the same size, so only do it when needed. */
+  function fit({ clientWidth, clientHeight }: HTMLElement) {
+    const { x, y } = renderer.getSize(new THREE.Vector2());
+    if (x !== clientWidth || y !== clientHeight) renderer.setSize(clientWidth, clientHeight, false);
+  }
   function resize() {
-    if (active) renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+    if (!touch || innerWidth !== wide) [wide, tall] = [innerWidth, innerHeight];
+    if (active) fit(canvas);
     wake();
   }
 
@@ -107,39 +125,74 @@ export function turnObjects(slots: HTMLElement[]) {
     });
     wake();
   }, { rootMargin: "80px" });
-  const rest = (slot: HTMLElement) => atRest(() => {
-    const { top, bottom } = slot.getBoundingClientRect();
-    return top < innerHeight * 1.2 && bottom > 0;
-  });
+  // Prefer a pause in the scrolling, but do not hold out for one: what follows is
+  // small enough to fit between frames, and must be done before the slot arrives.
+  const rest = (slot: HTMLElement) => {
+    const limit = performance.now() + 900;
+    return atRest(() => performance.now() > limit || slot.getBoundingClientRect().top < innerHeight * 1.2);
+  };
+  const nextFrame = () => new Promise(requestAnimationFrame);
+  /** Send a model to the graphics card one part per frame, so no frame is long. */
+  async function upload(model: THREE.Object3D) {
+    const parts: THREE.Object3D[] = [];
+    model.traverse(part => { if (part instanceof THREE.Mesh) parts.push(part); });
+    parts.forEach(part => { part.frustumCulled = false; });
+    for (const part of parts) {
+      await nextFrame();
+      if (closed) return;
+      const shown = active && models.get(active)?.model;
+      if (shown) shown.visible = false;
+      model.traverse(child => { child.visible = !(child instanceof THREE.Mesh) || child === part; });
+      renderer.render(scene, camera);
+      model.visible = false;
+      // That cleared the shared canvas, so put back the object on screen.
+      if (shown) {
+        shown.visible = true;
+        renderer.render(scene, camera);
+      }
+    }
+    model.traverse(child => { child.visible = true; });
+    model.visible = false;
+  }
   async function prepare(slot: HTMLElement) {
     try {
       const name = slot.dataset.object!;
-      const [{ scene: model }, art] = await Promise.all([
-        loader.loadAsync(`/models/${name}.glb`),
-        acts[name].art ? new THREE.TextureLoader().loadAsync(acts[name].art) : null,
-      ]);
+      const file = await fetch(`/models/${name}.glb`);
+      if (!file.ok) return;
+      const bytes = await file.arrayBuffer();
       await rest(slot);
+      const { scene: model } = await loader.parseAsync(bytes, "");
+      // A bitmap arrives decoded, unlike an ordinary image.
+      const art = acts[name].art ? await new THREE.ImageBitmapLoader().loadAsync(acts[name].art) : null;
+      await nextFrame();
       if (closed) return;
-      const pose = rig(model, acts[name], art);
+      const pose = rig(model, acts[name], art && new THREE.CanvasTexture(art));
       model.visible = false;
       scene.add(model);
       await renderer.compileAsync(model, camera, scene);
-      await rest(slot);
+      await upload(model);
       if (closed) return;
-      // One hidden frame sends every part to the graphics card ahead of time.
-      if (!active) {
-        model.visible = true;
-        pose({ open: .5, at: .5 });
-        renderer.render(scene, camera);
-        model.visible = false;
-      }
       models.set(slot, { model, pose });
       observer.observe(slot);
     } catch {
       // The rendered still stays in place.
     }
   }
+  const still = slots[0]?.querySelector("img");
+  if (still) fit(still);
+  // Build the shaders now, on two stand-ins, so none is built during the scroll.
+  const primer = ["Paint", "Art"].map(kind => {
+    const sheet = new THREE.PlaneGeometry(.01, .01);
+    sheet.setAttribute("uv1", sheet.attributes.uv);
+    sheet.setAttribute("color", new THREE.Float32BufferAttribute(new Array(16).fill(1), 4));
+    const one = () => ({ value: 1 });
+    return new THREE.Mesh(sheet, surface(kind, false, new THREE.DataTexture(new Uint8Array(4), 1, 1), { level: one(), glow: one(), move: one() }));
+  });
+  scene.add(...primer);
+  renderer.render(scene, camera);
+  scene.remove(...primer);
   void (async () => {
+    await within(4000, opening.hero.done);
     // Nearest first, and one at a time so no single step is long.
     const far = (slot: HTMLElement) => Math.abs(slot.getBoundingClientRect().top);
     for (const slot of [...slots].sort((a, b) => far(a) - far(b))) await prepare(slot);
@@ -170,8 +223,14 @@ export function turnObjects(slots: HTMLElement[]) {
         part.material.dispose();
       }
     }));
+    primer.forEach(({ geometry, material }) => {
+      geometry.dispose();
+      material.map?.dispose();
+      material.dispose();
+    });
     studio.dispose();
     renderer.dispose();
+    renderer.forceContextLoss();
     canvas.remove();
   };
 }
