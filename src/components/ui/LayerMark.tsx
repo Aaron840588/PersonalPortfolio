@@ -1,32 +1,18 @@
 import Image from "next/image";
 
-/**
- * The three marks from the hero drawing, reused as section markers so each
- * part of the page points back to the layer it belongs to:
- * people (ring), process (diamond), systems (block).
- */
+/** The page's three layers: people (headset), process (checklist), systems (server). */
 export type Layer = "people" | "process" | "systems";
 
+const PATHS: Record<Layer, string> = {
+  people: "M2.5 9.5V8a5.5 5.5 0 0 1 11 0v1.5M2.5 9h2v4h-2zM11.5 9h2v4h-2zM13.5 13c0 1.2-1.4 1.8-3.5 1.8",
+  process: "M3.5 2.5h9v12h-9zM6 1.5h4v2H6zM5.5 7l1 1 1.6-1.8M5.5 11l1 1 1.6-1.8M10 7.4h1M10 11.4h1",
+  systems: "M2.5 2h11v5h-11zM2.5 9h11v5h-11zM5 4.5h.01M5 11.5h.01M8 4.5h3M8 11.5h3",
+};
+
 export function LayerMark({ layer, className = "size-3.5" }: { layer: Layer; className?: string }) {
-  if (layer === "people") {
-    return (
-      <svg aria-hidden="true" viewBox="0 0 16 16" className={className} fill="none">
-        <ellipse cx="8" cy="8" rx="6.2" ry="3.6" stroke="currentColor" strokeWidth="1.6" />
-      </svg>
-    );
-  }
-  if (layer === "process") {
-    return (
-      <svg aria-hidden="true" viewBox="0 0 16 16" className={className}>
-        <path d="M8 4.2 14.6 8 8 11.8 1.4 8Z" fill="currentColor" />
-      </svg>
-    );
-  }
   return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" className={className}>
-      <path d="M8 1.5 13.6 4.7 8 7.9 2.4 4.7Z" fill="currentColor" />
-      <path d="M2.4 4.7 8 7.9v6.6L2.4 11.3Z" fill="currentColor" opacity=".55" />
-      <path d="M13.6 4.7 8 7.9v6.6l5.6-3.2Z" fill="currentColor" opacity=".8" />
+    <svg aria-hidden="true" viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d={PATHS[layer]} />
     </svg>
   );
 }
@@ -37,14 +23,14 @@ const LAYER_NAME: Record<Layer, string> = {
   systems: "Systems",
 };
 
-/**
- * The layer from the hero, rendered in Blender as a strip of 28 frames.
- * CSS steps through them as the heading crosses the screen (globals.css).
- */
-function LayerPlate({ layer }: { layer: Layer }) {
+const OBJECT: Record<Layer, string> = { people: "headset", process: "clipboard", systems: "server" };
+
+/** A Blender render that SectionObjects replaces with the live, turning model. */
+function LayerObject({ layer }: { layer: Layer }) {
+  const name = OBJECT[layer];
   return (
-    <span aria-hidden="true" className="layer-plate">
-      <Image src={`/layers/${layer}.webp`} alt="" width={480} height={336 * 28} unoptimized />
+    <span aria-hidden="true" className="layer-object" data-object={name}>
+      <Image src={`/models/${name}.webp`} alt="" width={560} height={560} sizes="16rem" />
     </span>
   );
 }
@@ -64,10 +50,10 @@ export function SectionHeading({ id, layer, title, intro }: SectionHeadingProps)
         {layer ? (
           <>
             <p className="flex items-center gap-2 text-[0.9rem] text-mute">
-              <LayerMark layer={layer} className="size-3.5 text-ink-2" />
+              <LayerMark layer={layer} className="size-4 text-ink-2" />
               {LAYER_NAME[layer]} layer
             </p>
-            <LayerPlate layer={layer} />
+            <LayerObject layer={layer} />
           </>
         ) : null}
       </div>

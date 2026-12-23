@@ -17,12 +17,13 @@ Both demos use fictional records and reset on refresh. H+H Hub disables private 
 
 ## How the hero works
 
-The three plates represent **people, process, and systems**. Scroll to separate them, see how the layers fit together, and bring the device back into focus. Phones use a shorter sequence.
+The hero is a laptop running a small operations dashboard. Scroll to turn it once around and lift it apart into its screen, keyboard and circuit board, which stand for **people, process, and systems**. It closes up again at the end. Phones use a shorter sequence.
 
-- **Model and lighting** — [Blender builds the device](tools/device.py). [Three.js and React Three Fiber](src/components/hero/SystemScene.tsx) light the brushed metal and coated glass with a procedural studio environment.
-- **Section layers** — [Blender Cycles renders](tools/layers.py) one slow turn of each plate. CSS scroll timelines step through the frames beside the section that layer stands for, with no extra JavaScript. Browsers without scroll timelines, and visitors who prefer reduced motion, see a still.
+- **Models** — [One Blender script](tools/objects.py) builds the laptop, server, clipboard and headset, and renders their stills. The laptop screen is [an HTML page](tools/screen.html) saved as an image.
+- **Hero** — [Three.js and React Three Fiber](src/components/hero/SystemScene.tsx) light the metal with a procedural studio environment. A frame is drawn only when you scroll or move the pointer.
+- **Section objects** — [One small canvas](src/components/hero/objects.ts) is shared by the server, clipboard and headset. Each makes one full turn as its section crosses the screen.
 - **Amber trails** — [A tracing script](tools/trace-light.mjs) samples the motion of a Google Flow clip. GSAP ScrollTrigger coordinates the camera and [SVG strands](src/components/hero/AmberLight.tsx) as you scroll in either direction. The browser loads the motion data without downloading a video.
-- **Accessibility** — The page shows a still image while the 3D scene loads. Reduced motion or unavailable WebGL 2 keeps that image in place. The scene pauses offscreen. Keyboard users can skip to the main content and follow visible focus indicators.
+- **Accessibility** — Each object shows a still image until its 3D model loads. Reduced motion or unavailable WebGL 2 keeps the stills in place. Keyboard users can skip to the main content and follow visible focus indicators.
 
 ## Run locally
 
@@ -43,18 +44,17 @@ npm run check
 <details>
 <summary>Rebuild the hero assets (optional)</summary>
 
-Run from the repository root with Blender 5.3 and glTF Transform 4.5.1. Keep vertex streams separate for geometry batching.
+Run from the repository root with Python 3.13, `pip install bpy==5.3.0 pillow`, and glTF Transform 4.5.1. `tools/screen.png` is a 1280×800 screenshot of `tools/screen.html`.
 
 ```sh
-blender -b --factory-startup -P tools/device.py
-npx --yes @gltf-transform/cli@4.5.1 dedup studio.glb public/device.glb --vertex-layout separate
-```
-
-To re-render the section layers, install Pillow and use any folder outside the repository for the frames.
-
-```sh
-blender -b --factory-startup -P tools/layers.py -- ../layer-frames 28
-python tools/pack-layers.py ../layer-frames
+python tools/objects.py ../objects --stills
+for name in laptop server clipboard headset; do
+  npx --yes @gltf-transform/cli@4.5.1 optimize ../objects/$name.glb public/models/$name.glb \
+    --compress quantize --texture-compress false --simplify false --join false \
+    --flatten false --instance false --palette false --prune-attributes false
+  python -c "from PIL import Image; Image.open('../objects/$name.png').save('public/models/$name.webp', quality=84)"
+done
+python -c "from PIL import Image; Image.open('tools/screen.png').convert('RGB').save('public/models/screen.webp', quality=86)"
 ```
 
 To regenerate [amber.json](src/components/hero/amber.json), install FFmpeg and supply the original Flow export separately.
