@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { extractText } from "unpdf";
 
 const routes = ["/", "/work/hh-hub", "/work/pet-care-crm", "/resume"];
 const productionUrl = "https://aarontagapan.vercel.app";
@@ -86,6 +87,18 @@ test("resume PDF and custom not-found route remain usable", async ({ page, reque
     "href",
     "/",
   );
+});
+
+test("resume PDF keeps the phone number private and matches the site's project claims", async ({ request }) => {
+  const pdf = await request.get("/resume/Aaron_Tagapan_Resume.pdf");
+  const { text } = await extractText(new Uint8Array(await pdf.body()), { mergePages: true });
+
+  // Prove the text was readable before trusting that something is absent from it.
+  expect(text).toContain("aarontagapan@gmail.com");
+  expect(text).toContain("Gardenia");
+  // Philippine mobile numbers, local or +63, with any common separators.
+  expect(text).not.toMatch(/(?:\+?63|0)[\s().-]*9(?:[\s().-]*\d){9}/);
+  expect(text).not.toMatch(/SaaS|client-facing/i);
 });
 
 test("production responses include the expected security headers", async ({ request }) => {
@@ -251,4 +264,79 @@ test("the portfolio remains usable if the device cannot load", async ({ page }) 
   await expect(page.locator(".sculpture canvas")).toHaveCount(0);
   await expect(page.locator(".sculpture [style]").first()).toHaveCSS("opacity", "1");
   await expect(page.getByRole("link", { name: "View selected work" })).toBeVisible();
+});
+
+test("project screenshots never cover their own caption while scrolling", async ({ page }) => {
+  await page.goto("/");
+  const figures = page.locator("#work article figure");
+  await expect(figures).toHaveCount(2);
+  for (let i = 0; i < 2; i += 1) {
+    const caption = figures.nth(i).locator("figcaption");
+    const image = figures.nth(i).locator('img:not([alt=""])');
+    const captionTop = await caption.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    // From the caption just entering the bottom of the screen to well inside it.
+    for (const inside of [40, 160, 320]) {
+      await page.evaluate(({ y, inside: d }) => window.scrollTo(0, y - window.innerHeight + d), { y: captionTop, inside });
+      await page.waitForTimeout(100);
+      const gap = await caption.evaluate(
+        (el, img) => el.getBoundingClientRect().top - (img as HTMLElement).getBoundingClientRect().bottom,
+        await image.elementHandle(),
+      );
+      expect(gap).toBeGreaterThanOrEqual(0);
+    }
+  }
+});
+
+test("each section's layer loads and turns as it crosses the screen", async ({ page }) => {
+  await page.goto("/");
+  const plates = page.locator(".layer-plate img");
+  await expect(plates).toHaveCount(3);
+  for (let i = 0; i < 3; i += 1) {
+    const plate = plates.nth(i);
+    await plate.scrollIntoViewIfNeeded();
+    await expect.poll(() => plate.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBe(336 * 28);
+    const frame = () => plate.evaluate(async (img) => {
+      // Scroll timelines update on the next rendered frame.
+      for (let n = 0; n < 3; n += 1) await new Promise(requestAnimationFrame);
+      const shift = new DOMMatrix(getComputedStyle(img).transform).f / img.clientHeight;
+      return Math.round(-shift * 28 * 100) / 100;
+    });
+    const place = (at: number) => plate.evaluate((img, share) => {
+      const box = img.parentElement!.getBoundingClientRect();
+      window.scrollTo({ top: box.top + window.scrollY - window.innerHeight * share, behavior: "instant" });
+    }, at);
+    await place(0.8);
+    const early = await frame();
+    await place(0.35);
+    await expect.poll(frame).toBeGreaterThan(early);
+    // Always a whole frame, never a slice of two.
+    expect(Number.isInteger(await frame())).toBe(true);
+  }
+});
+
+test("the hero presents one layer at a time beside its text", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Phones use the shorter sequence without the text");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.locator(".masthead")).toHaveClass(/is-animated/, { timeout: 15_000 });
+  const lit = () => page.locator(".layer-row div").evaluateAll((rows) => rows.map((row) => Number(getComputedStyle(row).opacity) > 0.9));
+  for (const [at, expected] of [[0.49, [true, false, false]], [0.6, [false, true, false]], [0.71, [false, false, true]], [0.98, [true, true, true]]] as const) {
+    await page.evaluate((progress) => {
+      const hero = document.querySelector<HTMLElement>(".masthead")!;
+      const range = hero.offsetHeight - hero.firstElementChild!.clientHeight;
+      window.scrollTo({ top: range * progress, behavior: "instant" });
+    }, at);
+    await expect.poll(lit).toEqual(expected);
+  }
+});
+
+test("reduced motion shows each layer as a still", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.goto("/");
+  const plate = page.locator(".layer-plate img").first();
+  await plate.scrollIntoViewIfNeeded();
+  await expect(plate).toHaveCSS("animation-name", "none");
+  expect(await plate.evaluate((img) => new DOMMatrix(getComputedStyle(img).transform).f / img.clientHeight)).toBeCloseTo(-0.5, 2);
+  await context.close();
 });

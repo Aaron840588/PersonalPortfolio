@@ -8,6 +8,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
+import { scroller } from "@/components/motion/scroller";
 import { drawLight } from "./AmberLight";
 import { finish, studioMap } from "./studio";
 
@@ -19,6 +20,8 @@ function assemble(source: THREE.Object3D) {
   for (const name of ["Systems", "Process", "People"]) {
     const part = source.getObjectByName(name)!;
     const layer = new THREE.Group();
+    const level = new THREE.Uniform(1);
+    layer.userData.level = level;
     const batches = new Map<THREE.MeshStandardMaterial, THREE.BufferGeometry[]>();
     // Combine repeated fins, fasteners and indicators within each moving plate.
     for (const child of part.children) {
@@ -30,7 +33,7 @@ function assemble(source: THREE.Object3D) {
       batches.set(child.material, batch);
     }
     for (const [material, geometries] of batches) {
-      const surface = finish(material, name, gap);
+      const surface = finish(material, name, gap, level);
       layer.add(new THREE.Mesh(mergeGeometries(geometries), surface));
       geometries.forEach(g => g.dispose());
     }
@@ -41,7 +44,11 @@ function assemble(source: THREE.Object3D) {
   return group;
 }
 
-type Shot = { spread: number; turn: number; pitch: number; zoom: number };
+type Shot = {
+  spread: number; turn: number; pitch: number; zoom: number;
+  // How far each layer is presented, in scene order: systems, process, people.
+  systems: number; process: number; people: number;
+};
 type SceneProps = { onDrawn: (value: boolean) => void };
 
 function Device({ shot, onDrawn }: SceneProps & { shot: Shot }) {
@@ -97,7 +104,14 @@ function Device({ shot, onDrawn }: SceneProps & { shot: Shot }) {
     model.rotation.x += (tilt - model.rotation.x)*ease;
     model.rotation.y += (turn - model.rotation.y)*ease;
     model.rotation.z = -.045*(1-shot.spread);
+    const shown = [shot.systems, shot.process, shot.people];
+    const most = Math.max(...shown);
     model.children.forEach((layer, i) => {
+      // Slide the layer being described towards its text and dim the others.
+      const slide = -.62*shown[i];
+      layer.position.x = slide*Math.cos(model.rotation.y);
+      layer.position.z = slide*Math.sin(model.rotation.y);
+      layer.userData.level.value = 1 + .22*shown[i] - .5*(most - shown[i]);
       layer.position.y = (i-1)*(.73 + .93*shot.spread + .12*Math.sin(shot.spread*Math.PI)*(i-1));
       layer.rotation.y = (i-1)*.23*shot.spread;
     });
@@ -108,7 +122,7 @@ function Device({ shot, onDrawn }: SceneProps & { shot: Shot }) {
 export default function SystemScene({ onDrawn }: SceneProps) {
   const container = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
-  const [shot] = useState<Shot>(() => ({ spread: 0, turn: -.64, pitch: .63, zoom: 1 }));
+  const [shot] = useState<Shot>(() => ({ spread: 0, turn: -.64, pitch: .63, zoom: 1, systems: 0, process: 0, people: 0 }));
 
   useEffect(() => {
     const el = container.current!;
@@ -119,12 +133,16 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     const playhead = { progress: 0 };
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
     observer.observe(el);
+    // One clock for wheel easing and the timeline.
+    const advance = () => scroller.lenis?.raf(performance.now());
+    scroller.driven = true;
+    gsap.ticker.add(advance);
     const media = gsap.matchMedia();
     media.add({ desktop: "(min-width: 64rem)", mobile: "(max-width: 63.999rem)" }, context => {
       const desktop = context.conditions?.desktop;
       hero.classList.add("is-animated");
       const timeline = gsap.timeline({
-        scrollTrigger: { trigger: hero, start: "top top", end: () => "+=" + (hero.offsetHeight - hero.firstElementChild!.clientHeight), scrub: .28, invalidateOnRefresh: true },
+        scrollTrigger: { trigger: hero, start: "top top", end: () => "+=" + (hero.offsetHeight - hero.firstElementChild!.clientHeight), scrub: scroller.lenis ? .12 : .28, invalidateOnRefresh: true },
       });
       timeline.fromTo(playhead, { progress: 0 }, {
         progress: 1, ease: "none", duration: 1, onUpdate: () => drawLight(paths, playhead.progress),
@@ -150,11 +168,23 @@ export default function SystemScene({ onDrawn }: SceneProps) {
           .to(el, { x: 0, duration: .18, ease: "power2.inOut" }, .265)
           .fromTo(".layer-row", { autoAlpha: 0, y: 36 }, { autoAlpha: 1, y: 0, stagger: .068, duration: .11 }, .37)
           .to(".layer-row", { y: -20, stagger: .035, duration: .15 }, .77);
+        // Present the layers one at a time, together with their text.
+        const rows = gsap.utils.toArray<HTMLElement>(".layer-row", hero);
+        (["people", "process", "systems"] as const).forEach((name, i) => {
+          const at = .4 + .115*i;
+          timeline.to(shot, { [name]: 1, duration: .05, ease: "power2.out" }, at)
+            .to(rows[i], { "--on": 1, duration: .05 }, at)
+            .to(shot, { [name]: 0, duration: .06, ease: "power2.inOut" }, at + .1);
+          if (i < 2) timeline.to(rows[i], { "--on": 0, duration: .05 }, at + .11);
+        });
+        timeline.to(rows, { "--on": 1, duration: .05 }, .75);
       }
       return () => hero.classList.remove("is-animated");
     }, hero);
     return () => {
       observer.disconnect();
+      gsap.ticker.remove(advance);
+      scroller.driven = false;
       media.revert();
       drawLight(paths, 0);
     };
