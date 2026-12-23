@@ -3,6 +3,8 @@
 import Lenis from "lenis";
 import { useEffect } from "react";
 
+import { scroller } from "./scroller";
+
 const HEADER_OFFSET = -88;
 
 export function SmoothScroll() {
@@ -14,8 +16,9 @@ export function SmoothScroll() {
     if (skip) return;
 
     const lenis = new Lenis({ lerp: 0.11, wheelMultiplier: 0.95 });
-    let frame = requestAnimationFrame(function raf(time) {
-      lenis.raf(time);
+    scroller.lenis = lenis;
+    let frame = requestAnimationFrame(function raf() {
+      if (!scroller.driven) lenis.raf(performance.now());
       frame = requestAnimationFrame(raf);
     });
 
@@ -43,6 +46,7 @@ export function SmoothScroll() {
     return () => {
       document.removeEventListener("click", onClick, true);
       cancelAnimationFrame(frame);
+      scroller.lenis = null;
       lenis.destroy();
     };
   }, []);

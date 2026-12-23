@@ -34,7 +34,7 @@ export function studioMap(renderer: THREE.WebGLRenderer) {
   return map;
 }
 
-export function finish(source: THREE.MeshStandardMaterial, layer: string, gap: {value: number}) {
+export function finish(source: THREE.MeshStandardMaterial, layer: string, gap: {value: number}, level: {value: number}) {
   const glass = source.name === "Glass";
   const lit = source.name === "Amber" || source.name === "Glow";
   const metal = source.name === "Titanium" || source.name === "Nickel";
@@ -54,6 +54,7 @@ export function finish(source: THREE.MeshStandardMaterial, layer: string, gap: {
   // plates. Simulate bounce and contact shading as their spacing changes.
   material.onBeforeCompile = shader => {
     shader.uniforms.openGap = gap;
+    shader.uniforms.level = level;
     shader.uniforms.cover = { value: layer === "People" ? 1 : 0 };
     shader.uniforms.brush = { value: metal || source.name === "Slate" ? 1 : 0 };
     shader.vertexShader = "varying vec3 localP;\n" + shader.vertexShader.replace(
@@ -61,7 +62,7 @@ export function finish(source: THREE.MeshStandardMaterial, layer: string, gap: {
     );
     shader.fragmentShader = `
       varying vec3 localP;
-      uniform float openGap, cover, brush;
+      uniform float openGap, cover, brush, level;
     ` + shader.fragmentShader.replace("#include <roughnessmap_fragment>", `
       #include <roughnessmap_fragment>
       float along = localP.y + .09 * localP.z;
@@ -82,6 +83,7 @@ export function finish(source: THREE.MeshStandardMaterial, layer: string, gap: {
       // Warm travelling reflection on the chassis as the layers lift.
       float sweep = localP.x + .22*localP.z - mix(-2.4,2.4,openGap);
       outgoingLight += amber * .23 * exp(-3.*sweep*sweep) * (1.-smoothstep(.05,.29,abs(localP.y)));
+      outgoingLight *= level;
       #include <opaque_fragment>
     `);
   };
