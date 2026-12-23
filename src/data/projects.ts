@@ -226,7 +226,7 @@ export const featuredProjects = [
       ],
       contentWarnings: [
         {
-          text: "Six checks passed on the live sandbox on December 17, 2026. They covered navigation, task updates, wholesale invoicing and stock changes, mobile navigation, exports, and the preorder catalog.",
+          text: "These screenshots show a local copy of the demo with sample data. Six checks passed on the live sandbox on December 17, 2026. They covered navigation, task updates, wholesale invoicing and stock changes, mobile navigation, exports, and the preorder catalog.",
           evidence: ["repository", "deployment"],
         },
       ],
@@ -425,7 +425,7 @@ export const featuredProjects = [
       ],
       testingAndReliability: [
         {
-          text: "On December 17, 2026, the public demo passed lint, a production build, and all 16 Node tests.",
+          text: "On December 23, 2026, the current release passed lint, a dependency audit, a production build, 16 Node tests, and 23 browser tests, including accessibility scans of every screen on desktop and mobile.",
           evidence: ["repository"],
         },
         {
@@ -437,7 +437,7 @@ export const featuredProjects = [
           evidence: ["repository"],
         },
         {
-          text: "All 18 live browser checks passed on December 17, 2026. Nine scenarios ran in desktop Chromium and again at a mobile viewport, covering bookings, client records, invoices, report downloads, and more.",
+          text: "The previous release passed all 18 browser checks against the live demo on December 17, 2026. Nine scenarios ran in desktop Chromium and again at a mobile viewport, covering bookings, client records, invoices, report downloads, and more.",
           evidence: ["deployment"],
         },
       ],
