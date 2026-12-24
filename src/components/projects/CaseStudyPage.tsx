@@ -72,7 +72,7 @@ export function CaseStudyPage({ project, nextProject }: CaseStudyPageProps) {
         <DrawOnView />
         <section aria-labelledby="case-title" className="relative isolate overflow-hidden pt-20 sm:pt-24">
           <div className="shell">
-            <Link className="link inline-block py-2.5 text-[0.95rem] text-ink-2" href="/#work">
+            <Link className="link tap inline-block py-2.5 text-[0.95rem] text-ink-2" href="/#work">
               Back to selected work
             </Link>
             <div className="mt-5 grid items-center gap-7 lg:mt-8 lg:grid-cols-12 lg:gap-12">
@@ -117,10 +117,10 @@ export function CaseStudyPage({ project, nextProject }: CaseStudyPageProps) {
             </div>
 
             <nav aria-label="Case study sections" className="mt-6 flex flex-wrap gap-x-6 text-ink-2">
-              <a href="#run-heading" className="link py-3">Walkthrough</a>
-              <a href="#my-role" className="link py-3">My role</a>
-              <a href="#tour-heading" className="link py-3">Screens</a>
-              <a href="#implementation-heading" className="link py-3">Checks</a>
+              <a href="#run-heading" className="link tap py-3">Walkthrough</a>
+              <a href="#my-role" className="link tap py-3">My role</a>
+              <a href="#tour-heading" className="link tap py-3">Screens</a>
+              <a href="#implementation-heading" className="link tap py-3">Checks</a>
             </nav>
             <dl className="mt-3 grid gap-4 border-y border-line py-6 text-[0.95rem] sm:grid-cols-3">
               <div>

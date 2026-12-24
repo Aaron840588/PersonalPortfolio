@@ -67,14 +67,14 @@ export function HeaderNavigation() {
                 key={link.href}
                 href={link.href}
                 aria-current={isActive ? (link.id === "resume" ? "page" : "location") : undefined}
-                className={`relative px-2 py-2 text-[0.92rem] transition-colors sm:px-3 ${
+                className={`relative min-h-11 items-center px-2 text-[0.92rem] transition-colors sm:px-3 ${
                   link.id === "experience" || link.id === "skills" ? "hidden md:inline-flex" : "inline-flex"
                 } ${isActive ? "text-ink" : "text-mute hover:text-ink"}`}
               >
                 {link.label}
                 <span
                   aria-hidden="true"
-                  className={`absolute inset-x-2 -bottom-px h-px bg-spark transition-transform duration-300 sm:inset-x-3 ${
+                  className={`absolute inset-x-2 bottom-px h-px bg-spark transition-transform duration-300 sm:inset-x-3 ${
                     isActive ? "scale-x-100" : "scale-x-0"
                   }`}
                 />
@@ -83,7 +83,7 @@ export function HeaderNavigation() {
           })}
           <a
             href="mailto:aarontagapan@gmail.com"
-            className="ml-1 whitespace-nowrap inline-flex h-9 items-center rounded-md border border-line-2 px-2 sm:px-3.5 text-[0.9rem] font-medium text-ink transition-colors hover:border-ink-2"
+            className="tap ml-1 whitespace-nowrap inline-flex h-9 items-center rounded-md border border-line-2 px-2 sm:px-3.5 text-[0.9rem] font-medium text-ink transition-colors hover:border-ink-2"
           >
             Email Aaron
           </a>

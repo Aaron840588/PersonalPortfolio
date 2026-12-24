@@ -200,6 +200,15 @@
 /* Blending the whole screen on every frame costs phones more than the 3D does. */
 @media (pointer: coarse) {
   .grain { display: none; }
+  /* A fingertip needs 44 pixels, however small the words look. */
+  .tap { position: relative; }
+  .tap::after {
+    content: "";
+    position: absolute;
+    inset: 50% -.25rem auto;
+    height: 2.75rem;
+    translate: 0 -50%;
+  }
 }
 
 @keyframes live-ping {
@@ -258,13 +267,40 @@
 }
 
 
+/* The laptop's place above the headline: whatever the copy leaves free. */
+.masthead {
+  --copy: 27rem;
+  --least: 10.5rem;
+  --slot: clamp(var(--least), 100svh - 4rem - var(--copy), 30rem);
+}
+
+/* Most phones, once the browser's own bars are on screen: closer lines leave
+   the laptop more room. */
+@media (max-width: 40rem) and (max-height: 48rem) {
+  .masthead { --copy: 23.75rem; }
+  .hero-exit { padding-bottom: 1.5rem; }
+  .hero-copy h1 { margin-top: .9rem; }
+  .hero-copy h1 + p { margin-top: 1rem; line-height: 1.5; }
+  .hero-copy h1 + p + div { margin-top: 1.4rem; }
+}
+
+/* The smallest phones still get both buttons on the first screen. */
+@media (max-width: 40rem) and (max-height: 36rem) {
+  .masthead { --copy: 19.75rem; --least: 8.5rem; }
+  .hero-exit { padding-bottom: 1rem; }
+  .hero-copy h1 { margin-top: .6rem; }
+  .hero-copy h1 + p { margin-top: .8rem; font-size: 1rem; line-height: 1.45; }
+  .hero-copy h1 + p + div { margin-top: 1rem; }
+  .hero-line { font-size: 10.6vw; }
+}
+
 /* Fade all strands together, keeping their edges at native resolution. */
 .hero-light {
   position: absolute;
   inset: 4rem 0 auto;
   width: 100%;
   /* As tall as the laptop's slot, so no strand runs through the text below. */
-  height: calc(.86 * clamp(10.5rem, 100svh - 4rem - 27rem, 30rem));
+  height: calc(.86 * var(--slot));
   pointer-events: none;
   opacity: .78;
   will-change: opacity;
@@ -305,9 +341,16 @@
   position: relative;
   margin: 4rem auto 0;
   /* Leave room for the headline and both buttons on the first screen. */
-  height: clamp(10.5rem, 100svh - 4rem - 27rem, 30rem);
+  height: var(--slot);
   width: 100%;
   pointer-events: none;
+}
+
+/* The laptop never fills its picture, so phones may draw it a little past the
+   slot. SystemScene uses the same share. */
+.hero-poster { inset: -10% 0; }
+@media (min-width: 64rem) {
+  .hero-poster { inset: 0; }
 }
 
 /* On phones the canvas is taller than its slot: the laptop starts above the
@@ -350,6 +393,32 @@
     margin: 0;
   }
   .hero-exit > div { max-width: 51%; }
+}
+
+/* A phone held sideways: the copy on the left and the laptop on the right. */
+@media (max-width: 63.999rem) and (max-height: 32rem) and (orientation: landscape) {
+  .sculpture {
+    position: absolute;
+    inset: 4rem 0 auto 50%;
+    width: 50%;
+    height: calc(100svh - 4rem);
+    margin: 0;
+  }
+  .hero-canvas, .hero-poster { inset: 0; height: auto; }
+  .hero-light { left: 0; width: 100%; height: calc(100svh - 4rem); }
+  .hero-veil {
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, var(--color-night) 47%, transparent 68%);
+  }
+  .hero-exit { justify-content: start; padding-top: 4.4rem; }
+  .hero-copy { max-width: 50%; }
+  .hero-copy h1 { margin-top: .5rem; font-size: clamp(1.6rem, 8.6svh, 2.5rem); }
+  .hero-line { font-size: 1em; }
+  .hero-copy h1 + p { margin-top: .6rem; font-size: .95rem; line-height: 1.4; }
+  .hero-copy h1 + p + div { margin-top: .75rem; flex-wrap: nowrap; }
 }
 
 /* Not on iOS, where it would move whole articles from the main thread. */
@@ -490,6 +559,16 @@
     .layer-row { grid-area: 1 / 1; opacity: var(--on); translate: 0 calc(1.5rem * (1 - var(--on))); }
     .layer-row strong { font-size: clamp(2.6rem, 12vw, 4rem); }
     .layer-row p { font-size: 1.1rem; }
+  }
+  /* Clear of the laptop, which reaches a little lower on a short screen. */
+  @media (max-width: 40rem) and (max-height: 48rem) {
+    .is-animated .layer-story { top: 72svh; }
+    .layer-row strong { font-size: 2.6rem; }
+  }
+  @media (max-width: 63.999rem) and (max-height: 32rem) and (orientation: landscape) {
+    .is-animated .layer-story { inset: 4rem 0 auto; height: calc(100svh - 4rem); align-content: center; }
+    .layer-row { width: 46%; }
+    .layer-row strong { font-size: 2.6rem; }
   }
   @media (min-width: 64rem) {
     .is-animated .layer-story {
@@ -860,6 +939,9 @@
 .cv a { text-decoration: underline; text-decoration-color: #b8621c; text-decoration-thickness: 1.5px; text-underline-offset: .22em; }
 .cv header a { display: inline-block; padding-block: .3rem; }
 .cv header li:first-child { padding-block: .3rem; }
+@media screen and (pointer: coarse) {
+  .cv header ul { row-gap: .7rem; }
+}
 .cv a:hover { color: #8c4510; }
 .cv a:focus-visible { outline-color: #1f4fd6; }
 .cv header + section { margin-top: 1rem; }

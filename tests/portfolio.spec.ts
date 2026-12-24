@@ -234,6 +234,38 @@ test("all routes reflow from narrow phones to large desktop screens", async ({ p
   }
 });
 
+test("the first phone screen shows the headline, both buttons and a large laptop", async ({ browser }) => {
+  // Sizes with the browser's own bars on screen: iPhone SE, iPhone, Pixel, then held sideways.
+  for (const [width, height, laptop] of [[375, 553, 160], [390, 664, 210], [412, 732, 260], [844, 340, 270], [667, 325, 250]]) {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await page.goto("/");
+    const at = `${width} x ${height}`;
+    for (const name of ["View selected work", "Read résumé"]) {
+      await expect(page.getByRole("link", { name }).first(), `${name} at ${at}`).toBeInViewport({ ratio: 1 });
+    }
+    await expect(page.getByRole("heading", { level: 1 }), at).toBeInViewport({ ratio: 1 });
+    const poster = (await page.locator(".hero-poster").boundingBox())!;
+    expect(Math.min(poster.height, poster.width * .9), `laptop at ${at}`).toBeGreaterThan(laptop);
+    await context.close();
+  }
+});
+
+test("every link is large enough for a fingertip", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  for (const route of routes) {
+    await page.goto(route);
+    const small = await page.locator("a, button").evaluateAll((items) => items.flatMap((item) => {
+      const box = item.getBoundingClientRect();
+      const reach = parseFloat(getComputedStyle(item, "::after").height) || 0;
+      return box.width && Math.max(box.height, reach) < 44 ? [`${item.textContent?.trim()} ${Math.round(box.height)}`] : [];
+    }));
+    expect(small, route).toEqual([]);
+  }
+  await context.close();
+});
+
 test("reduced motion and disabled JavaScript retain readable content", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, reducedMotion: "reduce" });
   const page = await context.newPage();

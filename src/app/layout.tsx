@@ -117,7 +117,7 @@ export default function RootLayout({
     >
       <body>
         <a
-          className="fixed left-4 top-4 z-[70] -translate-y-24 rounded-full bg-ink px-4 py-2 font-semibold text-night focus:translate-y-0"
+          className="fixed left-4 top-4 z-[70] -translate-y-24 rounded-full bg-ink px-4 py-2.5 font-semibold text-night focus:translate-y-0"
           href="#main-content"
         >
           Skip to main content

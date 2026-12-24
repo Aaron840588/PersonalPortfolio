@@ -12,7 +12,7 @@ import { type Chase, chase, stepper } from "./chase";
 import { createDive } from "./dive";
 import { buildLaptop, type Shot } from "./laptop";
 import { ModelLoader } from "./model-loader";
-import { opening, within } from "./opening";
+import { breathe, opening, within } from "./opening";
 import { studioMap } from "./studio";
 import { smoothEdges } from "./webgl";
 
@@ -110,24 +110,27 @@ function Device({ shot: current, onFrame, onDrawn, onReady, request, onSlow }: D
   const fast = useRef(false);
   const calm = useRef(0);
 
+  const lit = useRef(Promise.resolve());
   useEffect(() => {
     const world = get().scene;
     const canvas = renderer.domElement;
-    let studio = studioMap(renderer, STUDIO);
-    world.environment = studio.texture;
-    // Phones may drop the graphics context while the tab is in the background.
-    const restore = () => {
-      studio.dispose();
+    let studio: ReturnType<typeof studioMap> | null = null;
+    let live = true;
+    const light = () => {
+      if (!live) return;
+      studio?.dispose();
       studio = studioMap(renderer, STUDIO);
       world.environment = studio.texture;
       request();
     };
-    canvas.addEventListener("webglcontextrestored", restore);
-    request();
+    lit.current = breathe().then(light);
+    // Phones may drop the graphics context while the tab is in the background.
+    canvas.addEventListener("webglcontextrestored", light);
     return () => {
-      canvas.removeEventListener("webglcontextrestored", restore);
+      live = false;
+      canvas.removeEventListener("webglcontextrestored", light);
       world.environment = null;
-      studio.dispose();
+      studio?.dispose();
     };
   }, [renderer, get, request]);
 
@@ -139,7 +142,8 @@ function Device({ shot: current, onFrame, onDrawn, onReady, request, onSlow }: D
 
   useEffect(() => {
     // Draw only when something moved: scrolling and the pointer both ask for a frame.
-    onReady(() => advance(frameTime() / 1000, true, get()));
+    // Not before the first draw below, which would build every shader in one go.
+    onReady(() => { if (started.current) advance(frameTime() / 1000, true, get()); });
     const move = (event: PointerEvent) => {
       if (event.pointerType !== "mouse" || current.current.face === 1 || scrollY > innerHeight * 3.5) return;
       pointer.current.x = event.clientX / innerWidth - .5;
@@ -151,7 +155,8 @@ function Device({ shot: current, onFrame, onDrawn, onReady, request, onSlow }: D
     opening.files.open();
     const { camera, scene: world } = get();
     Promise.all([
-      renderer.compileAsync(world, camera).catch(() => {}),
+      // The reflections come first: the shaders are built to match them.
+      lit.current.then(breathe).then(() => renderer.compileAsync(world, camera)).catch(() => {}),
       within(1200, opening.objects.done),
       // The first draw is the heaviest, so keep it out of a scroll already under way.
     ]).then(() => within(1500, atRest())).then(() => {
@@ -200,12 +205,16 @@ function Device({ shot: current, onFrame, onDrawn, onReady, request, onSlow }: D
     // the headline to the whole canvas, without resizing the canvas itself.
     const slot = renderer.domElement.closest<HTMLElement>(".sculpture")!;
     const phone = size.height > slot.clientHeight + 2;
-    const top = phone ? slot.offsetTop * (1 - shot.stage) + 60 * shot.stage : 0;
-    const height = phone ? slot.clientHeight * (1 - shot.stage) + (size.height - 60) * shot.stage : size.height;
+    // The slot's box reaches a tenth past both ends, as .hero-poster does.
+    const top = phone ? (slot.offsetTop - slot.clientHeight * .1) * (1 - shot.stage) + 60 * shot.stage : 0;
+    const height = phone ? slot.clientHeight * 1.2 * (1 - shot.stage) + (size.height - 60) * shot.stage : size.height;
     const lens = camera as THREE.PerspectiveCamera;
     lens.setViewOffset(size.width, height, 0, -top, size.width, size.height);
     // Fit the same 10:9 frame as the still, whatever the box.
     lens.position.z = 10.6 * Math.max(1, (10 / 9) * height / size.width) / shot.zoom;
+    // Facing you, the laptop would touch the edges of a phone. Held sideways, its
+    // canvas is half the screen, which is narrower than any desktop's.
+    lens.position.z *= 1 + (phone ? .07 : size.width < 500 ? .16 : 0) * shot.face;
 
     const p = pointer.current;
     const ease = 1 - Math.exp(-Math.min(delta, .05) * 9);

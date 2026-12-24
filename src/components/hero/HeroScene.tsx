@@ -53,7 +53,7 @@ export function HeroScene() {
       className="absolute inset-0"
     >
       <div
-        className={`absolute inset-0 bg-contain bg-center bg-no-repeat transition-opacity duration-300 ${drawn ? "opacity-0" : ""}`}
+        className={`hero-poster absolute bg-contain bg-center bg-no-repeat transition-opacity duration-300 ${drawn ? "opacity-0" : ""}`}
         style={{ backgroundImage: "url(/models/laptop.webp)" }}
       />
       {ready && (

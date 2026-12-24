@@ -28,7 +28,7 @@ export default function ResumePage() {
     <>
       <main id="main-content" className="shell pb-24 pt-28 sm:pt-32">
         <div className="cv-actions">
-          <Link className="link inline-block py-2.5 text-[0.95rem] text-ink-2" href="/">
+          <Link className="link tap inline-block py-2.5 text-[0.95rem] text-ink-2" href="/">
             Back to portfolio
           </Link>
           <div className="flex flex-wrap gap-3">
@@ -50,18 +50,18 @@ export default function ResumePage() {
               <li>{profile.location}</li>
               {profile.links.map(({ kind, href, value, external }) => (
                 <li key={kind}>
-                  <a href={href} {...(external ? { target: "_blank", rel: "noreferrer" } : {})}>
+                  <a className="tap" href={href} {...(external ? { target: "_blank", rel: "noreferrer" } : {})}>
                     {value}
                     {external ? <span className="sr-only"> (opens in a new tab)</span> : null}
                   </a>
                 </li>
               ))}
             </ul>
-            <nav aria-label="Résumé sections" className="mt-4 flex flex-wrap gap-x-5 font-semibold">
-              <a className="py-3" href="#professional-experience">Experience</a>
-              <a className="py-3" href="#technical-skills">Skills</a>
-              <a className="py-3" href="#selected-projects">Projects</a>
-              <a className="py-3" href="#education">Education</a>
+            <nav aria-label="Résumé sections" className="mt-4 flex flex-wrap gap-x-5 gap-y-1 font-semibold">
+              <a className="tap py-3" href="#professional-experience">Experience</a>
+              <a className="tap py-3" href="#technical-skills">Skills</a>
+              <a className="tap py-3" href="#selected-projects">Projects</a>
+              <a className="tap py-3" href="#education">Education</a>
             </nav>
           </header>
 
@@ -91,7 +91,7 @@ export default function ResumePage() {
           <Part title="Selected projects">
             {resume.projects.map((project) => (
               <div key={project.title} className="cv-entry">
-                <h3>{"href" in project ? <Link href={project.href}>{project.title}</Link> : project.title}</h3>
+                <h3>{"href" in project ? <Link className="tap" href={project.href}>{project.title}</Link> : project.title}</h3>
                 <p className="cv-when">{project.period}</p>
                 {"stack" in project ? <p className="cv-note">{project.stack}</p> : null}
                 <p>{project.text}</p>
