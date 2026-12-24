@@ -10,7 +10,7 @@ from pathlib import Path
 
 import bpy
 import math as m
-from mathutils import Vector
+from mathutils import Euler, Vector
 
 import kit
 from kit import UP, add, arc, lathe, paint_uv, part, slab, tube
@@ -21,6 +21,8 @@ out.mkdir(parents=True, exist_ok=True)
 kit.PALETTE.update({
     "Shell": ((.17, .19, .24), .95, .3, 0),
     "Edge": ((.66, .71, .82), 1, .18, 0),
+    # Powder coat: a little less metal than "Shell", which is how the shader tells them apart.
+    "Coat": ((.17, .19, .24), .9, .34, 0),
     "Inner": ((.045, .054, .078), .8, .4, 0),
     "Dark": ((.011, .013, .02), .2, .5, 0),
     "Mask": ((.008, .024, .044), .1, .45, 0),
@@ -50,42 +52,116 @@ def height(i):
     return -.87 + .58 * i
 
 
+def holes(spots, size, mat, at, turn=UP, sides=6):
+    """Flat punched holes in one mesh: `spots` are their centres across the sheet."""
+    mesh = bpy.data.meshes.new("Holes")
+    r = size / 2 / m.cos(m.pi / sides)
+    verts = [(x + r * m.cos((k + .5) * m.tau / sides), y + r * m.sin((k + .5) * m.tau / sides), 0) for x, y in spots for k in range(sides)]
+    mesh.from_pydata(verts, [], [tuple(range(i * sides, (i + 1) * sides)) for i in range(len(spots))])
+    return add(mesh, mat, at, turn, smooth=False)
+
+
+def plate(w, h, mat, at, turn=UP):
+    """One flat rectangle, for a face that is only ever seen from the front."""
+    a, b = w / 2, h / 2
+    mesh = bpy.data.meshes.new("Plate")
+    mesh.from_pydata([(-a, -b, 0), (a, -b, 0), (a, b, 0), (-a, b, 0)], [], [(0, 1, 2, 3)])
+    return add(mesh, mat, at, turn, smooth=False)
+
+
+def surround(rings, mat, at, turn=UP):
+    """A folded rectangular frame: each ring is (width, height, how far it stands out)."""
+    verts = [(x * w / 2, y * h / 2, z) for w, h, z in rings for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    faces = [(j * 4 + k, j * 4 + (k + 1) % 4, j * 4 + 4 + (k + 1) % 4, j * 4 + 4 + k) for j in range(len(rings) - 1) for k in range(4)]
+    mesh = bpy.data.meshes.new("Surround")
+    mesh.from_pydata(verts, [], faces)
+    return add(mesh, mat, at, turn, smooth=False)
+
+
+def grid(xs, ys, mat, at, turn=(0, 0, 0), skip=lambda x, y: False):
+    """A flat sheet with extra vertices, so that contact shadows can fall across it."""
+    n = len(xs)
+    cells = [(i, j) for j in range(len(ys) - 1) for i in range(n - 1) if not skip((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2)]
+    mesh = bpy.data.meshes.new("Grid")
+    mesh.from_pydata([(x, y, 0) for y in ys for x in xs], [], [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for i, j in cells])
+    return add(mesh, mat, at, turn, smooth=False)
+
+
+def bolt(at, turn=UP, r=.024):
+    """A small socket-head screw."""
+    lathe([(0, .01), (r * .72, .01), (r, 0)], "Edge", at, turn, 8)
+    out = Euler(turn).to_matrix() @ Vector((0, 0, .0115))
+    holes([(0, 0)], r * .95, "Dark", Vector(at) + out, turn)
+
+
+def blades(size, at, turn=UP):
+    """Seven swept blades and a hub, just in front of a fan's dark mouth."""
+    verts, faces = [], []
+    for k in range(7):
+        for r, a, lift in ((.34, 0, 0), (1, .25, 0), (1, .82, .07), (.34, .75, .07)):
+            a += k * m.tau / 7
+            verts.append((size * r * m.cos(a), size * r * m.sin(a), size * lift))
+        faces.append(tuple(range(4 * k, 4 * k + 4)))
+    mesh = bpy.data.meshes.new("Blades")
+    mesh.from_pydata(verts, [], faces)
+    add(mesh, "Steel", at, turn, smooth=False)
+    holes([(0, 0)], size * .7, "Inner", Vector(at) + Euler(turn).to_matrix() @ Vector((0, 0, size * .09)), turn, 10)
+
+
 def frame():
     part("Frame")
-    slab(W + .14, D + .1, .1, "Shell", (0, 0, -1.2), r=.1, bevel=.03)
+    slab(W + .14, D + .1, .1, "Coat", (0, 0, -1.2), r=.1, bevel=.03)
     slab(W + .15, D + .11, .02, "Edge", (0, 0, -1.17), r=.105, bevel=.006)
     for x in (-1, 1):
         for y in (-1, 1):
             slab(.09, .09, 2.36, "Edge", (x * (W / 2 + .01), y * (D / 2 - .03), 0), r=.02, bevel=.008, steps=2)
             lathe([(.09, -.12), (.11, -.08), (.11, 0)], "Dark", (x * .9, y * .65, -1.25), steps=16)
         # Side panels: a folded sheet with a louvred vent beside each drawer.
-        slab(.03, D - .16, 2.3, "Shell", (x * (W / 2 - .005), 0, 0), steps=0)
+        out = (m.pi / 2, 0, x * m.pi / 2)
+        slab(.03, D - .16, 2.3, "Coat", (x * (W / 2 - .005), 0, 0), steps=0)
+        near = lambda y, z: abs(y) < .53 and any(abs(z - height(i)) < .18 for i in range(4))
+        grid([-.77, -.69, -.61, -.53, 0, .53, .61, .69, .77], [-1.15, *[height(i) + e for i in range(4) for e in (-.25, -.18, .18, .25)], 1.15], "Coat", (x * (W / 2 + .0115), 0, 0), out, near)
         for y in (-1, 1):
             slab(.02, .02, 2.2, "Edge", (x * (W / 2 + .014), y * (D / 2 - .16), 0), steps=0)
         for i in range(4):
             slab(.012, 1.06, .36, "Dark", (x * (W / 2 + .012), 0, height(i)), steps=0)
             for j in range(6):
                 slab(.05, 1.02, .016, "Steel", (x * (W / 2 + .024), 0, height(i) - .14 + .056 * j), turn=(0, x * .7, 0), steps=0)
+            surround([(1.12, .42, 0), (1.1, .4, .016), (1.075, .375, .016), (1.05, .35, .004)], "Coat", (x * (W / 2 + .012), 0, height(i)), out)
+            for y in (-.62, .62):
+                bolt((x * (W / 2 + .012), y, height(i)), out)
             if i:
                 slab(.014, 1.3, .012, "Edge", (x * (W / 2 + .013), 0, height(i) - .29), steps=0)
+        # Square holes down the front posts, as on any rack.
+        holes([(0, -.99 + .11 * k) for k in range(19)], .034, "Dark", (x * (W / 2 + .01), -D / 2 - .0165, 0), sides=4)
         # Slide rails, seen once the drawers are out.
         for i in range(4):
             slab(.02, D - .24, .04, "Steel", (x * (W / 2 - .03), 0, height(i) - .1), steps=0)
     slab(W - .1, .03, 2.3, "Inner", (0, D / 2 - .06, 0), steps=0)
     for i in range(4):
         for x in (-.5, .5):
-            lathe([(.2, 0), (.2, .03), (.17, .03), (.17, 0)], "Edge", (x, D / 2 - .045, height(i)), (-m.pi / 2, 0, 0), 20)
-            for k in range(7):
-                a = k * m.tau / 7
-                slab(.13, .03, .012, "Steel", (x + .09 * m.cos(a), D / 2 - .03, height(i) + .09 * m.sin(a)), turn=(m.pi / 2, a + .5, 0), steps=0)
+            lathe([(.2, 0), (.2, .03), (.17, .03), (.17, 0)], "Edge", (x, D / 2 - .045, height(i)), (-m.pi / 2, 0, 0), 16)
+            blades(.165, (x, D / 2 - .043, height(i)), (-m.pi / 2, 0, 0))
 
 
 def top():
+    """Coated faces, with the rolled edges left as polished metal."""
     part("Top", (0, 0, 1.2))
-    slab(W + .14, D + .1, .1, "Shell", r=.1, bevel=.03, steps=6)
+    slab(W + .14, D + .1, .1, "Edge", r=.1, bevel=.03, steps=6)
     slab(W + .15, D + .11, .02, "Edge", (0, 0, -.03), r=.105, bevel=.006, steps=6)
+    sheet, band = kit.rim(W + .08, D + .04, .07, 6), kit.rim(W + .144, D + .104, .102, 6)
+    n = len(sheet)
+    mesh = bpy.data.meshes.new("Coat")
+    mesh.from_pydata([(x, y, .0506) for x, y in sheet], [], [tuple(range(n))])
+    add(mesh, "Coat", smooth=False)
+    mesh = bpy.data.meshes.new("Band")
+    mesh.from_pydata([(x, y, z) for z in (-.02, .02) for x, y in band], [], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
+    add(mesh, "Coat")
     for i in range(12):
-        slab(.05, .5, .006, "Dark", (.2 + .07 * i - .02, .3, .05), r=.02, bevel=.002, steps=2)
+        kit.tile(.18 + .07 * i, .3, .045, .5, .0525, "Dark")
+    for x in (-1, 1):
+        for y in (-1, 1):
+            bolt((x * (W / 2 - .1), y * (D / 2 - .1), .0506), (0, 0, 0), .028)
 
 
 def fins(x, y, w, d, z, count):
@@ -101,28 +177,39 @@ def drawer(i):
     slab(w, d, .025, "Inner", (0, .02, floor), steps=0)
     for x in (-1, 1):
         slab(.02, d, .36, "Steel", (x * (w / 2 - .01), .02, floor + .19), steps=0)
+        # The moving half of the slide rail, with its lightening holes.
+        slab(.016, d - .06, .07, "Edge", (x * (w / 2 + .006), .02, floor + .2), steps=0)
+        holes([(.2 * k - .5, 0) for k in range(6)], .034, "Dark", (x * (w / 2 + .0155), .02, floor + .2), (m.pi / 2, 0, x * m.pi / 2))
     slab(w, .02, .3, "Steel", (0, D / 2 - .1, floor + .16), steps=0)
     # Bezel, rack ears and a blue release catch.
     slab(W - .1, .05, .47, "Shell", (0, FRONT + .03, 0), r=.015, bevel=.01, steps=2)
     for x in (-1, 1):
-        slab(.05, .05, .34, "Edge", (x * (W / 2 - .085), FRONT - .02, 0), r=.015, bevel=.01, steps=2)
-    slab(1.86, 1.24, .014, "Mask", (0, .16, floor + .02), steps=0)
+        # A grip standing clear of the bezel on two feet, between two screws.
+        slab(.05, .03, .3, "Edge", (x * (W / 2 - .085), FRONT - .04, 0), r=.012, bevel=.01, steps=2)
+        for z in (-1, 1):
+            slab(.036, .04, .04, "Steel", (x * (W / 2 - .085), FRONT - .012, z * .12), steps=0)
+            bolt((x * (W / 2 - .085), FRONT + .004, z * .198), r=.022)
+    grid([-.93, -.72, -.62, -.42, -.22, 0, .22, .42, .62, .72, .93], [-.62, -.48, -.36, -.24, .04, .2, .32, .62], "Mask", (0, .16, floor + .027))
     if i == 2:
         # A network switch: two rows of ports and three patch cables.
         slab(1.72, .02, .38, "Dark", (-.06, FRONT + .002, 0), steps=0)
         for j in range(9):
             for k in range(2):
                 x, z = -.86 + .165 * j, -.09 + .17 * k
-                slab(.125, .03, .11, "Edge", (x, FRONT - .012, z), steps=0)
-                slab(.095, .012, .075, "Dark", (x, FRONT - .026, z), steps=0)
+                # A bright lip around a recessed socket, notched for the plug's clip.
+                surround([(.124, .11, 0), (.124, .11, .024), (.1, .08, .024), (.094, .074, .004)], "Edge", (x, FRONT - .008, z))
+                plate(.1, .08, "Dark", (x, FRONT - .013, z))
+                plate(.042, .02, "Dark", (x, FRONT - .033, z + .044))
+                plate(.058, .013, "Copper", (x, FRONT - .015, z - .022))
                 late(slab(.034, .012, .016, "Amber" if (j + k) % 4 else "Blue", (x, FRONT - .027, z + .074), steps=0), .05 + .09 * j)
         for j in range(3):
             a, b = Vector((-.695 + .33 * j, FRONT - .03, -.09)), Vector((.68 + .07 * j, FRONT - .02, .1))
             mid = (a + b) / 2 + Vector((0, -.3 - .05 * j, -.2))
             tube([a * (1 - t) ** 2 + mid * 2 * t * (1 - t) + b * t * t for t in [k / 12 for k in range(13)]], .021, ("Copper", "Steel", "Copper")[j], 6)
             slab(.07, .09, .06, "Dark", (a.x, a.y - .03, a.z), steps=0)
+            slab(.05, .06, .056, "Dark", (b.x + .01, b.y - .01, b.z), steps=0)
         for x in (-.55, .1):
-            fins(x, .2, .42, .42, floor + .045, 7)
+            fins(x, .2, .42, .42, floor + .045, 9)
         for k in range(6):
             slab(.12, .17, .03, "Dark", (.55 + .16 * (k % 3), .05 + .3 * (k // 3), floor + .04), steps=0)
         return
@@ -134,9 +221,10 @@ def drawer(i):
     for k in range(6):
         x = -.78 + .312 * k
         slab(.27, .1, .28, "Dark", (x, -.36, floor + .17), steps=0)
-        lathe([(.09, 0), (.1, .006), (.115, .006), (.118, 0)], "Steel", (x, -.411, floor + .17), UP, 14)
+        lathe([(.09, 0), (.1, .006), (.116, .006)], "Steel", (x, -.411, floor + .17), UP, 14)
+        blades(.088, (x, -.412, floor + .17))
     for side in (-1, 1):
-        fins(side * .42, .12, .36, .44, floor + .045, 7)
+        fins(side * .42, .12, .36, .44, floor + .045, 9)
         for k in range(4):
             x = side * .42 + (-.34 + .055 * k if side < 0 else .185 + .055 * k)
             slab(.016, .5, .15, "Mask", (x, .12, floor + .1), steps=0)
@@ -152,8 +240,12 @@ def drives(i):
         pieces = [
             slab(.225, .42, .35, "Inner", (x, FRONT + .19, 0), steps=0),
             slab(.235, .03, .37, "Shell", (x, FRONT - .03, 0), r=.014, bevel=.008, steps=2),
-            slab(.15, .012, .035, "Edge", (x, FRONT - .048, -.1), r=.008, bevel=.003, steps=1),
-            slab(.15, .004, .11, "Dark", (x, FRONT - .046, .0), steps=0),
+            # Punched air holes, then a lever in its recess with a copper release latch.
+            holes([(.038 * (c - 2 + r % 2 / 2), .034 * r) for r in range(4) for c in range(5 - r % 2)], .027, "Dark", (x, FRONT - .0462, -.032)),
+            plate(.2, .062, "Dark", (x, FRONT - .0462, -.12)),
+            slab(.142, .024, .034, "Edge", (x - .024, FRONT - .056, -.12), r=.008, bevel=.008, steps=1),
+            slab(.036, .018, .034, "Copper", (x + .074, FRONT - .052, -.12), steps=0),
+            plate(.17, .3, "Dark", (x, FRONT + .19, .1765), (0, 0, 0)),
             slab(.048, .012, .048, "Blue" if (i + j) % 5 == 0 else "Amber", (x, FRONT - .048, .12), steps=0),
         ]
         for piece in pieces:
