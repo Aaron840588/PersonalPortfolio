@@ -39,7 +39,7 @@ const PHONE = "(max-width: 63.999rem)";
  */
 const TRAVEL = {
   turn: [.26, 4.2], pitch: [.24, 3], zoom: [.24], lift: [.24], stage: [.24], face: [.16],
-  spread: [.34, 1.5], People: [.36], Process: [.36], Systems: [.36],
+  spread: [.24, 2], People: [.28, 2.2], Process: [.28, 2.2], Systems: [.28, 2.2],
 } as const;
 const moving = Object.keys(TRAVEL) as (keyof typeof TRAVEL)[];
 const layers = ["People", "Process", "Systems"] as const;
@@ -357,10 +357,11 @@ export default function SystemScene({ onDrawn }: SceneProps) {
         trigger: hero, start: "top top",
         end: () => "+=" + (hero.offsetHeight - hero.firstElementChild!.clientHeight),
       };
-      // With a wheel, draw() sets the position. Touch follows the page itself.
+      // With a wheel, draw() sets the position. Touch follows the page itself, with
+      // no easing of its own: the laptop already travels at its own pace.
       const timeline = gsap.timeline({
         paused: Boolean(lenis),
-        scrollTrigger: lenis ? undefined : { ...range, scrub: .15, invalidateOnRefresh: true, onRefresh: dive.measure },
+        scrollTrigger: lenis ? undefined : { ...range, scrub: true, invalidateOnRefresh: true, onRefresh: dive.measure },
       });
       timeline.fromTo(playhead, { progress: 0 }, {
         progress: 1, ease: "none", duration: 1,
@@ -368,7 +369,7 @@ export default function SystemScene({ onDrawn }: SceneProps) {
       // The parts come away as the turn brings the screen back into view, and the
       // whole stack rests a moment before the first layer. Each part eases itself,
       // so these run evenly: a second ease on top would make them snap.
-      timeline.to(shot, { spread: 1, duration: .185, ease: "none" }, .27)
+      timeline.to(shot, { spread: 1, duration: .15, ease: "none" }, .27)
         .to(shot, { spread: 0, duration: .115, ease: "none" }, .88)
         .to(".scroll-hint", { autoAlpha: 0, duration: .05 }, 0)
         .to(playhead, { dive: 1, duration: DIVE[1] - DIVE[0], ease: "sine.inOut" }, DIVE[0])
@@ -382,9 +383,10 @@ export default function SystemScene({ onDrawn }: SceneProps) {
       layers.forEach((name, i) => {
         const at = .485 + next * i;
         const off = i < 2 ? at + next : .88;
-        timeline.to(shot, { [name]: 1, duration: move, ease: "none" }, at)
+        // The part sets off a little before its caption, so both arrive together.
+        timeline.to(shot, { [name]: 1, duration: move, ease: "none" }, at - .03)
           .to(rows[i], { "--on": 1, duration: .04 }, at + .015)
-          .to(shot, { [name]: 0, duration: move, ease: "none" }, off);
+          .to(shot, { [name]: 0, duration: move, ease: "none" }, i < 2 ? off - .03 : off);
         if (i < 2 || !desktop) timeline.to(rows[i], { "--on": 0, duration: desktop ? .035 : .023 }, off);
       });
       if (desktop) {

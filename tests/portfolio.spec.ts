@@ -422,7 +422,8 @@ test("each section's object turns all the way round and comes apart in the middl
     expect((await visit(0.3)).open).toBe(0);
     expect(early.open).toBe(0);
     expect(early.turn).toBeLessThan(-0.7 * Math.PI);
-    const middle = await visit(0.68);
+    // Fully open as it reaches the middle, not on its way out at the top.
+    const middle = await visit(0.52);
     expect(middle.open).toBeGreaterThan(0.95);
     const late = await visit(0.97);
     expect(late.turn).toBeGreaterThan(middle.turn);

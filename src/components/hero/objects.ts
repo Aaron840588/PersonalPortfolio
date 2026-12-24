@@ -48,6 +48,9 @@ export function turnObjects(slots: HTMLElement[]) {
   const pass = stepper();
   let frame = 0;
   let last = 0;
+  let top = 0;
+  let speed = 0;
+  let asked = 0;
   let closed = false;
   let slow = 0;
   let fast = false;
@@ -57,19 +60,20 @@ export function turnObjects(slots: HTMLElement[]) {
   // would jerk if it followed, so touch screens keep the height they started with.
   const touch = window.matchMedia("(pointer: coarse)").matches;
   let [wide, tall] = [innerWidth, innerHeight];
-  const crossing = (slot: HTMLElement) => {
+  const crossing = (slot: HTMLElement, ahead = 0) => {
     const box = slot.getBoundingClientRect();
     // The power holds the story back, so an object opens in the middle of the
     // screen, where it is looked at, and not as it comes in at the bottom.
-    return THREE.MathUtils.clamp((tall - box.top) / (tall + box.height), 0, 1) ** 1.5;
+    return THREE.MathUtils.clamp((tall - box.top + ahead) / (tall + box.height), 0, 1) ** 1.5;
   };
   // Quick at the edges and slow in the middle, but always one whole turn.
   const spin = (progress: number) => {
     const x = progress * 2 - 1;
     return Math.PI * (.3 * x + .7 * x ** 3);
   };
-  // Opens once the whole object is in view and is done as it passes the middle.
-  const parted = (progress: number) => clamp((progress - .19) / .2) * (1 - clamp((progress - .78) / .18));
+  // Opens once the whole object is in view. The scroll asks for it all well below
+  // the middle, because the parts still need a moment to travel.
+  const parted = (progress: number) => clamp((progress - .21) / .08) * (1 - clamp((progress - .78) / .18));
 
   function show(slot: HTMLElement) {
     if (active) delete active.dataset.live;
@@ -81,6 +85,9 @@ export function turnObjects(slots: HTMLElement[]) {
     turned.value = spin(at.value);
     opened.value = parted(at.value);
     at.speed = turned.speed = opened.speed = 0;
+    top = slot.getBoundingClientRect().top;
+    speed = 0;
+    asked = opened.value;
   }
 
   function draw(now: number) {
@@ -96,12 +103,21 @@ export function turnObjects(slots: HTMLElement[]) {
     last = now;
     const target = crossing(slot);
     const step = pass(now);
+    // Above a gentle scroll, the faster it goes the sooner the parts set off, or
+    // the object would be past the middle before they are out. Once asked to open they stay so: slowing down never
+    // draws them back in.
+    const place = slot.getBoundingClientRect().top;
+    speed += ((top - place) / step - speed) * .3;
+    top = place;
+    if (Math.abs(speed) < 8) speed = 0;
+    const soon = parted(crossing(slot, tall * Math.min(.25, Math.max(0, (speed / tall - .3) * .24))));
+    if (target > .5 || target < .19 || soon > asked) asked = target > .5 ? parted(target) : soon;
     // However hard someone scrolls, every pose on the way is drawn.
     const arrived = [
       chase(at, target, .22, step, 1),
       chase(turned, spin(target), .24, step, 4.2),
-      chase(opened, parted(target), .24, step, 1.5),
-    ].every(Boolean);
+      chase(opened, asked, .16, step, 2.6),
+    ].every(Boolean) && !speed;
     const { model, pose } = models.get(slot)!;
     const act = acts[slot.dataset.object!];
     // Parts ease themselves, so this runs evenly; only the camera needs a curve.
