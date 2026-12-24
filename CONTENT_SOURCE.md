@@ -1,10 +1,6 @@
-# October 20, 2026 reconciliation
-
-Current deployment and repository checks supersede historical health/test totals below. See [EMPLOYER_REVIEW.md](EMPLOYER_REVIEW.md). Personal facts retain their original résumé provenance; no new employment claims were introduced.
-
 # Content source and claim ledger
 
-Last reconciled: **July 17, 2026 (Asia/Manila)**
+Personal facts reconciled with the résumé on July 17, 2026. Project and demo facts updated on **December 24, 2026**.
 
 This file is the publishing boundary for the portfolio. It separates identity and career facts from repository evidence, time-sensitive deployment checks, and design language. If a claim is not supported here, it should not appear on the site without a new verification pass.
 
@@ -43,13 +39,11 @@ type VerificationState = "verified" | "time-sensitive" | "pending" | "omitted";
 | `Tagapan, Aaron Resume.pdf` | One-page source audited with three PDF extraction libraries and a visual render. SHA-256: `0e5cf6a3ad42f67fa360861d424159d47cfd9115658845136576a8c1f3732a2a`. | Authority for personal, internship, education, training, and resume-level project statements. |
 | [Aaron840588 GitHub profile](https://github.com/Aaron840588) | Public profile and anonymous API reviewed July 15, 2026; related private repository identities were also located through the user-connected GitHub integration. | General GitHub destination and repository identity verification. |
 | [Food Operations ERP Demo repository](https://github.com/Aaron840588/food-operations-erp-demo) | Public repository, current head and quality workflow reviewed July 15, 2026. | H+H implementation evidence. |
-| [Pet Care CRM Demo repository](https://github.com/Aaron840588/pet-care-crm-demo) | Public repository, local build/test copy, and public deployment reviewed July 15, 2026. | Pet-care implementation and demo evidence. |
-| `Aaron840588/H-H` (private) | Repository identity and selected package/README context located through the connected GitHub integration July 15, 2026. | Context cross-check only; no private source or assets are copied into this portfolio. |
-| `Aaron840588/kat-petsitting-crm` (private) | Repository identity and selected package/README context located through the connected GitHub integration July 15, 2026. | Context cross-check only; no private source or assets are copied into this portfolio. |
+| [Pet Care CRM Demo repository](https://github.com/Aaron840588/pet-care-crm-demo) | Public repository, local build/test copy, and public deployment first reviewed July 15, 2026. | Pet-care implementation and demo evidence. |
 
 The public project repositories contain source for portfolio review, but their restrictive license-review files do **not** grant an open-source reuse license. Present both as **proprietary / not open source**. Public visibility is not permission to copy, modify, redistribute, or host the code.
 
-The two related private repositories were used only to confirm context the user explicitly placed in scope. Public repository evidence, the supplied résumé, and sanitized public or isolated-demo captures remain the publishing sources for the website.
+Only public repositories, the supplied résumé and sanitized or isolated-demo captures are publishing sources for the website.
 
 ## Identity and positioning
 
@@ -109,11 +103,11 @@ Do not add a team size, production outcome, efficiency percentage, promotion, em
 
 The resume verifies Next.js, FastAPI, Supabase/PostgreSQL, and Vercel. The public repository additionally verifies:
 
-- Next.js 16.2.10 App Router
-- React 19.2.4
+- Next.js 16 App Router
+- React 19
 - TypeScript
 - Tailwind CSS 4
-- FastAPI 0.110.0
+- FastAPI
 - Python
 - Pydantic 2
 - SQLAlchemy 2
@@ -133,28 +127,18 @@ The resume verifies Next.js, FastAPI, Supabase/PostgreSQL, and Vercel. The publi
 - IndexedDB replay for general failed writes, with reseller checkout and market-sale mutations excluded to prevent duplicate financial submissions.
 - Synthetic demo seeding and bounded demo operations.
 
-Bounded verification facts from July 15, 2026:
+#### Demo status
 
-- The production frontend build passed and enumerated 10 user-facing routes.
-- The repository contains 33 backend `unittest` methods.
-- The public GitHub Actions quality gate passed at the audited head.
-- Local ESLint exited successfully with 44 warnings; therefore, do not claim zero-warning lint.
+The public demo at `https://food-operations-erp-demo.vercel.app` runs the original screens on isolated fictional records, without a login. Changes reset on refresh. Six browser checks passed against it on December 17, 2026: navigation, task updates, wholesale invoicing with stock changes, mobile navigation and exports among them.
 
-#### Deployment status — must remain explicit
-
-The public frontend and login page returned HTTP 200 on July 15, 2026, but `https://food-operations-erp-demo.vercel.app/api/health` returned **HTTP 503** with a database-connectivity error. An interactive login check also showed `API Request failed`.
-
-Portfolio rule:
-
-- Do not call this a working live demo while the health endpoint or login is failing.
-- Hide the live-demo CTA or label the deployment **under maintenance**; keep the repository link.
-- Recheck `/api/health`, login, and at least one authenticated workflow before changing that status.
+- Private uploads, Google Sheets accounts and push delivery are off in the demo. Say so.
+- Recheck the demo before changing this status or its date in `src/data/projects.ts`.
 - Never show or request production credentials.
 
 #### Omit or qualify
 
 - Omit the supplied "more than 30 spreadsheets" origin statement and approximate database-table count until independent documentation supports them.
-- Do not claim sub-5ms performance, scheduled resets, production scale, real user counts, uptime, revenue, savings, or measured business outcomes.
+- Do not claim sub-5ms performance, production scale, real user counts, uptime, revenue, savings, or measured business outcomes.
 - Do not claim the `swr` package is used; the repository uses custom cache/fallback behavior.
 - Describe the owner demo role as exposing broader workflows, not unrestricted full access.
 - The resume's wording that Aaron architected and deployed the platform is superseded for portfolio positioning by the current user directive above. Do not use **Software Architect**, software engineer, or developer as his title, and do not imply unaided implementation.
@@ -175,7 +159,7 @@ The label "Pet-Care CRM" comes from the user's direct brief, not from the resume
 
 #### Verified technology
 
-- React 19.2.4
+- React 19
 - Vite 8
 - JavaScript and responsive CSS
 - Firebase 12 Firestore/Auth code path for non-demo deployments
@@ -194,25 +178,22 @@ Declared OCR and QR packages are not enough by themselves to prove those capabil
 - Public demo mode defaults to in-memory synthetic records and bypasses Firebase initialization.
 - The non-demo architecture implements Firestore listeners and persistent local cache.
 
-Bounded verification facts from July 15, 2026:
+Bounded verification facts:
 
-- `npm ci`, ESLint, and the Vite production build passed in an isolated copy.
-- All 16 repository tests passed.
-- No GitHub Actions workflow exists; do not claim CI/CD testing.
+- On December 23, 2026, lint, a dependency audit, the production build, 16 Node tests and 23 browser tests passed.
+- On December 17, 2026, all 18 browser checks passed against the live demo.
 - The project is JavaScript; do not claim TypeScript or a TypeScript check.
-- The public demo launched successfully in the main interactive smoke test. This did not exhaustively verify every view.
 
 #### Demo behavior
 
 - It is safe to show a **Live demo** CTA with the qualified note **No login required · Opens in public demo mode**.
-- Core demo records are in-memory and reset on refresh.
-- Custom service configuration persists in `localStorage`; the explicit **Reset Demo** action clears that configuration. Do not claim that absolutely all information resets merely on refresh.
+- Demo records and custom service settings are kept in memory and reset on refresh.
 - The public demo disables service-worker registration and notifications. Describe offline/PWA behavior as the production architecture, not as the public demo's active mode.
 - Never configure or expose production Firebase credentials in this portfolio.
 
 #### Screenshot privacy
 
-The source repository includes historical QA screenshots with real-looking names, contact details, and payment text. The repository's blanket statement that all screenshots are synthetic is therefore not sufficient evidence.
+Not every image in the source repository is approved for reuse.
 
 Publishing rules:
 
@@ -222,7 +203,7 @@ Publishing rules:
 4. Keep uncropped originals outside the public directory if they contain anything sensitive.
 5. Use neutral captions such as "Synthetic public-demo records" where context helps.
 
-The three current files under `public/projects/pet-care-crm/` were manually reviewed on July 15, 2026 and show generic demo labels and placeholder phone numbers. Replacement images must undergo the same review. Historical `qa/` and `verification-screens/` repository images are not pre-approved for reuse.
+The current files under `public/projects/pet-care-crm/` show fictional public-demo records. Replacement images need the same review.
 
 ### Additional work
 

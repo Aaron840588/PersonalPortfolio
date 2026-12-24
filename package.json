@@ -2,6 +2,13 @@
   "name": "aaron-portfolio",
   "version": "0.1.0",
   "private": true,
+  "description": "Aaron Tagapan's portfolio: IT operations, application support, systems analysis and QA/UAT.",
+  "homepage": "https://aarontagapan.vercel.app/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aaron840588/PersonalPortfolio.git"
+  },
+  "author": "Aaron Tagapan",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

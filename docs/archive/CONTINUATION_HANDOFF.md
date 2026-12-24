@@ -7,10 +7,10 @@ This note captures the work completed in this Codex chat so another chat can con
 ## User and project
 
 - Portfolio owner: Aaron Tagapan.
-- Working project: `C:\Users\aaron\Documents\Codex\2026-07-15\files-mentioned-by-the-user-tagapan\aaron-portfolio`
-- Handoff artifacts: `C:\Users\aaron\Documents\Codex\2026-07-15\files-mentioned-by-the-user-tagapan\outputs`
+- Working project: `…\aaron-portfolio`
+- Handoff artifacts: `…\outputs`
 - Local development URL used during this work: `http://localhost:3000`
-- Resume source supplied by the user: `C:\Users\aaron\OneDrive\Desktop\Tagapan, Aaron Resume.pdf`
+- Resume source supplied by the user: `…\Tagapan, Aaron Resume.pdf`
 
 ## Original request and design direction
 
@@ -133,17 +133,17 @@ Browser QA was completed on production output:
 ## Current artifacts
 
 - Complete verified source ZIP:
-  `C:\Users\aaron\Documents\Codex\2026-07-15\files-mentioned-by-the-user-tagapan\outputs\aaron-portfolio.zip`
+  `…\aaron-portfolio.zip`
 - Validation report:
-  `C:\Users\aaron\Documents\Codex\2026-07-15\files-mentioned-by-the-user-tagapan\outputs\portfolio-validation-report.md`
+  `…\portfolio-validation-report.md`
 - Resume source audit:
-  `C:\Users\aaron\Documents\Codex\2026-07-15\files-mentioned-by-the-user-tagapan\outputs\resume-source-audit.md`
+  `…\resume-source-audit.md`
 - Desktop preview:
-  `C:\Users\aaron\Documents\Codex\2026-07-15\files-mentioned-by-the-user-tagapan\outputs\preview-home-desktop.png`
+  `…\preview-home-desktop.png`
 - Mobile preview:
-  `C:\Users\aaron\Documents\Codex\2026-07-15\files-mentioned-by-the-user-tagapan\outputs\preview-home-mobile.png`
+  `…\preview-home-mobile.png`
 - H+H case-study preview:
-  `C:\Users\aaron\Documents\Codex\2026-07-15\files-mentioned-by-the-user-tagapan\outputs\preview-hh-case-study.png`
+  `…\preview-hh-case-study.png`
 
 The ZIP was created without `node_modules`, `.next`, `.git`, environment files, or `tsconfig.tsbuildinfo`. It was extracted and SHA-256 compared against six source files successfully.
 
@@ -164,4 +164,4 @@ The ZIP was created without `node_modules`, `.next`, `.git`, environment files, 
 
 The user asked for the project location. It is:
 
-`C:\Users\aaron\Documents\Codex\2026-07-15\files-mentioned-by-the-user-tagapan\aaron-portfolio`
+`…\aaron-portfolio`

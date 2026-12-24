@@ -1,26 +1,36 @@
-# December 17, 2026 · Interactive portfolio
+# Release notes
 
-[Live portfolio](https://aarontagapan.vercel.app/) · [PR #10](https://github.com/Aaron840588/PersonalPortfolio/pull/10)
+The live site is [aarontagapan.vercel.app](https://aarontagapan.vercel.app/). Newest first.
+
+## December 24, 2026 · Phones, pacing and project pages
+
+- The laptop fills the space above the headline on phones, even with the browser's own bars on screen. A phone held sideways shows the copy and the laptop side by side, and every link has at least 44 px to tap ([#27](https://github.com/Aaron840588/PersonalPortfolio/pull/27)).
+- Pop-outs arrive when their captions do, and the section objects are open around the middle of the screen, also when scrolling faster. The laptop travels to each pose, so one flick of the wheel no longer makes it leap ([#25](https://github.com/Aaron840588/PersonalPortfolio/pull/25), [#26](https://github.com/Aaron840588/PersonalPortfolio/pull/26)).
+- The project pages open with the real dashboard and follow one sample record through each system, with a closer look at each screen ([#22](https://github.com/Aaron840588/PersonalPortfolio/pull/22), [#24](https://github.com/Aaron840588/PersonalPortfolio/pull/24)).
+- The lower half shows paperwork beside the internship, a patch panel from skills to where they were used, and a timeline ([#20](https://github.com/Aaron840588/PersonalPortfolio/pull/20), [#21](https://github.com/Aaron840588/PersonalPortfolio/pull/21)).
+- The page scrolls through the laptop's screen into the selected work, and all four models have new lighting and more detail ([#19](https://github.com/Aaron840588/PersonalPortfolio/pull/19), [#25](https://github.com/Aaron840588/PersonalPortfolio/pull/25)).
+
+## December 23, 2026 · New models
+
+- A laptop in ten parts replaces the floating plates, and a server, clipboard and headset introduce the sections. All are built with Blender scripts in this repository ([#14](https://github.com/Aaron840588/PersonalPortfolio/pull/14), [#15](https://github.com/Aaron840588/PersonalPortfolio/pull/15), [#16](https://github.com/Aaron840588/PersonalPortfolio/pull/16)).
+- The laptop turns from the exact scroll position, and loading stays out of the way of the first scroll ([#17](https://github.com/Aaron840588/PersonalPortfolio/pull/17), [#18](https://github.com/Aaron840588/PersonalPortfolio/pull/18)).
+- The résumé page and the project screenshots were refreshed ([#12](https://github.com/Aaron840588/PersonalPortfolio/pull/12)).
+
+## December 17, 2026 · Interactive portfolio
+
+[PR #10](https://github.com/Aaron840588/PersonalPortfolio/pull/10)
 
 - The Blender device separates into people, process, and systems layers as the visitor scrolls. The phone sequence is shorter.
 - The amber trails follow motion traced from Google Flow. The browser draws SVG strokes with a consistent width at different screen sizes.
 - Small labels are easier to read, buttons keep their text on one line, and the social preview fits within its 1200 × 630 image.
-- Reduced-motion visitors get a still device and ribbon. The [validation report](VALIDATION_REPORT.md) covers the production checks and browser limits.
+- Reduced-motion visitors get a still device and ribbon. The [archived report](docs/archive/VALIDATION_2026-07-to-12-17.md) covers the production checks and browser limits.
 
----
-
-# Portfolio refresh — October 27, 2026
+## October 27, 2026 · Portfolio refresh
 
 New ivory/green editorial composition, larger hero typography, real project previews, native project selection and brief entrance/scroll motion. Preserve reduced-motion and JavaScript-disabled reading. Update the H+H link and copy to the restored original interface with isolated fictional data.
 
-Update to Next 16.4.3, React 19.3.1 and the current compatible TypeScript/lint/browser-test toolchain; CI uses Node 24. See `DESIGN_RESEARCH_2026-10-27.md` for dated repository research, license boundaries and stack decisions. Browser and deployed-asset checks are required before release sign-off.
+Update to Next 16.4.3, React 19.3.1 and the current compatible TypeScript/lint/browser-test toolchain; CI uses Node 24. See [the design research](docs/archive/DESIGN_RESEARCH_2026-10-27.md) for dated repository research, license boundaries and stack decisions. Browser and deployed-asset checks are required before release sign-off.
 
----
-
-# Public release — October 22, 2026
+## October 22, 2026 · Public release
 
 Interactive project-workflow hero, concise introduction, project jump navigation, restrained motion and accessible fallbacks. Phone-free résumé, corrected project claims and H+H maintenance status. Validation: 34 browser checks, lint, types and production build passed.
-
-## Deployment
-
-Publication uses the existing GitHub-to-Vercel integration after merging the reviewed changes into the default branch. Verify the deployment for the merge commit and the actual public URLs; a passing build alone does not prove external service health. Production verification results are recorded separately in the workspace release report.
