@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { atRest } from "@/components/motion/scroller";
 import { acts, rig } from "./acts";
+import { ModelLoader } from "./model-loader";
 import { opening, within } from "./opening";
 import { surface } from "./paint";
 import { studioMap } from "./studio";
@@ -31,7 +31,7 @@ export function turnObjects(slots: HTMLElement[]) {
   const camera = new THREE.PerspectiveCamera(26, 1, .1, 40);
   camera.position.z = 10;
 
-  const loader = new GLTFLoader();
+  const loader = new ModelLoader();
   const models = new Map<HTMLElement, { model: THREE.Object3D; pose: ReturnType<typeof rig> }>();
   const visible = new Set<HTMLElement>();
   let active: HTMLElement | null = null;

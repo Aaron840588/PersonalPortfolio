@@ -1,7 +1,10 @@
 import Link from "next/link";
-import type { FeaturedProject, SourcedClaim } from "@/types/portfolio";
+import type { FeaturedProject, SourcedClaim, Walkthrough } from "@/types/portfolio";
 import { SiteFooter } from "@/components/ui/SiteFooter";
-import { ProjectMedia } from "./ProjectMedia";
+import { DrawOnView } from "@/components/home/DrawOnView";
+import { walkthroughs } from "@/data/walkthroughs";
+import { ProcessRun } from "./ProcessRun";
+import { ScreenTour } from "./ScreenTour";
 
 type CaseStudyPageProps = {
   project: FeaturedProject;
@@ -17,11 +20,6 @@ function ClaimList({ claims }: { claims: readonly SourcedClaim[] }) {
     </ul>
   );
 }
-
-const tourTitles = {
-  "hh-hub": ["Operating map", "Inventory control", "Consignment workflow"],
-  "pet-care-crm": ["Daily workspace", "Connected records", "Mobile billing"],
-} as const;
 
 export function CaseStudyPage({ project, nextProject }: CaseStudyPageProps) {
   const programmingLanguages = new Set(["JavaScript", "Python", "TypeScript"]);
@@ -40,21 +38,12 @@ export function CaseStudyPage({ project, nextProject }: CaseStudyPageProps) {
     },
   };
 
-  const projectTourTitles = tourTitles[project.id as keyof typeof tourTitles];
+  const walk: Walkthrough = walkthroughs[project.id as keyof typeof walkthroughs];
 
   const ext = { target: "_blank", rel: "noreferrer" } as const;
   const newTab = <span className="sr-only"> (opens in a new tab)</span>;
 
   const sections = [
-    {
-      id: "workflow",
-      title: "How the system is used",
-      intro: "Operational roles and the workflows they move through.",
-      rows: [
-        ["Users and roles", project.caseStudy.usersAndRoles],
-        ["Key workflows", project.caseStudy.keyWorkflows],
-      ],
-    },
     {
       id: "implementation",
       title: "Implementation and checks",
@@ -78,6 +67,7 @@ export function CaseStudyPage({ project, nextProject }: CaseStudyPageProps) {
   return (
     <>
       <main id="main-content">
+        <DrawOnView />
         <section aria-labelledby="case-title" className="relative isolate overflow-hidden pt-28 sm:pt-36">
           <div className="shell">
             <Link className="link inline-block py-2.5 text-[0.95rem] text-ink-2" href="/#work">
@@ -135,32 +125,15 @@ export function CaseStudyPage({ project, nextProject }: CaseStudyPageProps) {
           </div>
         </section>
 
-        <section aria-labelledby="tour-heading" className="shell py-20 sm:py-28">
+        <section aria-labelledby="run-heading" className="shell pb-20 pt-16 sm:pb-28 sm:pt-24">
           <div className="max-w-2xl">
-            <h2 id="tour-heading" className="text-[clamp(2rem,4.5vw,3.25rem)] font-semibold">
-              A short project tour
+            <h2 id="run-heading" className="text-[clamp(2rem,4.5vw,3.25rem)] font-semibold">
+              {walk.title}
             </h2>
-            <p className="mt-3 text-ink-2">
-              {project.id === "hh-hub"
-                ? project.demoStatus.availability === "maintenance"
-                  ? "Three sanitized local-demo screens; the hosted backend is under maintenance."
-                  : "Three sanitized screens from H+H. Explore the original interface through its isolated fictional demo."
-                : "Three screens from the synthetic public demo."}
-            </p>
+            <p className="mt-4 text-ink-2">{walk.intro}</p>
           </div>
-          <ol className="mt-14 grid gap-20">
-            {project.media.map((media, index) => (
-              <li key={media.src} className="grid gap-6 lg:grid-cols-12 lg:gap-10">
-                <div className="lg:col-span-3">
-                  <p className="text-[0.9rem] tabular-nums text-mute">Fig. {index + 1}</p>
-                  <h3 className="mt-1 text-[1.5rem] font-semibold">{projectTourTitles[index]}</h3>
-                </div>
-                <div className="lg:col-span-9">
-                  <ProjectMedia media={media} priority={index === 0} linkToSource />
-                </div>
-              </li>
-            ))}
-          </ol>
+          <ProcessRun stations={walk.stations} />
+          {walk.also ? <p className="mt-10 max-w-[44rem] text-[0.95rem] text-mute">{walk.also}</p> : null}
         </section>
 
         <section aria-labelledby="brief-heading" className="border-y border-line bg-night-2 py-20 sm:py-28">
@@ -182,6 +155,29 @@ export function CaseStudyPage({ project, nextProject }: CaseStudyPageProps) {
               </div>
             </div>
           </div>
+        </section>
+
+        <section aria-labelledby="tour-heading" className="shell pt-20 sm:pt-28">
+          <div className="max-w-2xl">
+            <h2 id="tour-heading" className="text-[clamp(2rem,4.5vw,3.25rem)] font-semibold">
+              A closer look
+            </h2>
+            <p className="mt-4 text-ink-2">
+              Real screens from the public demo, filled with sample data. Select one to see the whole screen.
+            </p>
+          </div>
+          <ScreenTour media={project.media} stops={walk.stops} />
+        </section>
+
+        <section aria-labelledby="users-heading" className="shell pt-10 sm:pt-16">
+          <h2 id="users-heading" className="text-[clamp(2rem,4.5vw,3.25rem)] font-semibold">
+            Who uses it
+          </h2>
+          <ul className="mt-10 grid gap-8 md:grid-cols-3">
+            {project.caseStudy.usersAndRoles.map(({ text }) => (
+              <li key={text} className="border-t border-line-2 pt-5 text-ink-2">{text}</li>
+            ))}
+          </ul>
         </section>
 
         {sections.map((section) => (

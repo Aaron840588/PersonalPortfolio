@@ -128,28 +128,6 @@ export const featuredProjects = [
           evidence: ["repository"],
         },
       ],
-      keyWorkflows: [
-        {
-          text: "Recursive recipe costing and production bill-of-material expansion with circular-reference detection.",
-          evidence: ["repository"],
-        },
-        {
-          text: "Production forecasting, production targets, ingredient shopping checklists, scaled recipe sheets, and completion flows.",
-          evidence: ["repository"],
-        },
-        {
-          text: "Expiry-aware FIFO ingredient-batch deduction, stock forecasting, warehouses, and an inventory audit ledger.",
-          evidence: ["repository"],
-        },
-        {
-          text: "Wholesale ordering, discount tiers, consignment delivery and settlement, and market-event sales and reconciliation.",
-          evidence: ["repository"],
-        },
-        {
-          text: "Cleaning checklists, maintenance-asset status, role-aware dashboards, and administrative settings.",
-          evidence: ["repository"],
-        },
-      ],
       responsibilities: [
         {
           text: "Defined the operating workflows and iterated on the prototype with AI-assisted coding tools.",
@@ -382,14 +360,6 @@ export const featuredProjects = [
           text: "Non-demo deployments have a Firebase email/password authentication path and Firestore synchronization code.",
           evidence: ["repository"],
         },
-      ],
-      keyWorkflows: [
-        { text: "Client and pet profiles with care notes, medications, and key status.", evidence: ["repository"] },
-        { text: "Single- and multi-day visit scheduling with services, charges, discounts, and calendar export.", evidence: ["repository"] },
-        { text: "Key handover tracking across pending, received, returned, and no-key states.", evidence: ["repository"] },
-        { text: "Booking and errand import into invoice creation, payment state, tips, and balance tracking.", evidence: ["repository"] },
-        { text: "Earnings summaries and monthly or client breakdowns.", evidence: ["repository"] },
-        { text: "Visit report cards with task, condition, mood, photo, PNG save, and share workflows.", evidence: ["repository"] },
       ],
       responsibilities: [
         {

@@ -156,13 +156,37 @@ export interface ProjectCaseStudy {
   readonly problem: SourcedClaim
   readonly systemResponse: SourcedClaim
   readonly usersAndRoles: readonly SourcedClaim[]
-  readonly keyWorkflows: readonly SourcedClaim[]
   readonly responsibilities: readonly SourcedClaim[]
   readonly technicalImplementation: readonly SourcedClaim[]
   readonly testingAndReliability: readonly SourcedClaim[]
   readonly challengesAndTradeoffs: readonly SourcedClaim[]
   readonly lessonsLearned: readonly SourcedClaim[]
   readonly contentWarnings: readonly SourcedClaim[]
+}
+
+/** Left, top, width and height of part of a screenshot, as shares of the whole. */
+export type Area = readonly [number, number, number, number]
+
+export interface Walkthrough {
+  readonly title: string
+  readonly intro: string
+  readonly stations: readonly {
+    readonly name: string
+    readonly label: string
+    /** A name, its value, and who may see it when that is not everyone. */
+    readonly rows: readonly (readonly [string, string, string?])[]
+    readonly text: string
+  }[]
+  readonly also?: string
+  readonly stops: readonly {
+    /** Which of the project's screenshots to show. */
+    readonly media: number
+    readonly area: Area
+    /** A smaller part for phones, where the whole area would be too small to read. */
+    readonly close?: Area
+    readonly title: string
+    readonly text: string
+  }[]
 }
 
 export interface ProjectBase {

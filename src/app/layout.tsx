@@ -3,7 +3,7 @@ import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
 import { HeaderNavigation } from "@/components/navigation/HeaderNavigation";
 import { FrameMeter } from "@/components/motion/FrameMeter";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
-import { getSiteUrl, siteDescription, siteName } from "@/lib/metadata";
+import { getSiteUrl, shareImage, siteDescription, siteName } from "@/lib/metadata";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -53,20 +53,13 @@ export const metadata: Metadata = {
     firstName: "Aaron",
     lastName: "Tagapan",
     locale: "en_PH",
-    images: [
-      {
-        url: "/opengraph-image",
-        width: 1200,
-        height: 630,
-        alt: siteName,
-      },
-    ],
+    images: [shareImage],
   },
   twitter: {
     card: "summary_large_image",
     title: siteName,
     description: siteDescription,
-    images: ["/opengraph-image"],
+    images: [shareImage],
   },
   robots: {
     index: true,

@@ -4,6 +4,14 @@ export const siteName = "Aaron Tagapan — IT Operations, Systems and Business T
 export const siteDescription =
   "Portfolio of Aaron Tagapan, a BS Information Systems graduate focused on IT operations, application support, systems analysis, QA/UAT, and AI-assisted personal projects.";
 
+/** Made by tools/share-image.mjs. */
+export const shareImage = {
+  url: "/opengraph-image.jpg",
+  width: 1200,
+  height: 630,
+  alt: "Aaron Tagapan, IT operations, systems and support. A laptop shows an operations dashboard.",
+};
+
 const productionSiteUrl = "https://aarontagapan.vercel.app";
 
 export function getSiteUrl() {
@@ -37,13 +45,13 @@ export function pageMetadata({
       siteName,
       title,
       description,
-      images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: siteName }],
+      images: [shareImage],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: ["/opengraph-image"],
+      images: [shareImage],
     },
   };
 }
