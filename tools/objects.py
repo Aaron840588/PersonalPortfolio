@@ -28,6 +28,8 @@ kit.PALETTE.update({
     "Copper": ((.72, .3, .1), 1, .24, 0),
     "Soft": ((.02, .023, .032), 0, .8, 0),
     "Fabric": ((.034, .038, .052), 0, .95, 0),
+    "Thread": ((.17, .195, .27), 0, .6, 0),
+    "Piping": ((.085, .1, .14), 0, .55, 0),
     "Paper": ((.74, .77, .84), 0, .8, 0),
     "Ink": ((.05, .065, .1), 0, .7, 0),
     "Amber": ((1, .42, .09), 0, .5, 1),
@@ -221,18 +223,81 @@ def pen():
 R = 1.12
 
 
+def scatter(places, points, faces, mat, turn=(0, 0, 0), smooth=True):
+    """Copy one tiny shape to many places, each given as (centre, along, up)."""
+    verts, every = [], []
+    for centre, along, up in places:
+        along, up = Vector(along).normalized(), Vector(up).normalized()
+        across, n = up.cross(along), len(verts)
+        verts += [Vector(centre) + along * x + across * y + up * z for x, y, z in points]
+        every += [tuple(n + i for i in face) for face in faces]
+    mesh = bpy.data.meshes.new("Scatter")
+    mesh.from_pydata(verts, [], every)
+    return add(mesh, mat, turn=turn, smooth=smooth)
+
+
+def stitches(places, turn=(0, 0, 0)):
+    """Short raised threads lying along a seam."""
+    a, b, h = .018, .008, .009
+    scatter(places, [(-a, -b, 0), (a, -b, 0), (a, b, 0), (-a, b, 0), (-a * .6, 0, h), (a * .6, 0, h)],
+            [(0, 1, 5, 4), (2, 3, 4, 5), (1, 2, 5), (3, 0, 4)], "Thread", turn)
+
+
+def holes(places, r, turn=(0, 0, 0), sides=6):
+    scatter(places, [(r * m.cos(a), r * m.sin(a), 0) for a in [k * m.tau / sides for k in range(sides)]], [tuple(range(sides))], "Dark", turn, False)
+
+
+def bolt(at, turn, r=.032):
+    lathe([(r * .4, .004), (r * .44, .012), (r * .8, .012), (r, .003), (r, -.004)], "Steel", at, turn, 12)
+    lathe([(0, .006), (r * .44, .006)], "Dark", at, turn, 6)
+
+
+def strap(radius, stops, section, mat, centre):
+    """Bend a (across, outward) section around the head. Each stop is (angle, size, how deep the inside is)."""
+    verts, faces, n = [], [], len(section)
+    for a, size, deep in stops:
+        out = Vector((m.cos(m.radians(a)), 0, m.sin(m.radians(a))))
+        verts += [Vector(centre) + out * (radius + h * size * (deep if h < -.03 else 1)) + Vector((0, y * size, 0)) for y, h in section]
+    for i in range(len(stops) - 1):
+        faces += [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for j in range(n)]
+    faces += [tuple(reversed(range(n))), tuple(range(len(verts) - n, len(verts)))]
+    mesh = bpy.data.meshes.new("Strap")
+    mesh.from_pydata(verts, [], faces)
+    return add(mesh, mat)
+
+
+def both(half):
+    """Mirror a half section that starts in the middle outside and ends in the middle inside."""
+    return half + [(-y, h) for y, h in reversed(half[1:-1])]
+
+
 def band():
     centre = (0, 0, .52)
     part("Band", (0, 0, -.42))
-    tube(arc(R, 4, 176, 44, centre), .055, "Edge", 12, squash=.55)
-    tube(arc(R + .035, 22, 158, 36, centre), .15, "Soft", 14, squash=.4)
+    tube(arc(R, 4, 176, 36, centre), .055, "Edge", 12, squash=.55)
+    # A padded panel, sewn down along a groove on each side.
+    ends = [(22, .9), (23, 1), *[(27 + 126 * k / 28, 1) for k in range(29)], (157, 1), (158, .9)]
+    strap(R + .035, [(a, size, 1) for a, size in ends],
+          both([(0, .062), (.06, .059), (.096, .049), (.108, .034), (.12, .043), (.14, .029), (.15, 0), (.1, -.04), (0, -.06)]), "Soft", centre)
+    sewn = []
+    for a in [m.radians(33 + 114 * k / 45) for k in range(46)]:
+        out = Vector((m.cos(a), 0, m.sin(a)))
+        sewn += [(Vector(centre) + out * (R + .035 + .053) + Vector((0, y, 0)), (-out.z, 0, out.x), out + Vector((0, y * 2.5, 0))) for y in (-.084, .084)]
+    stitches(sewn)
     for a in (30, 150):
         tube(arc(R + .045, a - 1.2, a + 1.2, 3, centre), .158, "Copper", 14, squash=.42)
+    # Click stops on the sliding arms.
+    for k in range(5):
+        for t in (m.radians(10 + 2.4 * k), m.radians(170 - 2.4 * k)):
+            slab(.012, .05, .014, "Dark", ((R + .028) * m.cos(t), 0, .52 + (R + .028) * m.sin(t)), turn=(0, -t, 0), steps=0)
+    # The pad is quilted: it dips at every seam and is piped along both edges.
     part("Pad", (0, 0, -.42))
-    tube(arc(R - .1, 36, 144, 30, centre), .19, "Fabric", 16, squash=.42)
-    for k in range(6):
-        a = 50 + 16 * k
-        tube(arc(R - .185, a - .7, a + .7, 3, centre), .176, "Dark", 12, squash=.12)
+    stops = [(35.4, .8, .8), (36.5, .96, .95)]
+    for k in range(7):
+        a, b = (50 + 16 * (k - 1), 50 + 16 * k)
+        stops += [(a + (b - a) * t, 1, deep) for t, deep in ((0, .35), (.1, .86), (.37, 1.12), (.63, 1.12), (.9, .86)) if k or t > .1]
+    stops = [s for s in stops if s[0] < 143] + [(143.5, .96, .95), (144.6, .8, .8)]
+    strap(R - .1, stops, both([(0, .08), (.11, .065), (.162, .03), (.17, .012), (.194, .009), (.194, -.009), (.17, -.012), (.162, -.034), (.11, -.068), (0, -.08)]), "Fabric", centre)
 
 
 def ear(side):
@@ -240,32 +305,46 @@ def ear(side):
     name = "L" if side < 0 else "R"
     turn = (0, side * m.pi / 2, 0)
     at = (side * (R + .01), 0, -.42)
+    ring = lambda count: [k * m.tau / count for k in range(count)]
     part(f"Cup{name}", at)
     slab(.075, .2, .56, "Edge", (side * .035, 0, .4), r=.03, bevel=.015, steps=3)
     slab(.03, .1, .3, "Dark", (side * .07, 0, .42), r=.012, bevel=.006, steps=2)
-    lathe([(.36, .17), (.42, .165), (.49, .09), (.5, 0), (.48, -.07), (.42, -.1), (.4, -.1), (.4, .1), (.36, .12)], "Shell", turn=turn, steps=48)
+    for z in (.18, .625):
+        bolt((side * .0725, 0, z), turn)
+    bolt((side * -.0025, 0, .625), (0, -side * m.pi / 2, 0))
+    lathe([(.36, .17), (.42, .165), (.49, .09), (.5, 0), (.48, -.07), (.42, -.1), (.4, -.1), (.4, .1), (.36, .12), (.36, .17)], "Shell", turn=turn, steps=48)
     lathe([(.505, .03), (.514, .015), (.505, 0)], "Edge", turn=turn, steps=48)
-    for k in range(16):
-        a = k * m.tau / 16
-        slab(.05, .03, .012, "Dark", (side * .1, .468 * m.cos(a), .468 * m.sin(a)), r=.008, bevel=.003, turn=(a, 0, 0), steps=1)
+    for a in ring(16):
+        slab(.05, .03, .012, "Dark", (side * .1, .468 * m.cos(a), .468 * m.sin(a)), turn=(a, 0, 0), steps=0)
     part(f"Cap{name}", at)
-    lathe([(0, .19), (.2, .2), (.33, .19), (.36, .165), (.36, .14)], "Shell", turn=turn, steps=48)
-    lathe([(.29, .196), (.295, .214), (.33, .21), (.336, .19)], "Amber", turn=turn, steps=48)
-    lathe([(.0, .204), (.17, .21), (.18, .2)], "Inner", turn=turn, steps=36)
-    # The speaker: basket, copper coil, cone and dust cap.
+    lathe([(.17, .2), (.2, .2), (.29, .194), (.296, .184), (.34, .184), (.344, .196), (.352, .192), (.362, .165), (.36, .14), (.33, .14), (.32, .165), (.18, .182), (0, .182)], "Shell", turn=turn, steps=48)
+    lathe([(.296, .19), (.302, .204), (.332, .202), (.338, .19)], "Amber", turn=turn, steps=48)
+    lathe([(0, .207), (.092, .209), (.099, .209), (.102, .2), (.109, .2), (.112, .21), (.119, .21), (.162, .21), (.172, .204), (.178, .196)], "Inner", turn=turn, steps=40)
+    holes([((.24 * m.cos(a), .24 * m.sin(a), .1995), (1, 0, 0), (0, 0, 1)) for a in ring(24)], .012, turn, 8)
+    # The speaker: basket, copper coil, cone and dust cap, with a mesh towards the ear.
     part(f"Driver{name}", at)
-    lathe([(.37, -.02), (.37, .02), (.33, .03), (.33, -.02)], "Steel", turn=turn, steps=40)
-    for k in range(8):
-        a = k * m.tau / 8
-        slab(.02, .05, .2, "Steel", (side * .03, .24 * m.cos(a), .24 * m.sin(a)), r=.008, bevel=.004, turn=(a - m.pi / 2, 0, 0), steps=1)
-    for k in range(5):
-        ring = [(.15 + .012 * m.cos(t), .055 + .024 * k + .012 * m.sin(t)) for t in [j * m.tau / 6 for j in range(7)]]
-        lathe(ring, "Copper", turn=turn, steps=28)
+    lathe([(.33, -.02), (.33, .03), (.37, .02), (.374, -.02), (.36, -.036), (.33, -.03), (.325, -.02)], "Steel", turn=turn, steps=44)
+    for a in ring(8):
+        slab(.09, .04, .2, "Steel", (side * -.008, .24 * m.cos(a), .24 * m.sin(a)), r=.008, bevel=.004, turn=(a - m.pi / 2, 0, 0), steps=1)
+    lathe([(r, .043 + .02 * k) for k in range(7) for r in [.162 if k % 2 else .15]], "Copper", turn=turn, steps=28)
     lathe([(0, .19), (.17, .19), (.18, .18), (.18, .165)], "Inner", turn=turn, steps=28)
-    lathe([(.33, -.02), (.12, .04), (.1, .02), (.06, -.005), (0, -.012)], "Copper", turn=turn, steps=36)
+    lathe([(.33, -.02), (.12, .04), (.1, .02), (.06, -.005), (0, -.012)], "Copper", turn=turn, steps=32)
+    lathe([(.335, -.024), (.24, -.034), (.1, -.041)], "Shell", turn=turn, steps=36)
+    lathe([(.125, -.036), (.12, -.054), (.102, -.056), (.095, -.047), (.088, -.048), (.082, -.06), (.066, -.062), (.06, -.054), (.04, -.064), (0, -.07)], "Copper", turn=turn, steps=28)
+    mesh = []
+    for r, count in ((.15, 2), (.185, 3), (.22, 4), (.255, 5), (.29, 6)):
+        for k in range(8 * count):
+            a = (k // count + .5) * m.tau / 8 + ((k % count) - (count - 1) / 2) * .035 / r
+            mesh.append(((r * m.cos(a), r * m.sin(a), -.043 + .05 * (r - .1) + .06 * max(0, r - .24)), (1, 0, 0), (0, 0, -1)))
+    holes(mesh, .0125, turn)
+    # Two piped seams around the outside, and a sewn one around the ear.
     part(f"Cushion{name}", at)
-    ring = [(.365 + .115 * m.cos(a), -.19 + .1 * m.sin(a)) for a in [k * m.tau / 14 for k in range(15)]]
-    lathe(ring, "Fabric", turn=turn, steps=44)
+    shape = [(-46, 1), (-38, .93), (-30, 1), (0, 1), (30, 1), (38, .93), (46, 1), (72, 1), (100, 1), (130, 1), (160, 1), (190, 1), (218, 1), (238, 1), (246, .93), (254, 1), (284, 1), (-46, 1)]
+    edge = lambda shape: [(.365 + .115 * k * m.cos(m.radians(a)), -.19 + .1 * k * m.sin(m.radians(a))) for a, k in shape]
+    lathe(edge(shape), "Fabric", turn=turn, steps=44)
+    for a in (-38, 38):
+        lathe(edge([(a - 6, .96), (a - 3.5, 1.06), (a + 3.5, 1.06), (a + 6, .96)]), "Piping", turn=turn, steps=44)
+    stitches([((.337 * m.cos(a), .337 * m.sin(a), -.286), (-m.sin(a), m.cos(a), 0), (-.2 * m.cos(a), -.2 * m.sin(a), -1)) for a in ring(40)], turn)
     lathe([(.255, -.17), (.25, -.15), (.26, -.13)], "Copper", turn=turn, steps=40)
 
 
@@ -274,8 +353,12 @@ def boom():
     part("Boom", (-R - .1, 0, -.42))
     lathe([(0, .13), (.09, .13), (.1, .11), (.1, 0)], "Edge", turn=(0, -m.pi / 2, 0), steps=24)
     late(lathe([(.06, .131), (.064, .138), (.074, .138), (.078, .131)], "Amber", turn=(0, -m.pi / 2, 0), steps=24), 0)
+    lathe([(0, .002), (.1, .002)], "Inner", turn=(0, m.pi / 2, 0), steps=24)
+    bolt((-.13, 0, 0), (0, -m.pi / 2, 0), .034)
     a, b, c, d = Vector((-.08, -.05, 0)), Vector((-.1, -.7, -.3)), Vector((.2, -1.2, -.62)), Vector((.74, -1.16, -.68))
-    tube([a * (1 - t) ** 3 + b * 3 * t * (1 - t) ** 2 + c * 3 * t * t * (1 - t) + d * t ** 3 for t in [k / 24 for k in range(25)]], .032, "Edge", 10)
+    along = lambda t: a * (1 - t) ** 3 + b * 3 * t * (1 - t) ** 2 + c * 3 * t * t * (1 - t) + d * t ** 3
+    tube([along(k / 24) for k in range(25)], .032, "Edge", 10)
+    tube([along(t) for t in (.86, .98)], .046, "Inner", 12)
     lathe([(0, -.17), (.06, -.16), (.095, -.11), (.1, 0), (.095, .11), (.06, .16), (0, .17)], "Fabric", (.86, -1.14, -.68), (0, m.pi / 2, 0), 24)
     lathe([(.1, -.02), (.108, -.015), (.108, .015), (.1, .02)], "Amber", (.78, -1.145, -.68), (0, m.pi / 2, 0), 24)
     # Sound leaving the microphone, one arc after another.

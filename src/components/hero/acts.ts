@@ -6,6 +6,7 @@ type Part = {
   object: THREE.Object3D; home: THREE.Vector3;
   level: { value: number }; glow: { value: number }; move: { value: number }; wake: { value: number };
   wave: { value: THREE.Vector3 };
+  grit: { value: number }; brush: { value: number };
   scale: number;
 };
 type Pose = {
@@ -22,6 +23,8 @@ export type Act = {
   art?: string;
   /** Drawn first, because these cover the rest. */
   first?: RegExp;
+  /** Strength of the fine grain, and of the brushed lines. */
+  grit?: number; brush?: number;
   pose: (part: (name: string) => Part, shot: Pose) => void;
 };
 
@@ -112,7 +115,7 @@ const clipboard: Act = {
 
 /** Caps, speakers and cushions separate along one axis; the microphone swings down. */
 const headset: Act = {
-  front: -.82, far: 8.2, tilt: .2, lift: .1, lean: .08, away: 1.5,
+  front: -.82, far: 8.2, tilt: .2, lift: .1, lean: .08, away: 1.5, grit: 1.2,
   pose(part, { open, at }) {
     for (const [side, sign] of [["L", -1], ["R", 1]] as const) {
       const spread: [string, number, number][] = [["Cap", .6, 0], ["Cup", .2, .25], ["Driver", -.16, .5], ["Cushion", -.46, .75]];
@@ -156,7 +159,7 @@ export function rig(model: THREE.Object3D, act: Act, art: THREE.Texture | null) 
   for (const object of model.children) {
     const part: Part = {
       object, home: object.position.clone(), level: { value: 1 }, glow: { value: .9 }, move: { value: 0 }, wake: { value: 1 },
-      wave: { value: new THREE.Vector3() }, scale: 1,
+      wave: { value: new THREE.Vector3() }, grit: { value: act.grit ?? 0 }, brush: { value: act.brush ?? 0 }, scale: 1,
     };
     object.traverse(mesh => {
       if (!(mesh instanceof THREE.Mesh)) return;
