@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { extractText } from "unpdf";
-import { chase, settle } from "../src/components/hero/chase";
+import { chase, settle, stepper } from "../src/components/hero/chase";
 
 import { resume } from "../src/data/resume";
 
@@ -602,4 +602,19 @@ test("parts glide to their places instead of snapping", () => {
   expect(Math.max(steps[0], -steps[99])).toBeLessThan(.002);
   // It settles just past its place, never with a bounce.
   expect(Math.max(...steps.map((_, i) => settle(i / 100)))).toBeLessThan(1.03);
+});
+
+test("slow devices keep real time, and one late frame never makes a leap", () => {
+  const play = (gaps: number[]) => {
+    const pass = stepper();
+    let now = 1000;
+    pass(now);
+    return gaps.map((gap) => pass(now += gap));
+  };
+  // Eight frames a second: two seconds of drawing must move things on by about two seconds.
+  const slow = play(Array.from({ length: 16 }, () => 125));
+  expect(slow.reduce((sum, step) => sum + step, 0)).toBeGreaterThan(1.7);
+  // A single hiccup on a fast screen counts as three frames at most.
+  const hiccup = play([16, 16, 16, 16, 200, 16, 16]);
+  expect(Math.max(...hiccup)).toBeLessThanOrEqual(0.05);
 });

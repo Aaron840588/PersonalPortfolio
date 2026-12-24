@@ -8,7 +8,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { atRest, frameTime, scroller } from "@/components/motion/scroller";
 import { drawLight } from "./AmberLight";
-import { type Chase, chase } from "./chase";
+import { type Chase, chase, stepper } from "./chase";
 import { createDive } from "./dive";
 import { buildLaptop, type Shot } from "./laptop";
 import { ModelLoader } from "./model-loader";
@@ -253,7 +253,7 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     const speeds = Object.fromEntries(moving.map(key => [key, 0])) as Record<(typeof moving)[number], number>;
     const zoomed: Chase = { value: 0, speed: 0 };
     const item: Chase = { value: 0, speed: 0 };
-    let before = 0;
+    const pass = stepper();
     let placed = false;
     const el = container.current!;
     const hero = el.closest<HTMLElement>(".masthead")!;
@@ -271,10 +271,7 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     let posed = 0;
     /** Take the laptop one frame closer to where the scroll wants it. */
     const travel = () => {
-      const now = frameTime();
-      // A late frame must not turn into a leap either.
-      const step = Math.min(.05, Math.max(.001, (now - before) / 1000));
-      before = now;
+      const step = pass(frameTime());
       // Nobody watches the first pose, or the hero once it has been passed.
       const unseen = !placed || scrollY > hero.offsetHeight;
       placed = true;

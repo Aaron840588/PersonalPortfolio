@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { atRest } from "@/components/motion/scroller";
 import { acts, rig } from "./acts";
-import { type Chase, chase } from "./chase";
+import { type Chase, chase, stepper } from "./chase";
 import { ModelLoader } from "./model-loader";
 import { opening, within } from "./opening";
 import { clamp, surface } from "./paint";
@@ -41,6 +41,7 @@ export function turnObjects(slots: HTMLElement[]) {
   const at: Chase = { value: 0, speed: 0 };
   const turned: Chase = { value: 0, speed: 0 };
   const opened: Chase = { value: 0, speed: 0 };
+  const pass = stepper();
   let frame = 0;
   let last = 0;
   let closed = false;
@@ -83,7 +84,6 @@ export function turnObjects(slots: HTMLElement[]) {
     const slot = [...visible].find(item => models.has(item));
     if (!slot || closed) return;
     if (slot !== active) show(slot);
-    const step = last && now - last < 100 ? (now - last) / 1000 : 1 / 60;
     // Frames that keep running late mean this device needs a lighter resolution.
     // Longer gaps are pauses between scrolls.
     const gap = last ? now - last : 0;
@@ -91,12 +91,12 @@ export function turnObjects(slots: HTMLElement[]) {
     if (gap < 150) slow = gap > (fast ? 28 : 40) ? slow + 2 : Math.max(0, slow - 1);
     last = now;
     const target = crossing(slot);
-    const pause = Math.min(step, .05);
+    const step = pass(now);
     // However hard someone scrolls, every pose on the way is drawn.
     const arrived = [
-      chase(at, target, .22, pause, 1),
-      chase(turned, spin(target), .24, pause, 4.2),
-      chase(opened, parted(target), .24, pause, 1.5),
+      chase(at, target, .22, step, 1),
+      chase(turned, spin(target), .24, step, 4.2),
+      chase(opened, parted(target), .24, step, 1.5),
     ].every(Boolean);
     const { model, pose } = models.get(slot)!;
     const act = acts[slot.dataset.object!];
