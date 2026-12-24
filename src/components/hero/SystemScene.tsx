@@ -8,6 +8,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { atRest, frameTime, scroller } from "@/components/motion/scroller";
 import { drawLight } from "./AmberLight";
+import { type Chase, chase } from "./chase";
 import { createDive } from "./dive";
 import { buildLaptop, type Shot } from "./laptop";
 import { ModelLoader } from "./model-loader";
@@ -26,12 +27,21 @@ const TURN = -.5;
 const FULL = 2 * Math.PI;
 const ZOOM = 1.1;
 // The story takes 1 unit of scroll. Then the camera goes through the screen, and
-// the picture rests for a moment. The heights in globals.css are 255 (desktop)
-// and 196 (phones) times END.
+// the picture rests for a moment. The heights in globals.css are 290 (desktop)
+// and 225 (phones) times END.
 const DIVE = [1.005, 1.31];
 const END = 1.36;
 const STUDIO = { size: 256, sheen: .5 };
 const PHONE = "(max-width: 63.999rem)";
+/**
+ * Scrolling sets the pose to reach, and the laptop travels there on its own.
+ * Each entry is the time it takes in seconds, and its top speed per second.
+ */
+const TRAVEL = {
+  turn: [.26, 4.2], pitch: [.24, 3], zoom: [.24], lift: [.24], stage: [.24], face: [.16],
+  spread: [.34, 1.5], People: [.36], Process: [.36], Systems: [.36],
+} as const;
+const moving = Object.keys(TRAVEL) as (keyof typeof TRAVEL)[];
 const layers = ["People", "Process", "Systems"] as const;
 
 /**
@@ -215,7 +225,7 @@ function Device({ shot: current, onFrame, onDrawn, onReady, request, onSlow }: D
 export default function SystemScene({ onDrawn }: SceneProps) {
   const container = useRef<HTMLDivElement>(null);
   const shotRef = useRef<Shot>({
-    spread: 0, turn: TURN, pitch: .3, zoom: ZOOM, lift: 0, hello: 0, stage: 0, face: 0, real: false, People: 0, Process: 0, Systems: 0,
+    spread: 0, turn: TURN, pitch: .3, zoom: ZOOM, lift: 0, hello: 0, stage: 0, face: 0, real: 0, People: 0, Process: 0, Systems: 0,
   });
   const render = useRef(() => {});
   const wanted = useRef(false);
@@ -236,7 +246,14 @@ export default function SystemScene({ onDrawn }: SceneProps) {
   }, [onDrawn, request]);
 
   useEffect(() => {
-    const shot = shotRef.current;
+    /** What is drawn, and what the scroll asks for. */
+    const live = shotRef.current;
+    const shot: Shot = { ...live };
+    const speeds = Object.fromEntries(moving.map(key => [key, 0])) as Record<(typeof moving)[number], number>;
+    const zoomed: Chase = { value: 0, speed: 0 };
+    const item: Chase = { value: 0, speed: 0 };
+    let before = 0;
+    let placed = false;
     const el = container.current!;
     const hero = el.closest<HTMLElement>(".masthead")!;
     const sculpture = el.closest<HTMLElement>(".sculpture")!;
@@ -251,6 +268,50 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     let story: gsap.core.Timeline | null = null;
     let shown = -1;
     let posed = 0;
+    /** Take the laptop one frame closer to where the scroll wants it. */
+    const travel = () => {
+      const now = frameTime();
+      // A late frame must not turn into a leap either.
+      const step = Math.min(.05, Math.max(.001, (now - before) / 1000));
+      before = now;
+      // Nobody watches the first pose, or the hero once it has been passed.
+      const unseen = !placed || scrollY > hero.offsetHeight;
+      placed = true;
+      if (unseen) {
+        if (moving.some(key => live[key] !== shot[key]) || live.real !== shot.real) request();
+        for (const key of moving) { live[key] = shot[key]; speeds[key] = 0; }
+        live.real = shot.real;
+        zoomed.value = playhead.dive;
+        zoomed.speed = 0;
+        return;
+      }
+      // On the way back, leave the screen before the laptop moves.
+      if (!zoomed.value || playhead.dive) {
+        let still = true;
+        for (const key of moving) {
+          if (live[key] === shot[key]) { speeds[key] = 0; continue; }
+          const [time, limit] = TRAVEL[key] as readonly [number, number?];
+          item.value = live[key];
+          item.speed = speeds[key];
+          chase(item, shot[key], time, step, limit);
+          live[key] = item.value;
+          speeds[key] = item.speed;
+          // The zoom follows the screen, so it need not wait for the last hair's breadth.
+          if (Math.abs(live[key] - shot[key]) > .02) still = false;
+          request();
+        }
+        if (live.real !== shot.real) {
+          const hidden = live.Systems > .8 || Math.cos(live.turn) < 0;
+          live.real = hidden ? shot.real : live.real + Math.sign(shot.real - live.real) * Math.min(step * 4, Math.abs(shot.real - live.real));
+          still = false;
+        }
+        if (!still && !zoomed.value) { request(); return; }
+      }
+      if (zoomed.value === playhead.dive) return;
+      // Someone already heading back up should not have to wait for the screen.
+      chase(zoomed, playhead.dive, playhead.progress < .97 ? .09 : .2, step);
+      if (!playhead.dive && zoomed.value < .004) zoomed.value = zoomed.speed = 0;
+    };
     const draw = () => {
       if (lenis && story && track?.end) {
         // Browsers round the page's position to whole pixels, which a turning
@@ -263,15 +324,15 @@ export default function SystemScene({ onDrawn }: SceneProps) {
         posed = playhead.progress;
         follow(shot, posed);
         shot.face = gsap.utils.clamp(0, 1, (posed - .88) / .1);
-        shot.real = posed > .8;
+        shot.real = Number(posed > .8);
         drawLight(paths, posed, wide.matches ? 1 : 2);
-        request();
       }
+      travel();
       if (wanted.current) {
         wanted.current = false;
         render.current();
       }
-      dive.show(playhead.dive, screen.current);
+      dive.show(zoomed.value, screen.current, zoomed.value && Number(gsap.getProperty(el, "x")));
     };
     scroller.driven = true;
     gsap.ticker.add(scroll);
@@ -287,8 +348,7 @@ export default function SystemScene({ onDrawn }: SceneProps) {
       };
       // With a wheel, draw() sets the position. Touch follows the page itself.
       const timeline = gsap.timeline({
-        // The laptop holds its pose during the dive, so there is nothing to redraw.
-        onUpdate: () => { if (playhead.progress < 1) request(); }, paused: Boolean(lenis),
+        paused: Boolean(lenis),
         scrollTrigger: lenis ? undefined : { ...range, scrub: .15, invalidateOnRefresh: true, onRefresh: dive.measure },
       });
       timeline.fromTo(playhead, { progress: 0 }, {
@@ -349,15 +409,15 @@ export default function SystemScene({ onDrawn }: SceneProps) {
       }
       return () => {
         track = story = null;
-        playhead.dive = 0;
-        dive.show(0, screen.current);
+        playhead.dive = zoomed.value = zoomed.speed = 0;
+        dive.show(0, screen.current, 0);
         hero.classList.remove("is-animated");
       };
     }, hero);
     return () => {
       gsap.ticker.remove(scroll);
       gsap.ticker.remove(draw);
-      gsap.killTweensOf(shot);
+      gsap.killTweensOf(live);
       scroller.driven = false;
       media.revert();
       drawLight(paths, 0);

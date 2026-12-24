@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { extractText } from "unpdf";
+import { chase } from "../src/components/hero/chase";
 
 import { resume } from "../src/data/resume";
 
@@ -569,5 +570,25 @@ test("the project page opens with its real dashboard, and phones load the small 
     await page.goto(route);
     const dashboard = page.locator("section[aria-labelledby=case-title] figure img");
     await expect(dashboard).toBeInViewport({ ratio: 0.5 });
+  }
+});
+
+test("one flick of the wheel never makes the laptop leap to its next pose", () => {
+  for (const [time, limit] of [[.26, 4.2], [.36, Infinity]] as const) {
+    for (const goal of [1, -2 * Math.PI]) {
+      const item = { value: 0, speed: 0 };
+      let [frames, widest] = [0, 0];
+      while (item.value !== goal && frames < 300) {
+        const before = item.value;
+        chase(item, goal, time, 1 / 60, limit);
+        widest = Math.max(widest, Math.abs(item.value - before));
+        // It never swings past the pose it was sent to.
+        expect(Math.abs(item.value)).toBeLessThanOrEqual(Math.abs(goal));
+        frames += 1;
+      }
+      expect(widest).toBeLessThan(Math.min(limit / 60 + .001, Math.abs(goal) * .06));
+      // A whole turn still arrives in well under three seconds.
+      expect(frames).toBeLessThan(150);
+    }
   }
 });

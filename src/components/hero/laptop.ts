@@ -11,8 +11,8 @@ export type Shot = Record<Layer, number> & {
   lift: number;
   /** A short ripple through the keys and screen when the page opens. */
   hello: number;
-  /** Swaps the made-up dashboard for the real one. Only ever changes behind a shut lid. */
-  real: boolean;
+  /** Swaps the made-up dashboard (0) for the real one (1), behind a shut lid where possible. */
+  real: number;
   /** 0 follows the pointer, 1 holds the screen square to the camera. */
   face: number;
   /** Phones only: 0 frames the laptop above the headline, 1 fills the story view. */
@@ -69,14 +69,14 @@ function display(art: THREE.Texture, hub: THREE.Texture, real: { value: number }
       .replace("#include <map_fragment>", `
         if (real > .5 && vCard > .001) discard;
         vec2 screenUV = vMapUv * vec2(1.6, 2.56);
-        diffuseColor *= real > .5 ? texture2D(hub, screenUV) : texture2D(map, vMapUv);
+        diffuseColor *= mix(texture2D(map, vMapUv), texture2D(hub, screenUV), real);
         // Soft diagonal reflection confined to the glass, never the real demo.
         if (real < .5 && vCard < .001) {
           float shine = 1.0 - smoothstep(0.0, .43, abs(screenUV.x + .38 * screenUV.y - .32));
           diffuseColor.rgb += vec3(.016, .025, .042) * shine * shine;
         }`)
-      .replace("#include <opaque_fragment>", "if (real < .5) outgoingLight *= level * glow;\n#include <opaque_fragment>")
-      .replace("#include <tonemapping_fragment>", "vec3 plain = gl_FragColor.rgb;\n#include <tonemapping_fragment>\nif (real > .5) gl_FragColor.rgb = plain;");
+      .replace("#include <opaque_fragment>", "outgoingLight *= mix(level * glow, 1.0, real);\n#include <opaque_fragment>")
+      .replace("#include <tonemapping_fragment>", "vec3 plain = gl_FragColor.rgb;\n#include <tonemapping_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, plain, real);");
   };
   return material;
 }
@@ -141,7 +141,7 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: TH
 
   function pose(shot: Shot, turn: number, pitch: number) {
     const { spread, hello } = shot;
-    real.value = Number(shot.real);
+    real.value = shot.real;
     root.rotation.set(pitch, turn, 0);
     body.position.set(0, -.98 + .9 * spread + shot.lift, .28 * (1 - spread));
     const most = Math.max(shot.People, shot.Process, shot.Systems);
@@ -190,7 +190,8 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: TH
         glow.value = .92 + .48 * focus + .6 * hello;
       }
       if (name === "Deck" || name === "Switches") glow.value = .7 + .5 * focus + .5 * hello;
-      if (name === "FanL" || name === "FanR") object.rotation.y = (name === "FanL" ? 1 : -1) * (shot.turn * 3 + shot.Systems * 5.5);
+      // Slower than one blade per frame, or the fans would seem to flicker.
+      if (name === "FanL" || name === "FanR") object.rotation.y = (name === "FanL" ? 1 : -1) * (shot.turn * .6 + shot.Systems * 1.4);
       if (plan.layer === "Systems") glow.value = .7 + .5 * focus;
     }
     const apart = clamp(spread * 2 - 1) * (1 - most);

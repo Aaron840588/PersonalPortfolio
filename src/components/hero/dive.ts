@@ -23,6 +23,7 @@ export function createDive(hero: HTMLElement, sculpture: HTMLElement, canvas: HT
   let view = { x: 0, y: 0, width: 1, height: 1 };
   let goal = { x: 0, y: 0, width: 1 };
   let last = -1;
+  let lastSlide = 0;
   let lastScreen: number[] | undefined;
 
   /** Reads the layout. Only call this when the size of the window changes. */
@@ -32,9 +33,8 @@ export function createDive(hero: HTMLElement, sculpture: HTMLElement, canvas: HT
     const box = sculpture.getBoundingClientRect();
     seat = { x: box.left - base.left, y: box.top - base.top };
     const phone = window.matchMedia(PHONE).matches;
-    // Offsets leave out the canvas's own movement. On wide screens the timeline
-    // has brought it to the centre by the time the dive starts.
-    view = { x: phone ? seat.x + canvas.offsetLeft : (base.width - canvas.offsetWidth) / 2, y: seat.y + canvas.offsetTop, width: canvas.offsetWidth, height: canvas.offsetHeight };
+    // Offsets leave out the canvas's own movement, which show() adds.
+    view = { x: seat.x + canvas.offsetLeft, y: seat.y + canvas.offsetTop, width: canvas.offsetWidth, height: canvas.offsetHeight };
     // Phones are too narrow for the whole page: fill the top and show its main column.
     const bar = 4 * parseFloat(getComputedStyle(document.documentElement).fontSize);
     const height = (shade.offsetHeight - bar) * (phone ? .68 : 1);
@@ -45,11 +45,15 @@ export function createDive(hero: HTMLElement, sculpture: HTMLElement, canvas: HT
     last = -1;
   }
 
-  /** `screen` is where the display sits in the canvas: left, top, right, bottom. */
-  function show(progress: number, screen: number[]) {
+  /**
+   * `screen` is where the display sits in the canvas: left, top, right, bottom.
+   * `slide` is how far the timeline has moved the canvas sideways.
+   */
+  function show(progress: number, screen: number[], slide: number) {
     // The camera supplies a new rectangle on resize. Idle ticks allocate nothing.
-    if (progress === last && (progress === 0 || screen === lastScreen)) return;
+    if (progress === last && (progress === 0 || (screen === lastScreen && slide === lastSlide))) return;
     last = progress;
+    lastSlide = slide;
     lastScreen = screen;
     layer.style.visibility = progress > 0 ? "visible" : "hidden";
     if (progress <= 0) {
@@ -57,7 +61,7 @@ export function createDive(hero: HTMLElement, sculpture: HTMLElement, canvas: HT
       return;
     }
     const start = {
-      x: view.x + screen[0] * view.width, y: view.y + screen[1] * view.height,
+      x: view.x + slide + screen[0] * view.width, y: view.y + screen[1] * view.height,
       width: (screen[2] - screen[0]) * view.width,
     };
     // Equal steps multiply the size by the same amount, as walking closer does.

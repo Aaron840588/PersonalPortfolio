@@ -455,10 +455,10 @@
     .masthead:not(:has([data-static]))::after {
       content: "";
       display: block;
-      height: 266svh;
+      height: 306svh;
     }
     @media (min-width: 64rem) {
-      .masthead:not(:has([data-static]))::after { height: 347svh; }
+      .masthead:not(:has([data-static]))::after { height: 394svh; }
     }
   }
   .layer-row {
