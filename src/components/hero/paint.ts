@@ -35,7 +35,12 @@ const SHARED = "varying vec2 vPaint;\nvarying vec2 vExtra;\nvarying vec3 vGrain;
 const BRUSH = `
 uniform float brush;
 uniform float grit;
-float speck(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+// No sine: phones round it differently from one pixel to the next.
+float speck(vec2 p) {
+  vec3 q = fract(p.xyx * .1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
 float strokes(float fine) {
   vec2 p = vec2(vGrain.x * fine * .012, (vGrain.y + vGrain.z) * fine);
   float seen = 1.0 - smoothstep(.3, .75, fwidth(p.y));
@@ -57,7 +62,7 @@ float pits(float fine) {
 }
 `;
 const BRUSHED = (where: string) => `
-float line = brush > .5 && ${where} ? .6 * strokes(66.0) + strokes(140.0) : 0.0;
+float line = brush > .5 && ${where} ? .6 * strokes(24.0) + strokes(52.0) : 0.0;
 diffuseColor.rgb *= 1.0 + .2 * line;`;
 
 export const clamp = (value: number) => Math.min(1, Math.max(0, value));
@@ -107,7 +112,7 @@ export function surface(kind: string, thin: boolean, art: THREE.Texture, drive: 
       code = code
         .replace("#include <color_fragment>", "diffuseColor.rgb = vColor.rgb * vColor.rgb * (1.0 - .85 * vExtra.x);" + BRUSHED("vPaint.x > .93 && vPaint.y > .28") + `
           // Rough parts are foam, cloth or paper; the rest of the bare metal is powder coated.
-          float pit = grit > 0.0 && (vPaint.y > .7 || (vPaint.x > .85 && vPaint.x < .93)) ? grit * pits(70.0) : 0.0;
+          float pit = grit > 0.0 && (vPaint.y > .7 || (vPaint.x > .85 && vPaint.x < .93)) ? grit * pits(30.0) : 0.0;
           diffuseColor.rgb *= 1.0 + .5 * pit;`)
         .replace("#include <normal_fragment_maps>", "normal = normalize(normal + vAcross * line * .036);")
         .replace("#include <lights_fragment_maps>", "float near = vPaint.y < .1 ? 0.0 : .15;\n" + NEAR)

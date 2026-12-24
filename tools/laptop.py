@@ -158,7 +158,7 @@ def board():
         slab(.085, .085, .034, "Cell", (x, y, .026), r=.012, bevel=.006, steps=1)
         lathe([(.016, .0435), (.021, .0465), (.028, .0465), (.032, .0435)], "Copper", (x, y, 0), steps=10)
     # Tin capacitors: bright cans with a dark band.
-    for x, y in ((.66, .22), (.66, .3), (-.04, .42), (-.04, .5), (.12, .34)):
+    for x, y in ((.69, .22), (.69, .3), (-.04, .42), (-.04, .5), (.12, .34)):
         lathe([(0, .056), (.021, .056), (.026, .051), (.026, .02), (.03, .011)], "Steel", (x, y, 0), steps=10)
         lathe([(.0265, .032), (.0268, .032), (.0268, .023), (.0265, .023)], "Cell", (x, y, 0), steps=10)
     # Sockets where the keyboard, trackpad and fan cables plug in.
@@ -215,8 +215,9 @@ def cooling():
             x = -1.42 + 2.84 * i / 40
             t = min(1, max(0, (abs(x) - .5) / .5))
             t = t * t * (3 - 2 * t)
-            pts.append((x, dip + (1.0 - .045 * k - dip) * t, z))
-        tube(pts, .02, "Copper", 8, squash=2.1)
+            pts.append((x, dip + (1.055 - .07 * k - dip) * t, z))
+        # The section stands on its edge here, so squashing it lays the pipe flat.
+        tube(pts, .032, "Copper", 8, squash=.625)
     for x, w in ((-.3, .4), (.34, .3)):
         slab(w, .34, .014, "Copper", (x, .63, .017), r=.02, bevel=.004, steps=2)
         for dx in (-1, 1):
@@ -226,7 +227,7 @@ def cooling():
                 lathe([(.026, .024), (.026, .03), (.021, .032), (.026, .034), (.021, .037), (.021, .042)], "Steel", (px, py, 0), steps=10)
                 screw(px, py, .042, "Steel", .02)
     # Brackets clamp both pipes to the plates.
-    for x in (-.42, -.18, .24, .44):
+    for x in (-.4, -.2, .29, .39):
         slab(.05, .27, .01, "Steel", (x, .63, .0565), r=.008, bevel=.003, steps=1)
 
 
@@ -254,8 +255,8 @@ def deck():
         tile(kx, ky, kw + .012, kd + .012, .0262, "Light")
     slab(1.24, .74, .006, "Glass", (0, -.75, .0205), r=.055, bevel=.001, steps=5)
     slab(1.225, .725, .007, "Shell", (0, -.75, .0212), r=.05, bevel=.002, steps=5)
-    # A polished edge around the trackpad catches the light.
-    tube([(x, y - .75, .0243) for x, y in rim(1.232, .732, .052, 5)], .0052, "Edge", 4, closed=True)
+    # A soft metal edge around the trackpad, wide enough not to break into dashes.
+    tube([(x, y - .75, .0215) for x, y in rim(1.232, .732, .052, 5)], .0082, "Steel", 4, closed=True)
     slab(.46, .03, .012, "Inner", (0, -D / 2 + .012, .017), r=.014, bevel=.003, steps=3)
     tube([(-1.2, D / 2 - .045, .02), (1.2, D / 2 - .045, .02)], .032, "Inner", 14)
     for x in (-1.22, 1.22):
