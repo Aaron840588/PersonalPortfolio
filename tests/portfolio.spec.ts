@@ -547,3 +547,27 @@ test("internship sheets stack beside their text and never cover it", async ({ pa
   const tops = await page.locator(".sheet").evaluateAll((all) => all.map((sheet) => sheet.getBoundingClientRect().top));
   expect(Math.max(...tops.slice(0, 2)) - Math.min(...tops)).toBeLessThan(40);
 });
+
+test("the project page opens with its real dashboard, and phones load the small one once", async ({ page }, info) => {
+  const pictures: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/models/hub")) pictures.push(pathname);
+  });
+  await page.goto("/");
+  await expect(page.locator(".masthead.is-animated")).toBeVisible();
+  await page.evaluate(() => {
+    const hero = document.querySelector<HTMLElement>(".masthead")!;
+    window.scrollTo({ top: hero.offsetHeight - hero.firstElementChild!.clientHeight, behavior: "instant" });
+  });
+  const picture = page.locator(".hero-dive img");
+  await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.currentSrc)).toContain(
+    info.project.name.startsWith("mobile") ? "/models/hub-small.webp" : "/models/hub.webp");
+  if (info.project.name.startsWith("mobile")) expect(pictures).not.toContain("/models/hub.webp");
+
+  for (const route of ["/work/hh-hub", "/work/pet-care-crm"]) {
+    await page.goto(route);
+    const dashboard = page.locator("section[aria-labelledby=case-title] figure img");
+    await expect(dashboard).toBeInViewport({ ratio: 0.5 });
+  }
+});

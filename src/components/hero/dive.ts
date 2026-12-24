@@ -40,7 +40,7 @@ export function createDive(hero: HTMLElement, sculpture: HTMLElement, canvas: HT
     const height = (shade.offsetHeight - bar) * (phone ? .68 : 1);
     const width = Math.max(base.width, height * RATIO) * OVER;
     const spare = width - base.width;
-    goal = { x: -Math.min(spare, phone ? width * .193 : spare / 2), y: bar - width / RATIO * .02, width };
+    goal = { x: -Math.min(spare, phone ? width * .184 : spare / 2), y: bar - width / RATIO * .02, width };
     picture.style.width = `${width}px`;
     last = -1;
   }
@@ -71,7 +71,7 @@ export function createDive(hero: HTMLElement, sculpture: HTMLElement, canvas: HT
     picture.style.opacity = `${ramp(0, .02, progress)}`;
     sculpture.style.transform = `translate(${x - (start.x - seat.x) * grow - seat.x}px, ${y - (start.y - seat.y) * grow - seat.y}px) scale(${grow})`;
     sculpture.style.opacity = `${1 - ramp(.5, .92, progress)}`;
-    shade.style.opacity = `${ramp(.58, .95, progress)}`;
+    shade.style.opacity = `${ramp(.66, .96, progress)}`;
     const reveal = ramp(.72, .98, progress);
     caption.style.opacity = `${reveal}`;
     caption.style.transform = `translateY(${(1 - reveal) * 16}px)`;

@@ -439,16 +439,6 @@
     .hero-dive-shade { background: linear-gradient(transparent 34%, var(--color-night) 82%); }
   }
   .hero-dive p { width: 100%; font-size: 1.1rem; color: var(--color-ink-2); }
-  .hero-dive .dive-label {
-    display: flex;
-    align-items: center;
-    gap: .75rem;
-    margin-bottom: .85rem;
-    color: var(--color-spark);
-    font-size: .92rem;
-    font-weight: 600;
-  }
-  .dive-label::before { content: ""; width: 2.5rem; height: 1px; background: currentColor; }
   .hero-dive strong {
     display: block;
     margin-bottom: .5rem;

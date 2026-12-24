@@ -140,15 +140,12 @@ export default function Home() {
         {/* The end of the scroll story: through the laptop's screen, into the work. */}
         <div className="hero-dive" aria-hidden="true">
           <picture>
-            {/* Share the laptop texture on small screens. Keep the full desktop crop. */}
+            {/* Small screens reuse the picture already on the laptop. */}
             <source media="(max-width: 40rem)" srcSet="/models/hub-small.webp" />
-            <Image src="/models/hub.webp" alt="" width={1920} height={1200} unoptimized loading="lazy" crossOrigin="anonymous" />
+            <Image src="/models/hub.webp" alt="" width={1920} height={1200} unoptimized loading="lazy" />
           </picture>
           <div className="hero-dive-shade">
-            <p className="shell">
-              <span className="dive-label">Selected work / 01</span>
-              <strong>{featuredProjects[0].name}</strong>{featuredProjects[0].type}
-            </p>
+            <p className="shell"><strong>{featuredProjects[0].name}</strong>{featuredProjects[0].type}</p>
           </div>
         </div>
         </div>

@@ -80,9 +80,7 @@ const ART = "/models/laptop-art.webp";
 const HUB = "/models/hub-small.webp";
 // Start both downloads together, before anything is drawn.
 useLoader.preload(ModelLoader, MODEL);
-useLoader.preload(THREE.ImageBitmapLoader, ART);
-// Use the same browser image cache as the small-screen <picture>.
-useLoader.preload(THREE.TextureLoader, HUB);
+useLoader.preload(THREE.ImageBitmapLoader, [ART, HUB]);
 
 type SceneProps = { onDrawn: (value: boolean) => void };
 type DeviceProps = SceneProps & { shot: RefObject<Shot>; onFrame: (screen: number[]) => void; onReady: (render: () => void) => void; request: () => void; onSlow: (sharpness: number) => void };
@@ -90,9 +88,8 @@ type DeviceProps = SceneProps & { shot: RefObject<Shot>; onFrame: (screen: numbe
 function Device({ shot: current, onFrame, onDrawn, onReady, request, onSlow }: DeviceProps) {
   const { scene } = useLoader(ModelLoader, MODEL);
   // A bitmap arrives decoded; an ordinary image would be decoded as it is first drawn.
-  const art = useLoader(THREE.ImageBitmapLoader, ART);
-  const hub = useLoader(THREE.TextureLoader, HUB);
-  const laptop = useMemo(() => buildLaptop(scene, new THREE.CanvasTexture(art), hub), [scene, art, hub]);
+  const [art, hub] = useLoader(THREE.ImageBitmapLoader, [ART, HUB]);
+  const laptop = useMemo(() => buildLaptop(scene, new THREE.CanvasTexture(art), new THREE.CanvasTexture(hub)), [scene, art, hub]);
   const renderer = useThree(state => state.gl);
   const get = useThree(state => state.get);
   const size = useThree(state => state.size);

@@ -24,7 +24,7 @@ export function studioMap(renderer: THREE.WebGLRenderer, { size = 128, sheen = 0
   panel(-4.4, .5, -3, .7, 10, 0xd6e3ff, 16);
   panel(0, 5, -3, 8, 1.2, 0xd1dfff, 4);
   // Warm edge opposite the cool strips separates stacked metal parts.
-  panel(5, -.5, 1, 1.6, 6, 0xffbb78, 6);
+  panel(5, -.5, 1, 1.3, 5.5, 0xffd2a4, 4.5);
   panel(-3, -2, -4, 3, .75, 0xffab62, 4);
   panel(-1, -3, 4, 6, .6, 0xc1d4ff, 3);
 
