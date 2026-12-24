@@ -10,7 +10,7 @@ export type Drive = {
   wake?: Uniform;
   /** Where the pieces of this part travel, each after its own delay. */
   wave?: { value: THREE.Vector3 };
-  /** 1 gives the bare aluminium fine brushed lines. */
+  /** 1 gives bare metal fine brushed lines; down to .5 they get broader, for smaller objects. */
   brush?: Uniform;
   /** Strength of the fine grain on foam, paper and powder-coated metal. */
   grit?: Uniform;
@@ -57,7 +57,7 @@ float pits(float fine) {
 }
 `;
 const BRUSHED = (where: string) => `
-float line = brush > .5 && ${where} ? .6 * strokes(66.0) + strokes(140.0) : 0.0;
+float line = brush > .5 && ${where} ? .6 * strokes(66.0 * brush) + strokes(140.0 * brush) : 0.0;
 diffuseColor.rgb *= 1.0 + .2 * line;`;
 
 export const clamp = (value: number) => Math.min(1, Math.max(0, value));
@@ -118,7 +118,9 @@ export function surface(kind: string, thin: boolean, art: THREE.Texture, drive: 
         .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance = vColor.rgb * vColor.rgb * vExtra.x * glow * clamp((wake * 1.2 - vExtra.y) * 6.0, 0.0, 1.0);");
     } else if (kind === "Art") {
       code = code
-        .replace("#include <color_fragment>", BRUSHED("true"))
+        .replace("#include <color_fragment>", BRUSHED("true") + `
+          // Paper: soft fibres with a finer tooth between them, and the shade of the sheet in front.
+          if (grit > 0.0) diffuseColor.rgb *= (1.0 + grit * (.06 * pits(34.0) + .24 * pits(90.0))) * (1.0 - vExtra.x);`)
         .replace("#include <normal_fragment_maps>", "normal = normalize(normal + vAcross * line * .036);")
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness + .1 * line;")
         .replace("#include <lights_fragment_maps>", "float near = .15;\n" + NEAR);

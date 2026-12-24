@@ -6,6 +6,7 @@ type Part = {
   object: THREE.Object3D; home: THREE.Vector3;
   level: { value: number }; glow: { value: number }; move: { value: number }; wake: { value: number };
   wave: { value: THREE.Vector3 };
+  grit: { value: number }; brush: { value: number };
   scale: number;
 };
 type Pose = {
@@ -22,6 +23,8 @@ export type Act = {
   art?: string;
   /** Drawn first, because these cover the rest. */
   first?: RegExp;
+  /** Strength of the fine grain, and of the brushed lines. */
+  grit?: number; brush?: number;
   pose: (part: (name: string) => Part, shot: Pose) => void;
 };
 
@@ -64,7 +67,7 @@ const BOX = { x: -.66, y: .32, step: .42 };
 
 /** The jaw opens, the pages fan out and the pen ticks off each step. */
 const clipboard: Act = {
-  front: -.42, far: 8.8, tilt: .14, lift: 0, lean: .04, away: .9, art: "/models/clipboard-art.webp",
+  front: -.42, far: 8.8, tilt: .14, lift: 0, lean: .04, away: .9, art: "/models/clipboard-art.webp", grit: .4, brush: .55,
   pose(part, { open, at }) {
     const clip = part("Clip");
     clip.object.rotation.x = -.62 * stagger(open, 0, .6);
@@ -157,11 +160,14 @@ export function rig(model: THREE.Object3D, act: Act, art: THREE.Texture | null) 
     const part: Part = {
       object, home: object.position.clone(), level: { value: 1 }, glow: { value: .9 }, move: { value: 0 }, wake: { value: 1 },
       wave: { value: new THREE.Vector3() }, scale: 1,
+      grit: { value: act.grit ?? 0 }, brush: { value: act.brush ?? 0 },
     };
     object.traverse(mesh => {
       if (!(mesh instanceof THREE.Mesh)) return;
-      const material = surface(mesh.material.name, false, art!, part);
-      if (mesh.material.name === "Art") {
+      // Paper is never brushed, even beside brushed metal.
+      const paper = mesh.material.name === "Art";
+      const material = surface(mesh.material.name, false, art!, paper ? { ...part, brush: { value: 0 } } : part);
+      if (paper) {
         material.metalness = 0;
         material.roughness = .94;
       }
