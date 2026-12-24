@@ -366,13 +366,13 @@ test("the hero presents one layer at a time beside its text", async ({ page, isM
   await page.goto("/");
   await expect(page.locator(".masthead")).toHaveClass(/is-animated/, { timeout: 15_000 });
   const lit = () => page.locator(".layer-row div").evaluateAll((rows) => rows.map((row) => Number(getComputedStyle(row).opacity) > 0.9));
-  for (const [at, expected] of [[0.55, [true, false, false]], [0.69, [false, true, false]], [0.83, [false, false, true]], [0.98, [true, true, true]]] as const) {
+  for (const [at, expected] of [[0.41, [true, false, false]], [0.52, [false, true, false]], [0.62, [false, false, true]]] as const) {
     await scrollHero(page, at);
     await expect.poll(lit).toEqual(expected);
   }
 });
 
-test("phones get the whole layer story, and the headline comes back after it", async ({ page, isMobile }) => {
+test("phones get the whole layer story, one caption at a time", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Phone layout only");
   await page.goto("/");
   await expect(page.locator(".masthead")).toHaveClass(/is-animated/, { timeout: 15_000 });
@@ -382,7 +382,7 @@ test("phones get the whole layer story, and the headline comes back after it", a
   expect(await last.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight)).toBe(true);
   const rows = page.locator(".layer-row");
   const shown = () => rows.evaluateAll((all) => all.map((row) => Number(getComputedStyle(row).opacity) > 0.9));
-  for (const [at, expected] of [[0.55, [true, false, false]], [0.69, [false, true, false]], [0.83, [false, false, true]]] as const) {
+  for (const [at, expected] of [[0.41, [true, false, false]], [0.52, [false, true, false]], [0.62, [false, false, true]]] as const) {
     await scrollHero(page, at);
     await expect.poll(shown).toEqual(expected);
     await expect(copy).toHaveCSS("opacity", "0");
@@ -392,8 +392,46 @@ test("phones get the whole layer story, and the headline comes back after it", a
     expect(box!.y + box!.height).toBeLessThanOrEqual(await page.evaluate(() => innerHeight));
   }
   await scrollHero(page, 1);
-  await expect(copy).toHaveCSS("opacity", "1");
   await expect.poll(shown).toEqual([false, false, false]);
+  await scrollHero(page, 0);
+  await expect(copy).toHaveCSS("opacity", "1");
+});
+
+test("the hero ends by going through the laptop's screen", async ({ page }) => {
+  test.slow();
+  await page.goto("/");
+  await expect(page.locator(".masthead")).toHaveClass(/is-animated/, { timeout: 15_000 });
+  await expect(page.locator('.sculpture [style*="laptop.webp"]')).toHaveCSS("opacity", "0", { timeout: 15_000 });
+  const layer = page.locator(".hero-dive");
+  const box = () => layer.locator("img").evaluate((el) => {
+    const { left, right, top, width } = el.getBoundingClientRect();
+    return { left, right, top, width };
+  });
+  await expect(layer).toHaveCSS("visibility", "hidden");
+  // It starts as small as the laptop's display, squarely inside the canvas.
+  await scrollHero(page, 0.76);
+  await expect(layer).toHaveCSS("visibility", "visible");
+  await expect.poll(async () => (await box()).width / await page.evaluate(() => innerWidth)).toBeLessThan(0.8);
+  // Turning a tablet or resizing the window halfway must keep the two together.
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width: width - 20, height });
+  await scrollHero(page, 0.76);
+  const apart = () => page.evaluate(() => {
+    const picture = document.querySelector(".hero-dive img")!.getBoundingClientRect();
+    const canvas = document.querySelector(".sculpture canvas")!.getBoundingClientRect();
+    return Math.abs(picture.left + picture.width / 2 - canvas.left - canvas.width / 2) / canvas.width;
+  });
+  await expect.poll(apart).toBeLessThan(0.02);
+  // It ends past both sides of the window, with the project named below.
+  await scrollHero(page, 1);
+  await expect.poll(async () => {
+    const { left, right } = await box();
+    return left <= 0 && right >= await page.evaluate(() => innerWidth);
+  }).toBe(true);
+  await expect(layer.getByText("Food-operations prototype")).toHaveCSS("opacity", "1");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await scrollHero(page, 0);
+  await expect(layer).toHaveCSS("visibility", "hidden");
 });
 
 test("reduced motion shows each object as a still", async ({ browser }) => {

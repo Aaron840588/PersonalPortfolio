@@ -394,7 +394,7 @@
   from { transform: translateY(2.5rem); }
 }
 
-.layer-story, .scroll-hint { display: none; }
+.layer-story, .scroll-hint, .hero-dive { display: none; }
 .layer-row { visibility: hidden; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -404,6 +404,48 @@
   }
   /* Keep moving text on its own layer; making the layer mid-scroll costs a frame. */
   .is-animated :is(.hero-exit, .hero-copy, .hero-veil, .hero-canvas) { will-change: transform, opacity; }
+  .is-animated .sculpture { transform-origin: 0 0; will-change: transform, opacity; }
+  .is-animated .hero-dive {
+    display: block;
+    position: absolute;
+    inset: 0;
+    /* Stay clear of the see-through menu bar. */
+    clip-path: inset(4rem 0 0);
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .hero-dive img {
+    max-width: none;
+    height: auto;
+    /* The same corner as the laptop's display. */
+    border-radius: 1.72% / 2.75%;
+    transform-origin: 0 0;
+    will-change: transform, opacity;
+  }
+  .hero-dive-shade {
+    position: absolute;
+    inset: 0 0 auto;
+    /* On short phones the stage is taller than the screen. */
+    height: 100svh;
+    display: flex;
+    align-items: end;
+    padding-bottom: 7svh;
+    opacity: 0;
+    background: linear-gradient(transparent 28%, var(--color-night) 63%);
+    will-change: opacity;
+  }
+  @media (min-width: 64rem) {
+    .hero-dive-shade { background: linear-gradient(transparent 34%, var(--color-night) 82%); }
+  }
+  .hero-dive p { width: 100%; font-size: 1.1rem; color: var(--color-ink-2); }
+  .hero-dive strong {
+    display: block;
+    margin-bottom: .5rem;
+    font: 600 clamp(2.2rem, 4vw, 3.8rem)/1 var(--font-display);
+    letter-spacing: -.045em;
+    color: var(--color-ink);
+  }
+  .hero-stage:has(.hero-exit:focus-within) .hero-dive { display: none; }
   .is-animated .layer-row { will-change: transform, translate, opacity; }
   /* Reserve the scroll distance before the lazy 3D bundle loads so that
      early anchor clicks land at the same position after hydration. */
@@ -411,10 +453,10 @@
     .masthead:not(:has([data-static]))::after {
       content: "";
       display: block;
-      height: 200svh;
+      height: 266svh;
     }
     @media (min-width: 64rem) {
-      .masthead:not(:has([data-static]))::after { height: 260svh; }
+      .masthead:not(:has([data-static]))::after { height: 347svh; }
     }
   }
   .layer-row {

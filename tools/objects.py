@@ -19,12 +19,12 @@ out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
 
 kit.PALETTE.update({
-    "Shell": ((.09, .098, .122), .92, .32, 0),
-    "Edge": ((.5, .55, .66), 1, .2, 0),
-    "Inner": ((.03, .036, .052), .7, .45, 0),
+    "Shell": ((.17, .19, .24), .95, .3, 0),
+    "Edge": ((.66, .71, .82), 1, .18, 0),
+    "Inner": ((.045, .054, .078), .8, .4, 0),
     "Dark": ((.011, .013, .02), .2, .5, 0),
     "Mask": ((.008, .024, .044), .1, .45, 0),
-    "Steel": ((.3, .33, .4), 1, .3, 0),
+    "Steel": ((.42, .46, .55), 1, .26, 0),
     "Copper": ((.72, .3, .1), 1, .24, 0),
     "Soft": ((.02, .023, .032), 0, .8, 0),
     "Fabric": ((.034, .038, .052), 0, .95, 0),
@@ -58,11 +58,16 @@ def frame():
         for y in (-1, 1):
             slab(.09, .09, 2.36, "Edge", (x * (W / 2 + .01), y * (D / 2 - .03), 0), r=.02, bevel=.008, steps=2)
             lathe([(.09, -.12), (.11, -.08), (.11, 0)], "Dark", (x * .9, y * .65, -1.25), steps=16)
-        # Side walls with a slotted vent beside each drawer.
-        slab(.03, D - .16, 2.3, "Inner", (x * (W / 2 - .005), 0, 0), steps=0)
+        # Side panels: a folded sheet with a louvred vent beside each drawer.
+        slab(.03, D - .16, 2.3, "Shell", (x * (W / 2 - .005), 0, 0), steps=0)
+        for y in (-1, 1):
+            slab(.02, .02, 2.2, "Edge", (x * (W / 2 + .014), y * (D / 2 - .16), 0), steps=0)
         for i in range(4):
-            for j in range(9):
-                slab(.012, .05, .3, "Dark", (x * (W / 2 + .012), -.48 + .12 * j, height(i)), steps=0)
+            slab(.012, 1.06, .36, "Dark", (x * (W / 2 + .012), 0, height(i)), steps=0)
+            for j in range(6):
+                slab(.05, 1.02, .016, "Steel", (x * (W / 2 + .024), 0, height(i) - .14 + .056 * j), turn=(0, x * .7, 0), steps=0)
+            if i:
+                slab(.014, 1.3, .012, "Edge", (x * (W / 2 + .013), 0, height(i) - .29), steps=0)
         # Slide rails, seen once the drawers are out.
         for i in range(4):
             slab(.02, D - .24, .04, "Steel", (x * (W / 2 - .03), 0, height(i) - .1), steps=0)

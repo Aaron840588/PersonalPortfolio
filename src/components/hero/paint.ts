@@ -12,6 +12,15 @@ export type Drive = {
   wave?: { value: THREE.Vector3 };
 };
 
+/**
+ * The studio is treated as close by: reflections slide across a flat panel, so
+ * it grades from light to dark instead of filling with one flat tone.
+ */
+const NEAR = THREE.ShaderChunk.lights_fragment_maps.replace(
+  "getIBLRadiance( geometryViewDir, geometryNormal, material.roughness )",
+  "getIBLRadiance( geometryViewDir, normalize( geometryNormal - vec3( vViewPosition.xy * near, 0.0 ) ), material.roughness )",
+);
+
 const SHARED = "varying vec2 vPaint;\nvarying vec2 vExtra;\nuniform float move;\n";
 
 export const clamp = (value: number) => Math.min(1, Math.max(0, value));
@@ -56,11 +65,14 @@ export function surface(kind: string, thin: boolean, art: THREE.Texture, drive: 
     if (kind === "Paint") {
       code = code
         .replace("#include <color_fragment>", "diffuseColor.rgb = vColor.rgb * vColor.rgb * (1.0 - .85 * vExtra.x);")
+        .replace("#include <lights_fragment_maps>", "float near = vPaint.y < .1 ? 0.0 : .15;\n" + NEAR)
         .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vPaint.y;")
         .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vPaint.x;")
         // Black glass would mirror the lamps as a flat grey, so calm it down.
         .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nif (vPaint.y < .1) { reflectedLight.indirectSpecular *= .3; reflectedLight.directSpecular *= .4; }")
         .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance = vColor.rgb * vColor.rgb * vExtra.x * glow * clamp((wake * 1.2 - vExtra.y) * 6.0, 0.0, 1.0);");
+    } else if (kind === "Art") {
+      code = code.replace("#include <lights_fragment_maps>", "float near = .15;\n" + NEAR);
     } else if (kind === "Keys") {
       code = code.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= glow;");
     }
