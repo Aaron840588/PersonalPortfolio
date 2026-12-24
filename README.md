@@ -17,11 +17,13 @@ Both demos use fictional records and reset on refresh. H+H Hub disables private 
 
 ## How the hero works
 
-The hero is a laptop running a small operations dashboard. Scroll to turn it once around and watch ten parts come away in sequence. It stops at each layer: the dashboard floats out of the screen for **people**, the keys rise in a wave for **process**, and the lid shuts to uncover the fans, circuit board and battery for **systems**. Then it closes up again. Phones get the same story with one caption at a time.
+The hero is a laptop running a small operations dashboard. Scroll to turn it once around and watch ten parts come away in sequence. It stops at each layer: the dashboard floats out of the screen for **people**, the keys rise in a wave for **process**, and the lid shuts to uncover the fans, circuit board and battery for **systems**. Then it closes up and opens on the real H+H Hub demo, and the page goes through the screen into the selected work. Phones get the same story with one caption at a time.
 
 - **Models** — [One Blender script](tools/laptop.py) builds the laptop and [another](tools/objects.py) the server, clipboard and headset. Soft shadows are baked into vertex colours, so each plain part of the laptop is a single draw call with no texture.
 - **Artwork** — [One image](tools/laptop-art.mjs) holds the dashboard, the key letters, the circuit board and the speaker grille.
 - **Hero** — [The laptop's parts](src/components/hero/laptop.ts) and [its scroll timeline](src/components/hero/SystemScene.tsx) use Three.js, React Three Fiber and GSAP. A frame is drawn only when you scroll or move the pointer, and slower devices drop to a lighter resolution.
+- **Through the screen** — [A sharp copy of the dashboard](src/components/hero/dive.ts) is laid exactly over the laptop's display, then both grow together. The 3D scene holds still meanwhile, so the browser only moves two layers.
+- **Light** — [A small studio](src/components/hero/studio.ts) of soft boxes and strips, rendered once, gives the metal its reflections and bright outlines.
 - **Section objects** — [Three short acts](src/components/hero/acts.ts) share [one small canvas](src/components/hero/objects.ts). The server's drawers slide out and its lights come on, the clipboard's pages fan out while a pen ticks them off, and the headset comes apart around its speakers. Each makes one full turn as its section crosses the screen and opens around the middle of it.
 - **Amber trails** — [A tracing script](tools/trace-light.mjs) samples the motion of a Google Flow clip. GSAP ScrollTrigger coordinates the camera and [SVG strands](src/components/hero/AmberLight.tsx) as you scroll in either direction. The browser loads the motion data without downloading a video.
 - **Frame meter** — Add `?fps` to the address to see skipped frames on a real device, and whether the page or the graphics caused them.
@@ -69,6 +71,8 @@ for name in laptop server clipboard headset; do
   python -c "from PIL import Image; Image.open('../objects/$name.png').save('public/models/$name.webp', quality=84)"
 done
 ```
+
+`hub.webp` and `hub-small.webp` are the [H+H Hub demo](https://food-operations-erp-demo.vercel.app)'s dashboard at 1280×800, with its fictional records.
 
 To regenerate [amber.json](src/components/hero/amber.json), install FFmpeg and supply the original Flow export separately.
 

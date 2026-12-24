@@ -11,6 +11,10 @@ export type Shot = Record<Layer, number> & {
   lift: number;
   /** A short ripple through the keys and screen when the page opens. */
   hello: number;
+  /** Swaps the made-up dashboard for the real one. Only ever changes behind a shut lid. */
+  real: boolean;
+  /** 0 follows the pointer, 1 holds the screen square to the camera. */
+  face: number;
   /** Phones only: 0 frames the laptop above the headline, 1 fills the story view. */
   stage: number;
 };
@@ -26,7 +30,8 @@ type Spot = [number, number];
  */
 const parts: Record<string, Place> = {
   Lid: { layer: "People", late: 0, apart: [1.42, -.5], People: [1.02, -.3], Process: [1.32, -1.38], Systems: [1.66, -.86] },
-  Panel: { layer: "People", late: .1, apart: [1.42, -.5], People: [1.02, -.3], Process: [1.32, -1.38], Systems: [1.66, -.86] },
+  // Leaves with the lid, or it would pass through it.
+  Panel: { layer: "People", late: 0, apart: [1.42, -.5], People: [1.02, -.3], Process: [1.32, -1.38], Systems: [1.66, -.86] },
   Keys: { layer: "Process", late: .22, apart: [.42, 0], People: [-.5, -.1], Process: [.2, .08], Systems: [1.5, -.86] },
   Deck: { layer: "Process", late: .4, apart: [.12, 0], People: [-.62, -.1], Process: [-.06, .06], Systems: [1.46, -.86] },
   Switches: { layer: "Process", late: .4, apart: [.12, 0], People: [-.62, -.1], Process: [-.06, .06], Systems: [1.46, -.86] },
@@ -47,17 +52,24 @@ const LEAN = { open: -.3, apart: -.8, People: -.34, Process: -1.16, Systems: 1.5
 const HALF = 1.15;
 
 /** The display makes its own light, so it skips lighting altogether. */
-function display(art: THREE.Texture, drive: Drive) {
+function display(art: THREE.Texture, hub: THREE.Texture, real: { value: number }, drive: Drive) {
   const material = new THREE.MeshBasicMaterial({ map: art });
   material.customProgramCacheKey = () => "laptop-Screen";
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, drive);
-    shader.vertexShader = "uniform float move;\nattribute vec2 uv1;\n" + shader.vertexShader.replace("#include <begin_vertex>", `
+    Object.assign(shader.uniforms, drive, { hub: { value: hub }, real });
+    shader.vertexShader = "uniform float move;\nattribute vec2 uv1;\nvarying float vCard;\n" + shader.vertexShader.replace("#include <begin_vertex>", `
       #include <begin_vertex>
+      vCard = uv1.x;
       transformed.z += move * uv1.x;
       transformed.y -= move * uv1.x * .2;`);
-    shader.fragmentShader = "uniform float level;\nuniform float glow;\n" + shader.fragmentShader
-      .replace("#include <opaque_fragment>", "outgoingLight *= level * glow;\n#include <opaque_fragment>");
+    // The real page is one flat picture, so its floating cards are left out. It
+    // skips tone mapping to match the image that takes over from it.
+    shader.fragmentShader = "uniform float level;\nuniform float glow;\nuniform sampler2D hub;\nuniform float real;\nvarying float vCard;\n" + shader.fragmentShader
+      .replace("#include <map_fragment>", `
+        if (real > .5 && vCard > .001) discard;
+        diffuseColor *= real > .5 ? texture2D(hub, vMapUv * vec2(1.6, 2.56)) : texture2D(map, vMapUv);`)
+      .replace("#include <opaque_fragment>", "if (real < .5) outgoingLight *= level * glow;\n#include <opaque_fragment>")
+      .replace("#include <tonemapping_fragment>", "vec3 plain = gl_FragColor.rgb;\n#include <tonemapping_fragment>\nif (real > .5) gl_FragColor.rgb = plain;");
   };
   return material;
 }
@@ -72,12 +84,18 @@ function guides() {
   return line;
 }
 
-export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, sharp = 4) {
+export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: THREE.Texture, sharp = 4) {
   const body = source.clone(true);
   const atlas = art.clone();
   atlas.flipY = false;
   atlas.colorSpace = THREE.SRGBColorSpace;
   atlas.anisotropy = sharp;
+  const hub = page.clone();
+  hub.flipY = false;
+  hub.colorSpace = THREE.SRGBColorSpace;
+  hub.anisotropy = sharp;
+  const real = { value: 0 };
+  let screen: THREE.Mesh | undefined;
   const materials: THREE.Material[] = [];
   const pieces = Object.entries(parts).map(([name, plan]) => {
     const object = body.getObjectByName(name)!;
@@ -89,12 +107,16 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, sharp = 
       if (!(part instanceof THREE.Mesh)) return;
       const kind = part.material.name as string;
       const drive = { level, move, glow };
-      const material = kind === "Screen" ? display(atlas, drive) : surface(kind, name.startsWith("Fan"), atlas, drive);
+      const material = kind === "Screen" ? display(atlas, hub, real, drive) : surface(kind, name.startsWith("Fan"), atlas, drive);
       if (kind === "Art" && material instanceof THREE.MeshStandardMaterial) {
         material.metalness = name === "Deck" ? .92 : .15;
         material.roughness = name === "Deck" ? .35 : .5;
       }
-      if (kind === "Screen") scale = part.scale.x;
+      if (kind === "Screen") {
+        scale = part.scale.x;
+        screen = part;
+        part.geometry.computeBoundingBox();
+      }
       part.material = material;
       // Nearest first, so whatever they cover is skipped.
       part.renderOrder = order.indexOf(name);
@@ -111,6 +133,7 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, sharp = 
 
   function pose(shot: Shot, turn: number, pitch: number) {
     const { spread, hello } = shot;
+    real.value = Number(shot.real);
     root.rotation.set(pitch, turn, 0);
     body.position.set(0, -.98 + .9 * spread + shot.lift, .28 * (1 - spread));
     const most = Math.max(...layers.map(name => shot[name]));
@@ -162,11 +185,23 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, sharp = 
     (lines.material as THREE.LineBasicMaterial).opacity = .55 * apart;
   }
 
+  /** Where the display sits in the canvas: left, top, right and bottom, each 0 to 1. */
+  function frame(camera: THREE.Camera) {
+    root.updateMatrixWorld();
+    const { min, max } = screen!.geometry.boundingBox!;
+    const at = (x: number, y: number) => {
+      const point = screen!.localToWorld(new THREE.Vector3(x, y, min.z)).project(camera);
+      return [(point.x + 1) / 2, (1 - point.y) / 2];
+    };
+    return [...at(min.x, max.y), ...at(max.x, min.y)];
+  }
+
   function dispose() {
     materials.forEach(material => material.dispose());
     lines.geometry.dispose();
     (lines.material as THREE.Material).dispose();
     atlas.dispose();
+    hub.dispose();
   }
-  return { root, pose, dispose };
+  return { root, pose, frame, dispose };
 }

@@ -9,6 +9,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { atRest, frameTime, scroller } from "@/components/motion/scroller";
 import { drawLight } from "./AmberLight";
+import { createDive } from "./dive";
 import { buildLaptop, type Shot } from "./laptop";
 import { opening, within } from "./opening";
 import { studioMap } from "./studio";
@@ -20,10 +21,15 @@ gsap.registerPlugin(ScrollTrigger);
 // on the size of the window, so there is nothing to measure.
 ScrollTrigger.config({ autoRefreshEvents: "visibilitychange,resize" });
 
-// Facing the headline; the scroll ends one full turn later.
+// Facing the headline; the scroll ends with the screen square to the visitor.
 const TURN = -.5;
 const FULL = 2 * Math.PI;
 const ZOOM = 1.1;
+// The story takes 1 unit of scroll. Then the camera goes through the screen, and
+// the picture rests for a moment. The heights in globals.css are 255 (desktop)
+// and 196 (phones) times END.
+const DIVE = [1.005, 1.31];
+const END = 1.36;
 const STUDIO = { size: 256, sheen: .5 };
 const PHONE = "(max-width: 63.999rem)";
 const layers = ["People", "Process", "Systems"] as const;
@@ -42,7 +48,8 @@ const path = [
   [.7, FULL - .1, .56, 1.04, -.56],
   [.84, FULL + .4, .64, 1.04, -.42],
   [.9, FULL + .3, .52, 1.02, -.24],
-  [1, FULL + TURN, .3, ZOOM, 0],
+  // The lid leans back by the same .3, so the screen ends up perfectly upright.
+  [1, FULL, .3, 1.16, .02],
 ];
 
 /** Slopes that never overshoot a key (Fritsch and Carlson's monotone cubic). */
@@ -70,18 +77,19 @@ function follow(shot: Shot, progress: number) {
 
 const MODEL = "/models/laptop.glb";
 const ART = "/models/laptop-art.webp";
+const HUB = "/models/hub-small.webp";
 // Start both downloads together, before anything is drawn.
 useLoader.preload(GLTFLoader, MODEL);
-useLoader.preload(THREE.ImageBitmapLoader, ART);
+useLoader.preload(THREE.ImageBitmapLoader, [ART, HUB]);
 
 type SceneProps = { onDrawn: (value: boolean) => void };
-type DeviceProps = SceneProps & { shot: RefObject<Shot>; onReady: (render: () => void) => void; request: () => void; onSlow: (sharpness: number) => void };
+type DeviceProps = SceneProps & { shot: RefObject<Shot>; onFrame: (screen: number[]) => void; onReady: (render: () => void) => void; request: () => void; onSlow: (sharpness: number) => void };
 
-function Device({ shot: current, onDrawn, onReady, request, onSlow }: DeviceProps) {
+function Device({ shot: current, onFrame, onDrawn, onReady, request, onSlow }: DeviceProps) {
   const { scene } = useLoader(GLTFLoader, MODEL);
   // A bitmap arrives decoded; an ordinary image would be decoded as it is first drawn.
-  const art = useLoader(THREE.ImageBitmapLoader, ART);
-  const laptop = useMemo(() => buildLaptop(scene, new THREE.CanvasTexture(art)), [scene, art]);
+  const [art, hub] = useLoader(THREE.ImageBitmapLoader, [ART, HUB]);
+  const laptop = useMemo(() => buildLaptop(scene, new THREE.CanvasTexture(art), new THREE.CanvasTexture(hub)), [scene, art, hub]);
   const renderer = useThree(state => state.gl);
   const get = useThree(state => state.get);
   const size = useThree(state => state.size);
@@ -193,7 +201,13 @@ function Device({ shot: current, onDrawn, onReady, request, onSlow }: DeviceProp
     p.atX += (p.x - p.atX) * ease;
     p.atY += (p.y - p.atY) * ease;
     if (Math.abs(p.x - p.atX) + Math.abs(p.y - p.atY) > .001) request();
-    laptop.pose(shot, shot.turn + p.atX * .3, shot.pitch + p.atY * .12);
+    // Hold still for the dive, or the picture taking over would not line up.
+    const loose = 1 - shot.face;
+    laptop.pose(shot, shot.turn + p.atX * .3 * loose, shot.pitch + p.atY * .12 * loose);
+    if (!loose) {
+      lens.updateMatrixWorld();
+      onFrame(laptop.frame(lens));
+    }
   });
   return <primitive object={laptop.root} />;
 }
@@ -201,11 +215,13 @@ function Device({ shot: current, onDrawn, onReady, request, onSlow }: DeviceProp
 export default function SystemScene({ onDrawn }: SceneProps) {
   const container = useRef<HTMLDivElement>(null);
   const shotRef = useRef<Shot>({
-    spread: 0, turn: TURN, pitch: .3, zoom: ZOOM, lift: 0, hello: 0, stage: 0, People: 0, Process: 0, Systems: 0,
+    spread: 0, turn: TURN, pitch: .3, zoom: ZOOM, lift: 0, hello: 0, stage: 0, face: 0, real: false, People: 0, Process: 0, Systems: 0,
   });
   const render = useRef(() => {});
   const wanted = useRef(false);
   const request = useCallback(() => { wanted.current = true; }, []);
+  const screen = useRef([.2, .1, .8, .6]);
+  const onFrame = useCallback((next: number[]) => { screen.current = next; }, []);
   const [smooth] = useState(smoothEdges);
   const [sharpness, setSharpness] = useState(() => !smooth ? 1.25 : window.matchMedia(PHONE).matches ? 2 : 1.5);
   const onReady = useCallback((next: () => void) => { render.current = next; }, []);
@@ -225,13 +241,17 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     const hero = el.closest<HTMLElement>(".masthead")!;
     const sculpture = el.closest<HTMLElement>(".sculpture")!;
     const paths = hero.querySelectorAll<SVGPathElement>(".hero-light path");
-    const playhead = { progress: 0 };
+    const wide = window.matchMedia("(min-width: 64rem)");
+    const playhead = { progress: 0, dive: 0 };
+    const dive = createDive(hero, sculpture, el);
+    dive.measure();
     // One clock, in order: ease the wheel, move the timeline, draw the result.
     const { lenis } = scroller;
     const scroll = () => scroller.lenis?.raf(frameTime());
     let track: ScrollTrigger | null = null;
     let story: gsap.core.Timeline | null = null;
     let shown = -1;
+    let posed = 0;
     const draw = () => {
       if (lenis && story && track?.end) {
         // Browsers round the page's position to whole pixels, which a turning
@@ -239,9 +259,20 @@ export default function SystemScene({ onDrawn }: SceneProps) {
         const at = gsap.utils.clamp(0, 1, (lenis.animatedScroll - track.start) / (track.end - track.start));
         if (at !== shown) story.progress(shown = at);
       }
-      if (!wanted.current) return;
-      wanted.current = false;
-      render.current();
+      // Compared here, because GSAP reports no change when a resize rewinds it.
+      if (playhead.progress !== posed) {
+        posed = playhead.progress;
+        follow(shot, posed);
+        shot.face = gsap.utils.clamp(0, 1, (posed - .88) / .1);
+        shot.real = posed > .8;
+        drawLight(paths, posed, wide.matches ? 1 : 2);
+        request();
+      }
+      if (wanted.current) {
+        wanted.current = false;
+        render.current();
+      }
+      dive.show(playhead.dive, screen.current);
     };
     scroller.driven = true;
     gsap.ticker.add(scroll);
@@ -256,19 +287,19 @@ export default function SystemScene({ onDrawn }: SceneProps) {
       };
       // With a wheel, draw() sets the position. Touch follows the page itself.
       const timeline = gsap.timeline({
-        onUpdate: request, paused: Boolean(lenis),
-        scrollTrigger: lenis ? undefined : { ...range, scrub: .15, invalidateOnRefresh: true },
+        // The laptop holds its pose during the dive, so there is nothing to redraw.
+        onUpdate: () => { if (playhead.progress < 1) request(); }, paused: Boolean(lenis),
+        scrollTrigger: lenis ? undefined : { ...range, scrub: .15, invalidateOnRefresh: true, onRefresh: dive.measure },
       });
       timeline.fromTo(playhead, { progress: 0 }, {
-        progress: 1, ease: "none", duration: 1, onUpdate: () => {
-          follow(shot, playhead.progress);
-          drawLight(paths, playhead.progress, desktop ? 1 : 2);
-        },
+        progress: 1, ease: "none", duration: 1,
       }, 0);
       // The path turns it once around while closed; then the parts come away.
       timeline.to(shot, { spread: 1, duration: .24, ease: "none" }, .23)
         .to(shot, { spread: 0, duration: .13, ease: "sine.in" }, .865)
-        .to(".scroll-hint", { autoAlpha: 0, duration: .05 }, 0);
+        .to(".scroll-hint", { autoAlpha: 0, duration: .05 }, 0)
+        .to(playhead, { dive: 1, duration: DIVE[1] - DIVE[0], ease: "sine.inOut" }, DIVE[0])
+        .to(playhead, { dive: 1, duration: END - DIVE[1] }, DIVE[1]);
       // People: the dashboard floats out. Process: over the keys. Systems: the lid
       // shuts and floats back, uncovering the board and fans.
       const rows = gsap.utils.toArray<HTMLElement>(".layer-row", hero);
@@ -280,6 +311,7 @@ export default function SystemScene({ onDrawn }: SceneProps) {
         if (i < 2 || !desktop) timeline.to(rows[i], { "--on": 0, duration: .035 }, at + .115);
       });
       if (desktop) {
+        const centre = () => hero.clientWidth / 2 - sculpture.offsetLeft - el.clientWidth / 2;
         gsap.set(".hero-veil", { x: 0, xPercent: -36 });
         // Uncover the full width of the moving light only while the copy is away.
         timeline.to(".hero-veil", { xPercent: -98, duration: .1 }, .04)
@@ -288,20 +320,20 @@ export default function SystemScene({ onDrawn }: SceneProps) {
           .to(el, { scale: 1, duration: .17, ease: "sine.inOut" }, .28)
           .to(".hero-exit", { autoAlpha: 0, y: -65, duration: .09 }, .005)
           .to(el, {
-            x: () => hero.clientWidth / 2 - sculpture.offsetLeft - el.clientWidth / 2,
+            x: centre,
             duration: .13, ease: "sine.inOut",
           }, .02)
           .to(el, { x: 0, duration: .17, ease: "sine.inOut" }, .28)
           .fromTo(rows, { autoAlpha: 0, y: 36 }, { autoAlpha: 1, y: 0, stagger: .025, duration: .06 }, .39)
-          .to(rows, { "--on": 1, duration: .05 }, .88)
-          .to(rows, { y: -20, stagger: .02, duration: .1 }, .88);
+          .to(rows, { autoAlpha: 0, y: -36, stagger: .015, duration: .06 }, .87)
+          // Centre stage for the dive.
+          .to(".hero-veil", { xPercent: -98, duration: .1 }, .89)
+          .to(el, { x: centre, duration: .12, ease: "sine.inOut" }, .88);
       } else {
-        // The copy steps aside for the story and is back before the page moves on.
+        // The copy steps aside for the story.
         gsap.set(rows, { visibility: "visible" });
         timeline.to(".hero-copy", { autoAlpha: 0, y: -36, duration: .08 }, .01)
-          .to(shot, { stage: 1, duration: .16, ease: "power2.inOut" }, .02)
-          .to(shot, { stage: 0, duration: .12, ease: "power2.inOut" }, .87)
-          .to(".hero-copy", { autoAlpha: 1, y: 0, duration: .07 }, .925);
+          .to(shot, { stage: 1, duration: .16, ease: "power2.inOut" }, .02);
       }
       if (lenis) {
         story = timeline;
@@ -311,11 +343,14 @@ export default function SystemScene({ onDrawn }: SceneProps) {
             // Run to the end once, so every step is measured now and not mid-scroll.
             timeline.progress(0, true).invalidate().progress(1, true);
             shown = -1;
+            dive.measure();
           },
         });
       }
       return () => {
         track = story = null;
+        playhead.dive = 0;
+        dive.show(0, screen.current);
         hero.classList.remove("is-animated");
       };
     }, hero);
@@ -340,7 +375,7 @@ export default function SystemScene({ onDrawn }: SceneProps) {
         camera={{ position: [0, 0, 10.6], fov: 26, near: 2, far: 40 }}
         gl={{ antialias: smooth, alpha: true, toneMapping: THREE.NeutralToneMapping, powerPreference: "default" }}>
         <directionalLight position={[-4, 7, 4]} intensity={1.1} color="#e4ebff" />
-        <Suspense fallback={null}><Device shot={shotRef} onDrawn={appear} onReady={onReady} request={request} onSlow={setSharpness} /></Suspense>
+        <Suspense fallback={null}><Device shot={shotRef} onFrame={onFrame} onDrawn={appear} onReady={onReady} request={request} onSlow={setSharpness} /></Suspense>
       </Canvas>
     </div>
   );

@@ -1,4 +1,5 @@
 import { AmberLight } from "@/components/hero/AmberLight";
+import Image from "next/image";
 import Link from "next/link";
 import { HeroScene } from "@/components/hero/HeroScene";
 import { SectionObjects } from "@/components/hero/SectionObjects";
@@ -108,6 +109,13 @@ export default function Home() {
               <div><strong>{title}</strong><p>{detail}</p></div>
             </div>
           ))}
+        </div>
+        {/* The end of the scroll story: through the laptop's screen, into the work. */}
+        <div className="hero-dive" aria-hidden="true">
+          <Image src="/models/hub.webp" alt="" width={1920} height={1200} unoptimized loading="lazy" />
+          <div className="hero-dive-shade">
+            <p className="shell"><strong>{featuredProjects[0].name}</strong>{featuredProjects[0].type}</p>
+          </div>
         </div>
         </div>
       </section>
