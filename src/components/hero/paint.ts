@@ -43,7 +43,7 @@ float speck(vec2 p) {
 }
 float strokes(float fine) {
   vec2 p = vec2(vGrain.x * fine * .012, (vGrain.y + vGrain.z) * fine);
-  float seen = 1.0 - smoothstep(.3, .75, fwidth(p.y));
+  float seen = 1.0 - smoothstep(.4, 1.0, fwidth(p.y));
   if (seen <= 0.0) return 0.0;
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
@@ -62,7 +62,7 @@ float pits(float fine) {
 }
 `;
 const BRUSHED = (where: string) => `
-float line = brush > .5 && ${where} ? .6 * strokes(24.0) + strokes(52.0) : 0.0;
+float line = brush > .5 && ${where} ? .5 * strokes(44.0) + strokes(92.0) : 0.0;
 diffuseColor.rgb *= 1.0 + .2 * line;`;
 
 export const clamp = (value: number) => Math.min(1, Math.max(0, value));

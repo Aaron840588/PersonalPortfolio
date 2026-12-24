@@ -256,7 +256,8 @@ def deck():
     slab(1.24, .74, .006, "Glass", (0, -.75, .0205), r=.055, bevel=.001, steps=5)
     slab(1.225, .725, .007, "Shell", (0, -.75, .0212), r=.05, bevel=.002, steps=5)
     # A soft metal edge around the trackpad, wide enough not to break into dashes.
-    tube([(x, y - .75, .0215) for x, y in rim(1.232, .732, .052, 5)], .0082, "Steel", 4, closed=True)
+    # It stays clear of the pad, or its shadow would darken the whole surface.
+    tube([(x, y - .75, .0215) for x, y in rim(1.245, .745, .058, 5)], .0082, "Steel", 4, closed=True)
     slab(.46, .03, .012, "Inner", (0, -D / 2 + .012, .017), r=.014, bevel=.003, steps=3)
     tube([(-1.2, D / 2 - .045, .02), (1.2, D / 2 - .045, .02)], .032, "Inner", 14)
     for x in (-1.22, 1.22):
