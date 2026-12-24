@@ -23,3 +23,28 @@ export function chase(item: Chase, goal: number, time: number, step: number, lim
   } else item.value = next;
   return item.value === goal;
 }
+
+/**
+ * How every part travels: it gathers speed, glides, and settles 2% past its
+ * place. Nearly even both ways, so parts neither jump out nor slam shut.
+ */
+export const settle = (t: number) => t * t * (3 - 2 * t + 6 * t * (1 - t) ** 2);
+
+/**
+ * Turns the time of each frame, in milliseconds, into the seconds to move on by.
+ * One late frame must not become a leap, but a device that is always slow has to
+ * keep real time, or everything would play in slow motion on it.
+ */
+export function stepper() {
+  let before = -Infinity;
+  let usual = 1 / 60;
+  return (now: number) => {
+    const gap = (now - before) / 1000;
+    before = now;
+    // Nothing was drawn for a while, so this is the first frame of a new movement.
+    if (gap > .4) return 1 / 60;
+    const step = Math.min(gap, Math.max(.05, usual * 1.3));
+    usual += (gap - usual) * .25;
+    return Math.max(.001, step);
+  };
+}

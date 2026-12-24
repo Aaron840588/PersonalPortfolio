@@ -27,20 +27,21 @@ type Spot = [number, number];
  * Where every part goes: when simply apart, then while each layer is presented.
  * The other parts close ranks so the one being described gets the room.
  * `late` is when it leaves, from 0 (first) to 1 (last).
+ * Below the deck the lowest part leaves first, or the others would fall through it.
  */
 const parts: Record<string, Place> = {
-  Lid: { layer: "People", late: 0, apart: [1.42, -.5], People: [1.02, -.3], Process: [1.32, -1.38], Systems: [1.66, -.86] },
+  Lid: { layer: "People", late: 0, apart: [1.42, -.5], People: [1.02, -.3], Process: [1.32, -1.38], Systems: [1.71, -.86] },
   // Leaves with the lid, or it would pass through it.
-  Panel: { layer: "People", late: 0, apart: [1.42, -.5], People: [1.02, -.3], Process: [1.32, -1.38], Systems: [1.66, -.86] },
-  Keys: { layer: "Process", late: .22, apart: [.42, 0], People: [-.5, -.1], Process: [.2, .08], Systems: [1.5, -.86] },
+  Panel: { layer: "People", late: 0, apart: [1.42, -.5], People: [1.02, -.3], Process: [1.32, -1.38], Systems: [1.71, -.86] },
+  Keys: { layer: "Process", late: .22, apart: [.42, 0], People: [-.5, -.1], Process: [.2, .08], Systems: [1.46, -.86] },
   Deck: { layer: "Process", late: .4, apart: [.12, 0], People: [-.62, -.1], Process: [-.06, .06], Systems: [1.46, -.86] },
   Switches: { layer: "Process", late: .4, apart: [.12, 0], People: [-.62, -.1], Process: [-.06, .06], Systems: [1.46, -.86] },
-  Cooling: { layer: "Systems", late: .55, apart: [-.22, 0], People: [-.84, -.1], Process: [-.62, 0], Systems: [.34, -.12] },
-  FanL: { layer: "Systems", late: .64, apart: [-.12, 0], People: [-.84, -.1], Process: [-.62, 0], Systems: [.52, -.12] },
-  FanR: { layer: "Systems", late: .72, apart: [-.12, 0], People: [-.84, -.1], Process: [-.62, 0], Systems: [.52, -.12] },
-  Board: { layer: "Systems", late: .82, apart: [-.55, 0], People: [-.94, -.1], Process: [-.68, 0], Systems: [-.16, -.12] },
-  Battery: { layer: "Systems", late: .9, apart: [-.68, 0], People: [-.98, -.1], Process: [-.72, 0], Systems: [-.3, .22] },
-  Base: { layer: "Systems", late: 1, apart: [-1, 0], People: [-1.1, -.1], Process: [-.8, 0], Systems: [-.86, 0] },
+  Cooling: { layer: "Systems", late: .85, apart: [-.22, 0], People: [-.84, -.1], Process: [-.62, 0], Systems: [.34, -.12] },
+  FanL: { layer: "Systems", late: .74, apart: [-.12, 0], People: [-.84, -.1], Process: [-.62, 0], Systems: [.52, -.12] },
+  FanR: { layer: "Systems", late: .8, apart: [-.12, 0], People: [-.84, -.1], Process: [-.62, 0], Systems: [.52, -.12] },
+  Board: { layer: "Systems", late: .62, apart: [-.55, 0], People: [-.94, -.1], Process: [-.68, 0], Systems: [-.16, -.12] },
+  Battery: { layer: "Systems", late: .55, apart: [-.68, 0], People: [-.98, -.1], Process: [-.72, 0], Systems: [-.3, .22] },
+  Base: { layer: "Systems", late: .4, apart: [-1, 0], People: [-1.1, -.1], Process: [-.8, 0], Systems: [-.86, 0] },
 };
 const order = ["Panel", "Keys", "Switches", "Deck", "Lid", "FanL", "FanR", "Cooling", "Battery", "Board", "Base"];
 /** Hidden while the laptop is closed up. */
@@ -149,9 +150,7 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: TH
     for (const { name, plan, object, level, move, glow, scale, home } of pieces) {
       // Nothing inside the closed case is worth drawing.
       object.visible = spread > 0 || !inside.has(name) || (name === "Switches" && hello > 0);
-      // Keep the release thresholds. Heavy panels settle with less rebound.
-      const travel = stagger(spread, plan.late);
-      const out = travel > 1 && name !== "Keys" ? 1 + (travel - 1) * .38 : travel;
+      const out = stagger(spread, plan.late);
       const focus = shot[plan.layer];
       // Parts answer one after another here too, which keeps the stack lively.
       const people = stagger(shot.People, plan.late, .5);
@@ -186,7 +185,8 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: TH
       if (name === "Base") base = object.position.y;
       if (name === "Deck") deck = object.position.y;
       if (name === "Keys") {
-        move.value = .9 * focus + .55 * hello;
+        // Back in their seats before the lid comes down over them.
+        move.value = .9 * focus * clamp(1 - 2 * shot.Systems) + .55 * hello;
         glow.value = .92 + .48 * focus + .6 * hello;
       }
       if (name === "Deck" || name === "Switches") glow.value = .7 + .5 * focus + .5 * hello;
