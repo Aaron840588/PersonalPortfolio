@@ -465,7 +465,9 @@ test("the skills panel connects each project to the skills it used", async ({ pa
   if (isMobile) await expect(panel.locator("svg")).toBeHidden();
   else await expect(panel.locator("svg path")).toHaveCount(5);
   // The same facts are available as text.
-  await expect(panel.locator("li", { hasText: "Firebase" })).toContainText("used in Pet-Care CRM");
+  await expect(panel.locator("li", { hasText: "Firebase" })).toContainText("used: Pet-Care CRM");
+  await panel.getByRole("button", { name: /School and my own PC/ }).click();
+  await expect.poll(lit).toEqual(["Windows 10/11", "Hardware diagnostics", "Driver management", "VirtualBox", "Linux fundamentals", "PC assembly"]);
 });
 
 test("internship sheets stack beside their text and never cover it", async ({ page, isMobile }) => {

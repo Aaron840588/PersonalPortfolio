@@ -24,8 +24,8 @@ function route(points: Point[], radius = 13) {
 }
 
 /**
- * The skills as a rack of network ports. Picking a project runs a cable to
- * every skill it used; the same facts are in the page as text.
+ * The skills as a rack of network ports. Picking a place runs a cable to
+ * every skill used there; the same facts are in the page as text.
  */
 export function PatchPanel({ units, sources }: { units: readonly Unit[]; sources: readonly Source[] }) {
   const [picked, setPicked] = useState(0);
@@ -63,7 +63,7 @@ export function PatchPanel({ units, sources }: { units: readonly Unit[]; sources
 
   return (
     <div ref={panel} className="patch" data-draw="">
-      <div className="patch-sources" role="group" aria-label="Show the skills used in">
+      <div className="patch-sources" role="group" aria-label="Show where each skill was used">
         {sources.map((item, i) => (
           <button key={item.name} type="button" aria-pressed={i === picked} onClick={() => setPicked(i)}>
             <span><strong>{item.name}</strong><small>{item.type}</small></span>
@@ -89,7 +89,7 @@ export function PatchPanel({ units, sources }: { units: readonly Unit[]; sources
                   <li key={item} data-live={source.uses.includes(item) || undefined}>
                     <i className="jack" aria-hidden="true" />
                     {item}
-                    {used.length ? <span className="sr-only"> (used in {used.join(", ")})</span> : null}
+                    {used.length ? <span className="sr-only"> (used: {used.join(", ")})</span> : null}
                   </li>
                 );
               })}

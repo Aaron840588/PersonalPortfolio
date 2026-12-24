@@ -36,7 +36,7 @@ const capabilityGroups = [
   },
 ] as const;
 
-/** Only skills that the project pages or the internship summary mention. */
+/** Only skills backed by the project pages, the internship summary, or Aaron's own account. */
 const skillSources: readonly Source[] = [
   {
     name: featuredProjects[0].name,
@@ -52,6 +52,11 @@ const skillSources: readonly Source[] = [
     name: "MIS internship",
     type: primaryExperience.organization,
     uses: ["Requirements", "Process flows", "Functional specifications", "UAT", "QA"],
+  },
+  {
+    name: "School and my own PC",
+    type: "Hands-on practice",
+    uses: capabilityGroups[0].items,
   },
 ];
 

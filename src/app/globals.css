@@ -655,7 +655,7 @@
 .patch-cables { display: none; }
 
 @media (min-width: 48rem) {
-  .patch-sources { grid-template-columns: repeat(3, 1fr); }
+  .patch-sources { grid-template-columns: repeat(2, 1fr); }
   .patch-unit { padding-inline: 1.5rem; }
   .patch-unit ul { grid-template-columns: repeat(3, 1fr); }
 }
