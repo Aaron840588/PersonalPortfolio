@@ -6,6 +6,7 @@ type Part = {
   object: THREE.Object3D; home: THREE.Vector3;
   level: { value: number }; glow: { value: number }; move: { value: number }; wake: { value: number };
   wave: { value: THREE.Vector3 };
+  grit: { value: number }; brush: { value: number };
   scale: number;
 };
 type Pose = {
@@ -20,6 +21,8 @@ export type Act = {
   /** How much the camera tilts and backs away once the object is apart. */
   lean: number; away: number;
   art?: string;
+  /** Strength of the fine grain, and of the brushed lines. */
+  grit?: number; brush?: number;
   /** Drawn first, because these cover the rest. */
   first?: RegExp;
   pose: (part: (name: string) => Part, shot: Pose) => void;
@@ -32,7 +35,7 @@ const units = [0, 1, 2, 3];
 
 /** Drawers slide out like stairs, the drives pop forward and the lights come on. */
 const server: Act = {
-  front: -.55, far: 8.6, tilt: .26, lift: 0, lean: .26, away: 2.7, first: /^(Top|Drives)/,
+  front: -.55, far: 8.6, tilt: .26, lift: 0, lean: .26, away: 2.7, first: /^(Top|Drives)/, grit: .22, brush: 1,
   pose(part, { open, at }) {
     const lid = part("Top");
     lid.object.position.y = lid.home.y + .5 * stagger(open, 0);
@@ -157,6 +160,7 @@ export function rig(model: THREE.Object3D, act: Act, art: THREE.Texture | null) 
     const part: Part = {
       object, home: object.position.clone(), level: { value: 1 }, glow: { value: .9 }, move: { value: 0 }, wake: { value: 1 },
       wave: { value: new THREE.Vector3() }, scale: 1,
+      grit: { value: act.grit ?? 0 }, brush: { value: act.brush ?? 0 },
     };
     object.traverse(mesh => {
       if (!(mesh instanceof THREE.Mesh)) return;
