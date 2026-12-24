@@ -45,7 +45,6 @@ const parts: Record<string, Place> = {
 const order = ["Panel", "Keys", "Switches", "Deck", "Lid", "FanL", "FanR", "Cooling", "Battery", "Board", "Base"];
 /** Hidden while the laptop is closed up. */
 const inside = new Set(["Switches", "Cooling", "FanL", "FanR", "Board", "Battery"]);
-const layers = ["People", "Process", "Systems"] as const;
 // How far the lid leans back: as an open laptop, apart, and in each presentation.
 const LEAN = { open: -.3, apart: -.8, People: -.34, Process: -1.16, Systems: 1.54 };
 /** Hinge to the middle of the lid. */
@@ -67,7 +66,13 @@ function display(art: THREE.Texture, hub: THREE.Texture, real: { value: number }
     shader.fragmentShader = "uniform float level;\nuniform float glow;\nuniform sampler2D hub;\nuniform float real;\nvarying float vCard;\n" + shader.fragmentShader
       .replace("#include <map_fragment>", `
         if (real > .5 && vCard > .001) discard;
-        diffuseColor *= real > .5 ? texture2D(hub, vMapUv * vec2(1.6, 2.56)) : texture2D(map, vMapUv);`)
+        vec2 screenUV = vMapUv * vec2(1.6, 2.56);
+        diffuseColor *= real > .5 ? texture2D(hub, screenUV) : texture2D(map, vMapUv);
+        // Soft diagonal reflection confined to the glass, never the real demo.
+        if (real < .5 && vCard < .001) {
+          float shine = 1.0 - smoothstep(0.0, .43, abs(screenUV.x + .38 * screenUV.y - .32));
+          diffuseColor.rgb += vec3(.016, .025, .042) * shine * shine;
+        }`)
       .replace("#include <opaque_fragment>", "if (real < .5) outgoingLight *= level * glow;\n#include <opaque_fragment>")
       .replace("#include <tonemapping_fragment>", "vec3 plain = gl_FragColor.rgb;\n#include <tonemapping_fragment>\nif (real > .5) gl_FragColor.rgb = plain;");
   };
@@ -109,8 +114,8 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: TH
       const drive = { level, move, glow };
       const material = kind === "Screen" ? display(atlas, hub, real, drive) : surface(kind, name.startsWith("Fan"), atlas, drive);
       if (kind === "Art" && material instanceof THREE.MeshStandardMaterial) {
-        material.metalness = name === "Deck" ? .92 : .15;
-        material.roughness = name === "Deck" ? .35 : .5;
+        material.metalness = name === "Deck" ? .84 : .22;
+        material.roughness = name === "Deck" ? .41 : .46;
       }
       if (kind === "Screen") {
         scale = part.scale.x;
@@ -136,32 +141,38 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: TH
     real.value = Number(shot.real);
     root.rotation.set(pitch, turn, 0);
     body.position.set(0, -.98 + .9 * spread + shot.lift, .28 * (1 - spread));
-    const most = Math.max(...layers.map(name => shot[name]));
-    const heights: Record<string, number> = {};
+    const most = Math.max(shot.People, shot.Process, shot.Systems);
+    let deck = 0, base = 0;
     for (const { name, plan, object, level, move, glow, scale, home } of pieces) {
       // Nothing inside the closed case is worth drawing.
       object.visible = spread > 0 || !inside.has(name) || (name === "Switches" && hello > 0);
-      const out = stagger(spread, plan.late);
+      // Keep the release thresholds. Heavy panels settle with less rebound.
+      const travel = stagger(spread, plan.late);
+      const out = travel > 1 && name !== "Keys" ? 1 + (travel - 1) * .38 : travel;
       const focus = shot[plan.layer];
       // Parts answer one after another here too, which keeps the stack lively.
-      const share = layers.map(layer => stagger(shot[layer], plan.late, .5));
-      const rest = 1 - share[0] - share[1] - share[2];
-      const [y, z] = [0, 1].map(axis => plan.apart[axis] * rest
-        + layers.reduce((sum, layer, i) => sum + plan[layer][axis] * share[i], 0));
-      level.value = 1 + .12 * focus - .5 * (most - focus);
+      const people = stagger(shot.People, plan.late, .5);
+      const process = stagger(shot.Process, plan.late, .5);
+      const systems = stagger(shot.Systems, plan.late, .5);
+      const rest = 1 - people - process - systems;
+      const y = plan.apart[0] * rest + plan.People[0] * people + plan.Process[0] * process + plan.Systems[0] * systems;
+      const z = plan.apart[1] * rest + plan.People[1] * people + plan.Process[1] * process + plan.Systems[1] * systems;
+      // The deck shades the internals until the stack opens up.
+      const shade = inside.has(name) ? .28 * (1 - clamp(spread)) : 0;
+      level.value = 1 + .2 * focus - .44 * (most - focus) - shade;
       if (plan.layer === "People") {
-        const apart = LEAN.apart * rest + layers.reduce((sum, layer, i) => sum + LEAN[layer] * share[i], 0);
+        const apart = LEAN.apart * rest + LEAN.People * people + LEAN.Process * process + LEAN.Systems * systems;
         const lean = LEAN.open + (apart - LEAN.open) * out;
         object.rotation.x = lean;
         // Placed by its middle, so it stays centred however far it leans.
         const [cy, cz] = [y - HALF * Math.cos(lean), z - HALF * Math.sin(lean)];
         // The display slides out along its own face, ahead of the lid.
-        const away = name === "Panel" ? .22 * out * (1 - share[2]) + .3 * share[0] : 0;
+        const away = name === "Panel" ? .22 * out * (1 - systems) + .3 * people : 0;
         object.position.set(0,
           home.y + (cy - home.y) * out - away * Math.sin(lean),
           home.z + (cz - home.z) * out + away * Math.cos(lean));
         if (name === "Panel") {
-          move.value = (.01 + .1 * out * (1 - share[2]) + .5 * focus + .3 * hello) / scale;
+          move.value = (.01 + .1 * out * (1 - systems) + .5 * focus + .3 * hello) / scale;
           glow.value = .92 + .1 * focus;
         }
         continue;
@@ -169,19 +180,20 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: TH
       object.position.copy(home);
       object.position.y += y * out;
       object.position.z += z * out;
-      heights[name] = object.position.y;
+      if (name === "Base") base = object.position.y;
+      if (name === "Deck") deck = object.position.y;
       if (name === "Keys") {
         move.value = .9 * focus + .55 * hello;
-        glow.value = .8 + .6 * focus + .8 * hello;
+        glow.value = .92 + .48 * focus + .6 * hello;
       }
       if (name === "Deck" || name === "Switches") glow.value = .7 + .5 * focus + .5 * hello;
-      if (name === "FanL" || name === "FanR") object.rotation.y = (name === "FanL" ? 1 : -1) * (shot.turn * 4 + focus * 4);
+      if (name === "FanL" || name === "FanR") object.rotation.y = (name === "FanL" ? 1 : -1) * (shot.turn * 3 + shot.Systems * 5.5);
       if (plan.layer === "Systems") glow.value = .7 + .5 * focus;
     }
     const apart = clamp(spread * 2 - 1) * (1 - most);
     lines.visible = apart > .01;
-    lines.position.y = heights.Base;
-    lines.scale.y = Math.max(.001, heights.Deck - heights.Base);
+    lines.position.y = base;
+    lines.scale.y = Math.max(.001, deck - base);
     (lines.material as THREE.LineBasicMaterial).opacity = .55 * apart;
   }
 

@@ -44,10 +44,16 @@ const server: Act = {
       const unit = part(`Unit${i}`);
       unit.object.position.z = unit.home.z + slide;
       unit.wake.value = lit;
+      // A brief power-on pulse follows each row as the sled clears its bay.
+      const check = smooth(.12, .55, out) * (1 - smooth(.55, .98, out));
+      unit.glow.value = .85 + .65 * check;
+      unit.level.value = 1 - .12 * (1 - out);
       if (i === 2) continue;
       const drives = part(`Drives${i}`);
       drives.object.position.z = drives.home.z + slide;
       drives.wake.value = lit;
+      drives.glow.value = unit.glow.value;
+      drives.level.value = 1 + .14 * out;
       drives.wave.value.set(0, 0, .3 / drives.scale);
       drives.move.value = clamp(open * 1.7 - .7 + .1 * i);
     }
@@ -60,13 +66,16 @@ const BOX = { x: -.66, y: .32, step: .42 };
 const clipboard: Act = {
   front: -.42, far: 8.8, tilt: .14, lift: 0, lean: .04, away: .9, art: "/models/clipboard-art.webp",
   pose(part, { open, at }) {
-    part("Clip").object.rotation.x = -.62 * stagger(open, 0, .6);
+    const clip = part("Clip");
+    clip.object.rotation.x = -.62 * stagger(open, 0, .6);
+    clip.level.value = 1 + .25 * open;
     // The last page travels furthest, so all three can be read.
     [[-.5, -.12, .95, .05], [.42, .12, .52, -.05], [.98, .3, .12, -.13]].forEach(([x, y, z, roll], i) => {
       const { object, home } = part(`Sheet${i}`);
       const out = stagger(open, .15 + .2 * i);
       object.position.set(home.x + x * out, home.y + y * out, home.z + z * out);
       object.rotation.z = roll * out;
+      part(`Sheet${i}`).level.value = 1 - i * (.13 - .07 * open);
     });
     const page = part("Sheet0").object;
     const write = smooth(.3, .72, at) * 4;
@@ -76,6 +85,7 @@ const clipboard: Act = {
       const done = clamp((write - i - .45) * 2.2);
       const size = done ? Math.max(.001, stagger(done, 0, 0)) : 0;
       tick.object.visible = size > 0;
+      tick.object.rotation.copy(page.rotation);
       tick.object.scale.setScalar(size || 1);
       // Ticks are drawn on the first page and travel with it.
       tick.object.position.copy(tick.home).sub(part("Sheet0").home).applyEuler(page.rotation).add(page.position);
@@ -86,14 +96,17 @@ const clipboard: Act = {
     const row = step + smooth(.72, 1, along) * (step < 3 ? 1 : 0);
     const touch = smooth(.12, .4, along) * (1 - smooth(.66, .9, along));
     const active = smooth(.24, .32, at) * (1 - smooth(.74, .84, at));
+    // Follow the two ink strokes in tools/objects.py, then lift for the next row.
+    const down = smooth(.2, .39, along);
+    const up = smooth(.39, .68, along);
     const tip = new THREE.Vector3(
-      BOX.x + .05 + .09 * Math.sin(along * Math.PI * 3) * touch,
-      BOX.y + .12 - BOX.step * row + .05 * Math.cos(along * Math.PI * 3) * touch,
+      BOX.x + (-.08 + .06 * down + .11 * up) * touch,
+      BOX.y + .12 - BOX.step * row + (.01 - .07 * down + .13 * up) * touch,
       .04 + .3 * (1 - touch),
     ).applyEuler(page.rotation).add(page.position);
     // Resting place: clipped along the right edge of the board.
     pen.position.set(mix(1.02, tip.x, active), mix(-1.0, tip.y, active), mix(.2, tip.z, active) + .5 * Math.sin(active * Math.PI));
-    pen.rotation.set(.75 * active, 0, mix(.12, -.62, active));
+    pen.rotation.set((.75 + .08 * touch) * active, 0, mix(.12, -.62, active));
   },
 };
 
@@ -107,7 +120,11 @@ const headset: Act = {
         const { object, home } = part(name + side);
         object.position.x = home.x + sign * x * stagger(open, late);
       }
-      part("Cap" + side).glow.value = mix(.75, 1.1, open);
+      // Swivel only after the pads clear the drivers. Both return to their seats.
+      const clear = smooth(.72, 1, open);
+      part("Cushion" + side).object.rotation.y = sign * .22 * clear;
+      part("Driver" + side).level.value = 1 + .32 * clear;
+      part("Cap" + side).glow.value = mix(.75, 1.2, open);
     }
     const band = part("Band");
     band.object.position.y = band.home.y + .3 * stagger(open, .2);
@@ -146,7 +163,7 @@ export function rig(model: THREE.Object3D, act: Act, art: THREE.Texture | null) 
       const material = surface(mesh.material.name, false, art!, part);
       if (mesh.material.name === "Art") {
         material.metalness = 0;
-        material.roughness = .8;
+        material.roughness = .94;
       }
       // Compact meshes are stored scaled, so distances in the shader are too.
       part.scale = mesh.scale.x;

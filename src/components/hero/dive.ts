@@ -22,7 +22,8 @@ export function createDive(hero: HTMLElement, sculpture: HTMLElement, canvas: HT
   let seat = { x: 0, y: 0 };
   let view = { x: 0, y: 0, width: 1, height: 1 };
   let goal = { x: 0, y: 0, width: 1 };
-  let last = "";
+  let last = -1;
+  let lastScreen: number[] | undefined;
 
   /** Reads the layout. Only call this when the size of the window changes. */
   function measure() {
@@ -36,19 +37,20 @@ export function createDive(hero: HTMLElement, sculpture: HTMLElement, canvas: HT
     view = { x: phone ? seat.x + canvas.offsetLeft : (base.width - canvas.offsetWidth) / 2, y: seat.y + canvas.offsetTop, width: canvas.offsetWidth, height: canvas.offsetHeight };
     // Phones are too narrow for the whole page: fill the top and show its main column.
     const bar = 4 * parseFloat(getComputedStyle(document.documentElement).fontSize);
-    const height = (shade.offsetHeight - bar) * (phone ? .62 : 1);
+    const height = (shade.offsetHeight - bar) * (phone ? .68 : 1);
     const width = Math.max(base.width, height * RATIO) * OVER;
     const spare = width - base.width;
-    goal = { x: -Math.min(spare, phone ? width * .185 : spare / 2), y: bar - width / RATIO * .02, width };
+    goal = { x: -Math.min(spare, phone ? width * .193 : spare / 2), y: bar - width / RATIO * .02, width };
     picture.style.width = `${width}px`;
-    last = "";
+    last = -1;
   }
 
   /** `screen` is where the display sits in the canvas: left, top, right, bottom. */
   function show(progress: number, screen: number[]) {
-    const now = progress > 0 ? `${progress} ${screen}` : "off";
-    if (now === last) return;
-    last = now;
+    // The camera supplies a new rectangle on resize. Idle ticks allocate nothing.
+    if (progress === last && (progress === 0 || screen === lastScreen)) return;
+    last = progress;
+    lastScreen = screen;
     layer.style.visibility = progress > 0 ? "visible" : "hidden";
     if (progress <= 0) {
       sculpture.style.transform = sculpture.style.opacity = "";
@@ -60,7 +62,8 @@ export function createDive(hero: HTMLElement, sculpture: HTMLElement, canvas: HT
     };
     // Equal steps multiply the size by the same amount, as walking closer does.
     const width = start.width * (goal.width / start.width) ** progress;
-    const share = (width - start.width) / (goal.width - start.width);
+    const distance = goal.width - start.width;
+    const share = Math.abs(distance) < .01 ? progress : (width - start.width) / distance;
     const x = start.x + (goal.x - start.x) * share;
     const y = start.y + (goal.y - start.y) * share;
     const grow = width / start.width;
@@ -68,8 +71,10 @@ export function createDive(hero: HTMLElement, sculpture: HTMLElement, canvas: HT
     picture.style.opacity = `${ramp(0, .02, progress)}`;
     sculpture.style.transform = `translate(${x - (start.x - seat.x) * grow - seat.x}px, ${y - (start.y - seat.y) * grow - seat.y}px) scale(${grow})`;
     sculpture.style.opacity = `${1 - ramp(.5, .92, progress)}`;
-    shade.style.opacity = `${ramp(.72, 1, progress)}`;
-    caption.style.opacity = `${ramp(.88, 1, progress)}`;
+    shade.style.opacity = `${ramp(.58, .95, progress)}`;
+    const reveal = ramp(.72, .98, progress);
+    caption.style.opacity = `${reveal}`;
+    caption.style.transform = `translateY(${(1 - reveal) * 16}px)`;
   }
 
   return { measure, show };

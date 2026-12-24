@@ -48,7 +48,7 @@ export function surface(kind: string, thin: boolean, art: THREE.Texture, drive: 
     material.emissiveMap = art;
     material.emissive.set("#fff");
     material.color.setRGB(.02, .024, .034);
-    material.roughness = .46;
+    material.roughness = .68;
   }
   material.customProgramCacheKey = () => `laptop-${kind}`;
   material.onBeforeCompile = shader => {
@@ -58,7 +58,7 @@ export function surface(kind: string, thin: boolean, art: THREE.Texture, drive: 
       vPaint = uv;
       vExtra = uv1;
       ${kind === "Keys" ? `float t = smoothstep(0.0, 1.0, abs(move) * 2.0 - uv1.y) - 1.0;
-      transformed.y += .16 * (1.0 + 2.9 * t * t * t + 1.9 * t * t);` : ""}
+      transformed.y += .16 * (1.0 + 2.45 * t * t * t + 1.45 * t * t);` : ""}
       ${kind === "Paint" ? `float w = smoothstep(0.0, 1.0, move * 2.0 - uv1.y) - 1.0;
       transformed += wave * (1.0 + 2.5 * w * w * w + 1.5 * w * w);` : ""}`);
     let code = shader.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight *= level;\n#include <opaque_fragment>");

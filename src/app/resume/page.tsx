@@ -15,7 +15,7 @@ export const metadata: Metadata = pageMetadata({
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section>
+    <section id={title.toLowerCase().replaceAll(" ", "-")}>
       <h2>{title}</h2>
       {children}
     </section>
@@ -57,6 +57,12 @@ export default function ResumePage() {
                 </li>
               ))}
             </ul>
+            <nav aria-label="Résumé sections" className="mt-4 flex flex-wrap gap-x-5 font-semibold">
+              <a className="py-3" href="#professional-experience">Experience</a>
+              <a className="py-3" href="#technical-skills">Skills</a>
+              <a className="py-3" href="#selected-projects">Projects</a>
+              <a className="py-3" href="#education">Education</a>
+            </nav>
           </header>
 
           <Part title="Professional summary">
