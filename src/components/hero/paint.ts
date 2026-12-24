@@ -112,7 +112,7 @@ export function surface(kind: string, thin: boolean, art: THREE.Texture, drive: 
       code = code
         .replace("#include <color_fragment>", "diffuseColor.rgb = vColor.rgb * vColor.rgb * (1.0 - .85 * vExtra.x);" + BRUSHED("vPaint.x > .93 && vPaint.y > .28") + `
           // Rough parts are foam, cloth or paper; the rest of the bare metal is powder coated.
-          float pit = grit > 0.0 && (vPaint.y > .7 || (vPaint.x > .85 && vPaint.x < .93)) ? grit * pits(30.0) : 0.0;
+          float pit = grit > 0.0 && (vPaint.y > .7 || (vPaint.x > .85 && vPaint.x < .93)) ? grit * pits(70.0) : 0.0;
           diffuseColor.rgb *= 1.0 + .5 * pit;`)
         .replace("#include <normal_fragment_maps>", "normal = normalize(normal + vAcross * line * .036);")
         .replace("#include <lights_fragment_maps>", "float near = vPaint.y < .1 ? 0.0 : .15;\n" + NEAR)

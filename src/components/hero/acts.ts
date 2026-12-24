@@ -115,7 +115,7 @@ const clipboard: Act = {
 
 /** Caps, speakers and cushions separate along one axis; the microphone swings down. */
 const headset: Act = {
-  front: -.82, far: 8.2, tilt: .2, lift: .1, lean: .08, away: 1.5,
+  front: -.82, far: 8.2, tilt: .2, lift: .1, lean: .08, away: 1.5, grit: 1.2,
   pose(part, { open, at }) {
     for (const [side, sign] of [["L", -1], ["R", 1]] as const) {
       const spread: [string, number, number][] = [["Cap", .6, 0], ["Cup", .2, .25], ["Driver", -.16, .5], ["Cushion", -.46, .75]];
