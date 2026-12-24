@@ -86,4 +86,4 @@ This document records the evidence used to shape Aaron Tagapan's portfolio. Tech
 
 Research produced the **Operations Ledger** direction: an editorial dark canvas with a systems-map motif, visible role language, early Gardenia evidence, two detailed operational case studies, restrained lime emphasis, and short factual captions. The implementation is server-first, uses narrow interactive islands, provides static fallbacks for every enhanced effect, and treats SEO and accessibility as part of the content architecture rather than a finishing layer.
 
-Evidence-specific publishing decisions are documented in [CONTENT_SOURCE.md](./CONTENT_SOURCE.md). The audience, hierarchy, and project narrative are documented in [PORTFOLIO_STRATEGY.md](./PORTFOLIO_STRATEGY.md).
+Evidence-specific publishing decisions are documented in [CONTENT_SOURCE.md](../../CONTENT_SOURCE.md). The audience, hierarchy, and project narrative are documented in [PORTFOLIO_STRATEGY.md](../../PORTFOLIO_STRATEGY.md).

@@ -17,14 +17,16 @@ Both demos use fictional records and reset on refresh. H+H Hub disables private 
 
 ## How the hero works
 
-The hero is a laptop running a small operations dashboard. Scroll to turn it once around and watch ten parts come away in sequence. It stops at each layer: the dashboard floats out of the screen for **people**, the keys rise in a wave for **process**, and the lid shuts to uncover the fans, circuit board and battery for **systems**. Then it closes up and opens on the real H+H Hub demo, and the page goes through the screen into the selected work. Phones get the same story with one caption at a time.
+The hero is a laptop running a small operations dashboard. Scroll to turn it once around and watch ten parts come away in sequence. It stops at each layer: the dashboard floats out of the screen for **people**, the keys rise in a wave for **process**, and the lid shuts to uncover the fans, circuit board and battery for **systems**. Then it closes up and opens on the real H+H Hub demo, and the page goes through the screen into the selected work. Phones get the same story with one caption at a time, and a phone held sideways shows the copy and the laptop side by side.
 
 - **Models** — [One Blender script](tools/laptop.py) builds the laptop and [another](tools/objects.py) the server, clipboard and headset. Soft shadows are baked into vertex colours, so each plain part of the laptop is a single draw call with no texture.
 - **Artwork** — [One image](tools/laptop-art.mjs) holds the dashboard, the key letters, the circuit board and the speaker grille.
 - **Hero** — [The laptop's parts](src/components/hero/laptop.ts) and [its scroll timeline](src/components/hero/SystemScene.tsx) use Three.js, React Three Fiber and GSAP. A frame is drawn only when you scroll or move the pointer, and slower devices drop to a lighter resolution.
 - **Through the screen** — [A sharp copy of the dashboard](src/components/hero/dive.ts) is laid exactly over the laptop's display, then both grow together. The 3D scene holds still meanwhile, so the browser only moves two layers.
+- **Motion** — The scroll sets a pose and [each part travels there](src/components/hero/chase.ts) at its own pace, so a hard flick never makes the laptop leap, and slow devices keep real time.
+- **Phones** — The laptop fills whatever height the headline and both buttons leave free, from an iPhone SE up, and every link has at least 44 px to tap. The 3D setup runs in small steps behind a still picture.
 - **Light** — [A small studio](src/components/hero/studio.ts) of soft boxes and strips, rendered once, gives the metal its reflections and bright outlines.
-- **Section objects** — [Three short acts](src/components/hero/acts.ts) share [one small canvas](src/components/hero/objects.ts). The server's drawers slide out and its lights come on, the clipboard's pages fan out while a pen ticks them off, and the headset comes apart around its speakers. Each makes one full turn as its section crosses the screen and opens around the middle of it.
+- **Section objects** — [Three short acts](src/components/hero/acts.ts) share [one small canvas](src/components/hero/objects.ts). The server's drawers slide out and its lights come on, the clipboard's pages fan out while a pen ticks them off, and the headset comes apart around its speakers. Each makes one full turn as its section crosses the screen, and is open around the middle of it, also when scrolling faster.
 - **Lower half** — [Three sheets of paperwork](src/components/home/Sheets.tsx) stack up beside the internship highlights, [a patch panel](src/components/home/PatchPanel.tsx) runs cables from each project, the internship and hands-on practice to the skills used there, and [a timeline](src/components/home/Timeline.tsx) puts school, internship and training on one scale. The stacking is plain CSS, and every fact is also in the page as text.
 - **Project pages** — [One sample record](src/data/walkthroughs.ts) runs through each system on [a cable of steps](src/components/projects/ProcessRun.tsx), with figures taken from the demo itself. [The screens](src/components/projects/ScreenTour.tsx) then zoom in on the part being talked about.
 - **Résumé** — [The page](src/data/resume.ts) repeats the PDF as text, and a test fails if the two differ.
@@ -91,8 +93,9 @@ node tools/trace-light.mjs path/to/Flow-Amber.mp4
 
 Vercel deploys `main` to [aarontagapan.vercel.app](https://aarontagapan.vercel.app/). GitHub Actions runs [quality checks](.github/workflows/quality.yml) for pull requests and pushes to `main`.
 
-- [Release notes](RELEASE_NOTES.md) and [validation results](VALIDATION_REPORT.md)
-- [Design tokens](src/app/globals.css) and [project content](src/data/projects.ts)
+- [Release notes](RELEASE_NOTES.md) and [latest test results](VALIDATION_REPORT.md)
+- [Design guide](design.md), [design tokens](src/app/globals.css) and [project content](src/data/projects.ts)
 - [Content sources](CONTENT_SOURCE.md) and [portfolio strategy](PORTFOLIO_STRATEGY.md)
+- [Archive](docs/archive/README.md) of documents about earlier versions
 
-Keep private records, production credentials, and unreviewed screenshots out of the repository. Older design research documents describe previous releases.
+Keep private records, production credentials, and unreviewed screenshots out of the repository.
