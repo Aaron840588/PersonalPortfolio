@@ -153,6 +153,22 @@ def board():
         slab(.05, .05, .03, "Steel", (.6, .4 + .075 * i, .024), r=.02, bevel=.006, steps=2)
         slab(.045, .045, .026, "Cell", (-.62, .4 + .075 * i, .022), r=.008, bevel=.004, steps=1)
     slab(.34, .06, .04, "Cell", (0, 1.0, .028), r=.008, bevel=.004, steps=1)
+    # Power coils beside each chip, with the winding showing on top.
+    for x, y in ((-.64, .9), (-.5, .93), (-.36, .93), (.2, .93), (.34, .93), (.48, .9)):
+        slab(.085, .085, .034, "Cell", (x, y, .026), r=.012, bevel=.006, steps=1)
+        lathe([(.016, .0435), (.021, .0465), (.028, .0465), (.032, .0435)], "Copper", (x, y, 0), steps=10)
+    # Tin capacitors: bright cans with a dark band.
+    for x, y in ((.66, .22), (.66, .3), (-.04, .42), (-.04, .5), (.12, .34)):
+        lathe([(0, .056), (.021, .056), (.026, .051), (.026, .02), (.03, .011)], "Steel", (x, y, 0), steps=10)
+        lathe([(.0265, .032), (.0268, .032), (.0268, .023), (.0265, .023)], "Cell", (x, y, 0), steps=10)
+    # Sockets where the keyboard, trackpad and fan cables plug in.
+    for x, y, w in ((-.2, .07, .26), (.16, .07, .3), (-1.1, -.01, .2), (1.1, -.01, .2)):
+        slab(w, .05, .022, "Inner", (x, y, .022), r=.005, bevel=.003, steps=1)
+        slab(w - .03, .014, .008, "Steel", (x, y - .012, .036), r=.003, bevel=.001, steps=1)
+    # Chip markings and a pin-one dot.
+    for i in range(4):
+        slab(.07, .008, .002, "Steel", (-.51 + .16 * i, .26, .0345), r=.002, bevel=.0005, steps=0)
+        slab(.045, .008, .002, "Steel", (-.52 + .16 * i, .24, .0345), r=.002, bevel=.0005, steps=0)
     for x, y in ((-.68, 1.03), (.68, 1.03), (-1.55, -.01), (1.55, -.01)):
         screw(x, y, .013, "Copper", .03)
 
@@ -160,11 +176,11 @@ def board():
 def blades(name, x):
     """A fan that spins about its own centre."""
     part(name, (x, .55, .012))
-    verts, faces, count = [], [], 23
+    verts, faces, count = [], [], 37
     for i in range(count):
         a, k = i * m.tau / count, len(verts)
         for t in range(5):
-            r, lean = .13 + .2 * t / 4, a + .62 * (t / 4) ** 1.4
+            r, lean = .13 + .2 * t / 4, a + .74 * (t / 4) ** 1.4
             for z in (-.02, .02):
                 verts.append((r * m.cos(lean), r * m.sin(lean), z))
         for t in range(4):
@@ -175,6 +191,9 @@ def blades(name, x):
     o.add(mesh, "Steel")
     lathe([(0, .03), (.09, .03), (.13, .018), (.135, -.02)], "Inner", steps=28)
     lathe([(.05, .0305), (.056, .034), (.066, .034), (.07, .0305)], "Light", steps=28)
+    # The hub's bearing cap, and a hoop that ties the blade tips together.
+    lathe([(0, .036), (.018, .036), (.024, .03)], "Steel", steps=12)
+    lathe([(.322, .021), (.331, .021)], "Inner", steps=40)
 
 
 def cooling():
@@ -202,7 +221,13 @@ def cooling():
         slab(w, .34, .014, "Copper", (x, .63, .017), r=.02, bevel=.004, steps=2)
         for dx in (-1, 1):
             for dy in (-1, 1):
-                screw(x + dx * (w / 2 - .035), .63 + dy * .135, .026, "Steel", .02)
+                # Sprung screws hold the cold plate flat against its chip.
+                px, py = x + dx * (w / 2 - .035), .63 + dy * .135
+                lathe([(.026, .024), (.026, .03), (.021, .032), (.026, .034), (.021, .037), (.021, .042)], "Steel", (px, py, 0), steps=10)
+                screw(px, py, .042, "Steel", .02)
+    # Brackets clamp both pipes to the plates.
+    for x in (-.42, -.18, .24, .44):
+        slab(.05, .27, .01, "Steel", (x, .63, .0565), r=.008, bevel=.003, steps=1)
 
 
 def deck():
@@ -229,6 +254,8 @@ def deck():
         tile(kx, ky, kw + .012, kd + .012, .0262, "Light")
     slab(1.24, .74, .006, "Glass", (0, -.75, .0205), r=.055, bevel=.001, steps=5)
     slab(1.225, .725, .007, "Shell", (0, -.75, .0212), r=.05, bevel=.002, steps=5)
+    # A polished edge around the trackpad catches the light.
+    tube([(x, y - .75, .0243) for x, y in rim(1.232, .732, .052, 5)], .0052, "Edge", 4, closed=True)
     slab(.46, .03, .012, "Inner", (0, -D / 2 + .012, .017), r=.014, bevel=.003, steps=3)
     tube([(-1.2, D / 2 - .045, .02), (1.2, D / 2 - .045, .02)], .032, "Inner", 14)
     for x in (-1.22, 1.22):
@@ -274,6 +301,8 @@ def panel():
     H, z = 2.26, 2.26 / 2 + .02
     part("Panel", (0, D / 2 - .045, .087))
     slab(W - .05, H - .05, .012, "Glass", (0, -.008, z), r=.145, bevel=.003, turn=UP, steps=8)
+    # The rubber seal that keeps the glass off the keys.
+    tube([(x, -.0145, y + z) for x, y in rim(W - .058, H - .058, .141, 6)], .0075, "Inner", 4, closed=True)
     lathe([(0, 0), (.012, 0), (.016, .001), (.02, 0)], "Steel", (0, -.0145, H - .045), turn=UP, steps=14)
     px = VIEW[0] / 1280
     top = z + .022 + VIEW[1] / 2
@@ -395,6 +424,10 @@ def art():
             body = rnd.choice(("Tan", "Chip", "Chip", "Tan", "Trace"))
             slab(a, b, .009, "Tin", (x, y, .004), r=.001, bevel=.0005, steps=1)
             slab(a * (.5 if flip else 1.02), b * (1.02 if flip else .5), .011, body, (x, y, .005), r=.001, bevel=.0005, steps=1)
+    # Stand-ins for the tall parts, so each one leaves a soft shadow around it.
+    for x, y, wide, deep in ([(-.3, .62, .44, .44), (.34, .62, .3, .3), (.42, .2, .46, .15), (0, 1.0, .34, .06), (-.2, .07, .26, .05), (.16, .07, .3, .05)]
+                       + [(-.51 + .16 * i, .22, .13, .2) for i in range(4)] + [(x, y, .085, .085) for x, y in ((-.64, .9), (-.5, .93), (-.36, .93), (.2, .93), (.34, .93), (.48, .9))]):
+        slab(wide, deep, .05, "Chip", (x, y, .025), r=.008, bevel=.001, steps=1)
     for x, y in ((-.68, 1.03), (.68, 1.03), (-1.55, -.01), (1.55, -.01), (-.02, .33), (.62, .86)):
         lathe([(0, .013), (.044, .013), (.044, 0)], "Gold", (x, y, 0), steps=24)
     for x, y, s in ((-.3, .62, .5), (.34, .62, .36)):

@@ -45,6 +45,8 @@ const parts: Record<string, Place> = {
 const order = ["Panel", "Keys", "Switches", "Deck", "Lid", "FanL", "FanR", "Cooling", "Battery", "Board", "Base"];
 /** Hidden while the laptop is closed up. */
 const inside = new Set(["Switches", "Cooling", "FanL", "FanR", "Board", "Battery"]);
+/** The parts cut from bare aluminium. */
+const brushed = new Set(["Lid", "Deck", "Base"]);
 // How far the lid leans back: as an open laptop, apart, and in each presentation.
 const LEAN = { open: -.3, apart: -.8, People: -.34, Process: -1.16, Systems: 1.54 };
 /** Hinge to the middle of the lid. */
@@ -107,11 +109,12 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: TH
     const level = { value: 1 };
     const move = { value: 0 };
     const glow = { value: 1 };
+    const brush = { value: Number(brushed.has(name)) };
     let scale = 1;
     object.traverse(part => {
       if (!(part instanceof THREE.Mesh)) return;
       const kind = part.material.name as string;
-      const drive = { level, move, glow };
+      const drive = { level, move, glow, brush };
       const material = kind === "Screen" ? display(atlas, hub, real, drive) : surface(kind, name.startsWith("Fan"), atlas, drive);
       if (kind === "Art" && material instanceof THREE.MeshStandardMaterial) {
         material.metalness = name === "Deck" ? .84 : .22;
