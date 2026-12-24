@@ -130,7 +130,7 @@ function Device({ shot: current, onFrame, onDrawn, onReady, request, onSlow }: D
     // Draw only when something moved: scrolling and the pointer both ask for a frame.
     onReady(() => advance(frameTime() / 1000, true, get()));
     const move = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse" || scrollY > innerHeight * 3.5) return;
+      if (event.pointerType !== "mouse" || current.current.face === 1 || scrollY > innerHeight * 3.5) return;
       pointer.current.x = event.clientX / innerWidth - .5;
       pointer.current.y = event.clientY / innerHeight - .5;
       request();
@@ -200,7 +200,7 @@ function Device({ shot: current, onFrame, onDrawn, onReady, request, onSlow }: D
     const ease = 1 - Math.exp(-Math.min(delta, .05) * 9);
     p.atX += (p.x - p.atX) * ease;
     p.atY += (p.y - p.atY) * ease;
-    if (Math.abs(p.x - p.atX) + Math.abs(p.y - p.atY) > .001) request();
+    if (shot.face < 1 && Math.abs(p.x - p.atX) + Math.abs(p.y - p.atY) > .001) request();
     // Hold still for the dive, or the picture taking over would not line up.
     const loose = 1 - shot.face;
     laptop.pose(shot, shot.turn + p.atX * .3 * loose, shot.pitch + p.atY * .12 * loose);
@@ -244,7 +244,6 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     const wide = window.matchMedia("(min-width: 64rem)");
     const playhead = { progress: 0, dive: 0 };
     const dive = createDive(hero, sculpture, el);
-    dive.measure();
     // One clock, in order: ease the wheel, move the timeline, draw the result.
     const { lenis } = scroller;
     const scroll = () => scroller.lenis?.raf(frameTime());
@@ -281,6 +280,7 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     media.add({ desktop: "(min-width: 64rem)", mobile: PHONE }, context => {
       const desktop = context.conditions?.desktop;
       hero.classList.add("is-animated");
+      dive.measure();
       const range = {
         trigger: hero, start: "top top",
         end: () => "+=" + (hero.offsetHeight - hero.firstElementChild!.clientHeight),
@@ -306,9 +306,9 @@ export default function SystemScene({ onDrawn }: SceneProps) {
       layers.forEach((name, i) => {
         const at = .47 + .14 * i;
         timeline.to(shot, { [name]: 1, duration: .06, ease: "sine.inOut" }, at)
-          .to(rows[i], { "--on": 1, duration: .04 }, at)
+          .to(rows[i], { "--on": 1, duration: .04 }, desktop ? at : at - .02)
           .to(shot, { [name]: 0, duration: .055, ease: "sine.inOut" }, at + .115);
-        if (i < 2 || !desktop) timeline.to(rows[i], { "--on": 0, duration: .035 }, at + .115);
+        if (i < 2 || !desktop) timeline.to(rows[i], { "--on": 0, duration: desktop ? .035 : .023 }, at + .115);
       });
       if (desktop) {
         const centre = () => hero.clientWidth / 2 - sculpture.offsetLeft - el.clientWidth / 2;

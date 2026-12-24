@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { FeaturedProject, SourcedClaim, Walkthrough } from "@/types/portfolio";
 import { SiteFooter } from "@/components/ui/SiteFooter";
@@ -38,6 +39,7 @@ export function CaseStudyPage({ project, nextProject }: CaseStudyPageProps) {
     },
   };
 
+  const [dashboard] = project.media;
   const walk: Walkthrough = walkthroughs[project.id as keyof typeof walkthroughs];
 
   const ext = { target: "_blank", rel: "noreferrer" } as const;
@@ -68,24 +70,21 @@ export function CaseStudyPage({ project, nextProject }: CaseStudyPageProps) {
     <>
       <main id="main-content">
         <DrawOnView />
-        <section aria-labelledby="case-title" className="relative isolate overflow-hidden pt-28 sm:pt-36">
+        <section aria-labelledby="case-title" className="relative isolate overflow-hidden pt-20 sm:pt-24">
           <div className="shell">
             <Link className="link inline-block py-2.5 text-[0.95rem] text-ink-2" href="/#work">
               Back to selected work
             </Link>
-            <div className="mt-10 grid gap-10 lg:grid-cols-12">
-              <div className="lg:col-span-7">
-                <p className="text-mute">
-                  {project.type}, {project.period.label}
+            <div className="mt-5 grid items-center gap-7 lg:mt-8 lg:grid-cols-12 lg:gap-12">
+              <div className="lg:col-span-5">
+                <p className="text-spark">
+                  {project.type}
                 </p>
-                <h1 id="case-title" className="mt-3 text-[clamp(3rem,8vw,6rem)] font-semibold leading-[0.95] tracking-[-0.045em]">
+                <h1 id="case-title" className="mt-3 text-[clamp(2.6rem,5.3vw,4.6rem)] font-semibold leading-[0.95] tracking-[-0.045em]">
                   {project.name}
                 </h1>
                 <p className="mt-6 max-w-2xl text-[1.2rem] leading-relaxed text-ink-2">{project.statement.text}</p>
-              </div>
-              <div className="flex flex-col justify-end gap-6 lg:col-span-5">
-                <p className="text-ink-2">{project.summary.text}</p>
-                <div className="flex flex-wrap gap-3">
+                <div className="mt-6 flex flex-wrap gap-3">
                   {project.liveDemo ? (
                     <a className="btn btn-primary" href={project.liveDemo.href} {...ext}>
                       {project.id === "hh-hub" ? project.liveDemo.label : "Open public demo"}
@@ -97,16 +96,33 @@ export function CaseStudyPage({ project, nextProject }: CaseStudyPageProps) {
                     {newTab}
                   </a>
                 </div>
-                <p className="flex gap-3 border-l border-spark/60 py-1 pl-4 text-[0.93rem] text-ink-2">
+                <p className="mt-5 flex gap-3 text-[0.93rem] text-ink-2">
                   <span className="live-dot mt-2 shrink-0" aria-hidden="true" />
                   <span>
                     <strong className="text-ink">{project.demoStatus.label}.</strong> {project.demoStatus.detail}
                   </span>
                 </p>
               </div>
+              <figure className="min-w-0 lg:col-span-7">
+                <a href={dashboard.src} {...ext} className="group block">
+                  <Image src={dashboard.src} alt={dashboard.alt} width={dashboard.width} height={dashboard.height}
+                    sizes="(min-width: 80rem) 42rem, (min-width: 64rem) 54vw, 94vw"
+                    loading="eager" className="w-full rounded-md border border-line-2" />
+                  <span className="mt-2 flex min-h-11 items-center justify-between text-sm text-ink-2">
+                    Demo dashboard
+                    <span className="link">View full size ↗{newTab}</span>
+                  </span>
+                </a>
+              </figure>
             </div>
 
-            <dl className="mt-14 grid gap-6 border-y border-line py-6 text-[0.95rem] sm:grid-cols-3">
+            <nav aria-label="Case study sections" className="mt-6 flex flex-wrap gap-x-6 text-ink-2">
+              <a href="#run-heading" className="link py-3">Walkthrough</a>
+              <a href="#my-role" className="link py-3">My role</a>
+              <a href="#tour-heading" className="link py-3">Screens</a>
+              <a href="#implementation-heading" className="link py-3">Checks</a>
+            </nav>
+            <dl className="mt-3 grid gap-4 border-y border-line py-6 text-[0.95rem] sm:grid-cols-3">
               <div>
                 <dt className="text-mute">Period</dt>
                 <dd className="text-ink">{project.period.label}</dd>
@@ -149,7 +165,7 @@ export function CaseStudyPage({ project, nextProject }: CaseStudyPageProps) {
               </div>
             </div>
             <div className="border-t border-line-2 pt-6 lg:col-span-5">
-              <h3 className="text-[1.4rem] font-semibold">My role</h3>
+              <h3 id="my-role" className="text-[1.4rem] font-semibold">My role</h3>
               <div className="mt-5">
                 <ClaimList claims={project.caseStudy.responsibilities} />
               </div>
