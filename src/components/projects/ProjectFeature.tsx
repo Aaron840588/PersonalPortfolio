@@ -119,17 +119,17 @@ export function ProjectFeature({ project, index }: ProjectFeatureProps) {
                 .join(", ")}
             </span>
           </p>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-5">
             <Link className="btn btn-primary" href={project.caseStudyHref}>
               Read case study
             </Link>
             {project.liveDemo ? (
-              <a className="link inline-flex items-center gap-1.5 whitespace-nowrap" href={project.liveDemo.href} target="_blank" rel="noreferrer">
+              <a className="link tap inline-flex items-center gap-1.5 whitespace-nowrap" href={project.liveDemo.href} target="_blank" rel="noreferrer">
                 {project.liveDemo.label} <ExternalMark />
               </a>
             ) : null}
             <a
-              className="link inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="link tap inline-flex items-center gap-1.5 whitespace-nowrap"
               href={project.repository.href}
               target="_blank"
               rel="noreferrer"

@@ -4,7 +4,7 @@ import { atRest } from "@/components/motion/scroller";
 import { acts, rig } from "./acts";
 import { type Chase, chase, stepper } from "./chase";
 import { ModelLoader } from "./model-loader";
-import { opening, within } from "./opening";
+import { breathe, opening, within } from "./opening";
 import { clamp, surface } from "./paint";
 import { studioMap } from "./studio";
 import { smoothEdges } from "./webgl";
@@ -24,8 +24,12 @@ export function turnObjects(slots: HTMLElement[]) {
   // Reading the shader log makes the page wait for the graphics card.
   renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   const scene = new THREE.Scene();
-  let studio = studioMap(renderer, { sheen: .5 });
-  scene.environment = studio.texture;
+  let studio: ReturnType<typeof studioMap> | null = null;
+  const light = () => {
+    studio?.dispose();
+    studio = studioMap(renderer, { sheen: .5 });
+    scene.environment = studio.texture;
+  };
   const key = new THREE.DirectionalLight("#e4ebff", 1.7);
   key.position.set(-3, 6, 6);
   scene.add(key);
@@ -199,7 +203,7 @@ export function turnObjects(slots: HTMLElement[]) {
   }
   const still = slots[0]?.querySelector("img");
   if (still) fit(still);
-  // Build the shaders now, on two stand-ins, so none is built during the scroll.
+  // Two stand-ins to build the shaders with, so none is built during the scroll.
   const primer = ["Paint", "Art"].map(kind => {
     const sheet = new THREE.PlaneGeometry(.01, .01);
     sheet.setAttribute("uv1", sheet.attributes.uv);
@@ -207,10 +211,16 @@ export function turnObjects(slots: HTMLElement[]) {
     const one = () => ({ value: 1 });
     return new THREE.Mesh(sheet, surface(kind, false, new THREE.DataTexture(new Uint8Array(4), 1, 1), { level: one(), glow: one(), move: one() }));
   });
-  scene.add(...primer);
-  renderer.render(scene, camera);
-  scene.remove(...primer);
   void (async () => {
+    // One piece at a time, so the page answers a touch in between.
+    await breathe();
+    if (closed) return;
+    light();
+    await breathe();
+    if (closed) return;
+    scene.add(...primer);
+    renderer.render(scene, camera);
+    scene.remove(...primer);
     // Nearest first, and one at a time so no single step is long.
     await within(3000, opening.files.done);
     const far = (slot: HTMLElement) => Math.abs(slot.getBoundingClientRect().top);
@@ -221,9 +231,7 @@ export function turnObjects(slots: HTMLElement[]) {
   window.addEventListener("resize", resize);
   // Phones may drop the graphics context while the tab is in the background.
   const restore = () => {
-    studio.dispose();
-    studio = studioMap(renderer, { sheen: .5 });
-    scene.environment = studio.texture;
+    light();
     wake();
   };
   canvas.addEventListener("webglcontextrestored", restore);
@@ -248,7 +256,7 @@ export function turnObjects(slots: HTMLElement[]) {
       material.map?.dispose();
       material.dispose();
     });
-    studio.dispose();
+    studio?.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
     canvas.remove();

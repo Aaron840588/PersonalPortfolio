@@ -19,6 +19,9 @@ export function reopen() {
   opening.hero = false;
 }
 
+/** Let the page answer a touch before the next piece of setup. */
+export const breathe = () => new Promise<void>((resolve) => { setTimeout(resolve); });
+
 /** Wait for a step, but never longer than `ms`: neither scene may block the other. */
 export const within = (ms: number, step: Promise<unknown>) =>
   Promise.race([step, new Promise((resolve) => setTimeout(resolve, ms))]);

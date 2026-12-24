@@ -159,12 +159,12 @@ export default function Home() {
           title="Selected work"
           intro="Two personal prototypes for real operating problems. I mapped the workflows, built them with AI-assisted coding, then tested and documented them."
         />
-        <nav aria-label="Jump to a project" className="mt-8 flex flex-wrap gap-x-6 gap-y-2 md:ml-[25%] md:pl-2">
+        <nav aria-label="Jump to a project" className="mt-8 flex flex-wrap gap-x-6 gap-y-5 md:ml-[25%] md:pl-2">
           {featuredProjects.map((project, index) => (
             <a
               key={project.id}
               href={`#${project.id}`}
-              className="group inline-flex items-baseline gap-2 text-[0.98rem] text-ink-2 transition-colors hover:text-ink"
+              className="group tap inline-flex items-baseline gap-2 text-[0.98rem] text-ink-2 transition-colors hover:text-ink"
             >
               <span className="text-sm font-medium tabular-nums text-mute">Fig. {index + 1}</span>
               <span className="border-b border-line-2 pb-0.5 transition-colors group-hover:border-spark">
@@ -260,22 +260,22 @@ export default function Home() {
             <p className="max-w-[36rem] text-[1.1rem] text-ink-2">{profile.availability.text}</p>
             <a
               href={`mailto:${profile.email}`}
-              className="group mt-10 inline-block font-display text-[clamp(1.35rem,4.2vw,3rem)] font-semibold tracking-[-0.03em] text-ink"
+              className="group tap mt-10 inline-block font-display text-[clamp(1.35rem,4.2vw,3rem)] font-semibold tracking-[-0.03em] text-ink"
             >
               <span className="bg-[linear-gradient(var(--color-spark),var(--color-spark))] bg-[length:0%_2px] bg-left-bottom bg-no-repeat pb-1 transition-[background-size] duration-500 ease-[var(--ease-out-expo)] group-hover:bg-[length:100%_2px] group-focus-visible:bg-[length:100%_2px]">
                 {profile.email}
               </span>
             </a>
-            <nav aria-label="Contact references" className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-[1rem]">
-              <a className="link" href="https://www.linkedin.com/in/aaron-tagapan1" {...external}>
+            <nav aria-label="Contact references" className="mt-10 flex flex-wrap gap-x-8 gap-y-5 text-[1rem]">
+              <a className="link tap" href="https://www.linkedin.com/in/aaron-tagapan1" {...external}>
                 LinkedIn
                 <NewTab />
               </a>
-              <a className="link" href="https://github.com/Aaron840588" {...external}>
+              <a className="link tap" href="https://github.com/Aaron840588" {...external}>
                 GitHub
                 <NewTab />
               </a>
-              <Link className="link" href="/resume">
+              <Link className="link tap" href="/resume">
                 Résumé
               </Link>
             </nav>
