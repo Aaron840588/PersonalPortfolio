@@ -355,7 +355,7 @@
 /* Not on iOS, where it would move whole articles from the main thread. */
 @supports (animation-timeline: view()) and (not (-webkit-touch-callout: none)) {
   @media (prefers-reduced-motion: no-preference) {
-    .section-heading, #main-content > section article {
+    .section-heading, #main-content > section article:not(:has(.steps), .patch-unit) {
       animation: lift linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 32%;
@@ -541,3 +541,182 @@
   white-space: pre-wrap;
   pointer-events: none;
 }
+
+/* ---- Internship: paperwork stacking up beside each highlight ---- */
+
+.steps { display: grid; gap: 5rem; margin-top: 5rem; }
+.steps > li { display: grid; gap: 2rem; }
+
+.sheet { container-type: inline-size; width: min(100%, 25rem); }
+.sheet-page {
+  aspect-ratio: 4 / 5;
+  padding: 8cqw;
+  border-radius: 2cqw;
+  background: linear-gradient(160deg, #eef2fd, #d3dbf0);
+  color: #0b1020;
+  font-size: 3.7cqw;
+  line-height: 1.35;
+  box-shadow: 0 1.4rem 2.6rem -1rem #000b, 0 .2rem .5rem #0006;
+}
+.sheet-title { font: 700 6.6cqw/1.1 var(--font-display); letter-spacing: -.03em; padding-bottom: 4.5cqw; border-bottom: .4cqw solid #a9b4cd; }
+.steps > :nth-child(2) .sheet-page { rotate: 1.3deg; }
+.steps > :nth-child(3) .sheet-page { rotate: -.9deg; }
+
+.sheet-parts > div { padding-block: 2.7cqw; }
+.sheet-parts dt { font-weight: 650; margin-bottom: 1.7cqw; }
+.sheet-line { display: block; height: 1.7cqw; margin-block: 1.5cqw; border-radius: 1cqw; background: #a3afc9; transform-origin: 0 50%; }
+.sheet-checks { display: grid; gap: 1.2cqw; }
+.sheet-checks > span { display: flex; align-items: center; gap: 2.4cqw; }
+.sheet-tick { flex: none; width: 5cqw; height: 5cqw; }
+.sheet-flow { width: 82%; margin-top: 1cqw; }
+.sheet-map { display: block; width: 100%; margin-top: 5.5cqw; font: 600 13.5px var(--font-sans); }
+.sheet-log { margin-top: 5cqw; }
+.sheet-log li { display: flex; align-items: center; gap: 3cqw; padding-block: 2.3cqw; border-top: .3cqw solid #a9b4cd; font-size: 4.3cqw; font-weight: 550; }
+.sheet-log .sheet-tick { width: 6cqw; height: 6cqw; }
+.sheet path[pathLength] { stroke-dasharray: 1; }
+
+@media (min-width: 48rem) {
+  .steps { grid-template-columns: 5fr 7fr; gap: 0 2.5rem; }
+  .steps > li { display: contents; }
+  /* Each sheet stays until the last one has landed on the pile. */
+  .steps .sheet {
+    position: sticky;
+    grid-column: 1;
+    grid-row: var(--row) / 4;
+    align-self: start;
+    top: calc(5.75rem + (var(--row) - 1) * .9rem);
+    width: min(100%, 27rem, (100svh - 10rem) * .8);
+  }
+  .steps > li > div:last-child { grid-column: 2; align-self: start; min-height: clamp(30rem, 74svh, 40rem); padding-top: min(9rem, 16svh); }
+  .steps > :nth-child(1) { --row: 1; }
+  .steps > :nth-child(2) { --row: 2; }
+  .steps > :nth-child(3) { --row: 3; }
+  .steps > li > div:last-child { grid-row: var(--row); }
+}
+
+/* ---- Skills: a rack of ports, patched to the project that used them ---- */
+
+.patch { position: relative; display: grid; gap: 1.5rem; margin-top: 3.5rem; }
+.patch-sources { display: grid; gap: .6rem; }
+.patch-sources button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--color-line-2);
+  border-radius: .6rem;
+  background: var(--color-night-2);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .2s, border-color .2s;
+}
+.patch-sources button:active { scale: .98; }
+.patch-sources [aria-pressed=true] { border-color: var(--color-spark); background: #1d1a1c; }
+.patch-sources strong { display: block; font: 600 1.1rem var(--font-display); letter-spacing: -.02em; }
+.patch-sources small { display: block; margin-top: .15rem; font-size: .88rem; line-height: 1.35; color: var(--color-mute); }
+
+/* A network socket, seen from the front. */
+.jack {
+  position: relative;
+  flex: none;
+  display: block;
+  width: 1.7rem;
+  height: 1.35rem;
+  border: 1px solid #465478;
+  border-radius: .25rem;
+  background: linear-gradient(#04060b, #0a0f1a);
+  box-shadow: inset 0 .15rem .2rem #000a, 0 1px 0 #ffffff14;
+}
+.jack::before {
+  content: "";
+  position: absolute;
+  inset: .28rem .3rem 0;
+  border-radius: .1rem .1rem 0 0;
+  background: repeating-linear-gradient(90deg, #56658c 0 1px, transparent 1px 3px) top / 100% .3rem no-repeat, #121a2b;
+  transition: background-color .3s;
+}
+[aria-pressed=true] > .jack, [data-live] > .jack { border-color: var(--color-spark); }
+[aria-pressed=true] > .jack::before, [data-live] > .jack::before { background-color: #c9752c; }
+
+.patch-rack {
+  border: 1px solid var(--color-line-2);
+  border-radius: .8rem;
+  background: linear-gradient(170deg, #141c2e, #0b101b 60%);
+  box-shadow: 0 2rem 3rem -2rem #000;
+}
+.patch-unit { display: grid; gap: 1.1rem; padding: 1.35rem 1.1rem 1.5rem; }
+.patch-unit + .patch-unit { border-top: 1px solid var(--color-line); }
+.patch-unit h3 { font-size: 1.15rem; font-weight: 600; }
+.patch-unit p { margin-top: .35rem; font-size: .92rem; line-height: 1.4; color: var(--color-mute); }
+.patch-unit ul { display: grid; grid-template-columns: repeat(2, 1fr); gap: .8rem .75rem; }
+.patch-unit li { position: relative; z-index: 2; display: flex; align-items: center; gap: .65rem; font-size: .95rem; line-height: 1.25; color: var(--color-ink-2); transition: color .3s; }
+.patch-unit li[data-live] { color: var(--color-ink); }
+.patch-cables { display: none; }
+
+@media (min-width: 48rem) {
+  .patch-sources { grid-template-columns: repeat(3, 1fr); }
+  .patch-unit { padding-inline: 1.5rem; }
+  .patch-unit ul { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* Cables need a gutter beside the rack and a channel under every row. */
+@media (min-width: 75rem) {
+  .patch { grid-template-columns: 15.5rem 1fr; gap: 4.5rem; align-items: center; }
+  .patch-sources { grid-template-columns: 1fr; gap: .8rem; }
+  .patch-unit { grid-template-columns: 11rem 1fr; gap: 1.5rem; padding: 1.5rem 1.6rem 3.6rem; }
+  .patch-unit ul { grid-template-columns: repeat(6, 1fr); gap: .9rem; }
+  .patch-unit li { flex-direction: column-reverse; justify-content: flex-start; gap: .6rem; text-align: center; font-size: .9rem; }
+  .patch-cables { display: block; position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .patch-cables path { stroke: #e9954a; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1; }
+}
+
+/* ---- Education and training on one scale ---- */
+
+.years { position: relative; margin-top: 3.5rem; }
+.years-axis { display: grid; grid-template-columns: repeat(8, 1fr); font-size: .95rem; color: var(--color-mute); font-variant-numeric: tabular-nums; }
+.years-axis span { padding: 0 0 .8rem .6rem; border-left: 1px solid var(--color-line-2); }
+.years ol { background: repeating-linear-gradient(90deg, var(--color-line) 0 1px, transparent 1px 12.5%); padding-block: 1.5rem .5rem; }
+.years li { padding-bottom: 2.4rem; }
+.years-bar { display: block; height: 1.1rem; margin: 0 var(--rest) 0 var(--from); border-radius: .3rem; background: linear-gradient(90deg, #2c3a5e, #5570ae); transform-origin: 0 50%; }
+.years li[data-work] .years-bar { background: var(--color-spark); }
+.years li > div { margin-top: .9rem; padding-left: .6rem; width: fit-content; background: var(--color-night); }
+@media (max-width: 47.999rem) {
+  .years-axis span { padding-left: .25rem; font-size: .78rem; }
+  .years li > div { padding-left: 0; }
+}
+@media (min-width: 48rem) {
+  .years li > div { margin-left: var(--from); }
+  .years li[data-late] > div { margin: .9rem var(--rest) 0 auto; padding: 0 0 0 1rem; text-align: right; }
+}
+
+.training { display: grid; gap: 2.2rem 2.5rem; margin-top: 1.5rem; }
+.training dt { padding-bottom: .7rem; border-bottom: 1px solid var(--color-line-2); font: 600 1.1rem var(--font-display); letter-spacing: -.02em; }
+.training dd { display: flex; justify-content: space-between; gap: 1rem; padding-top: .7rem; font-size: .98rem; line-height: 1.4; color: var(--color-ink-2); }
+@media (min-width: 40rem) { .training { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 64rem) { .training { grid-template-columns: repeat(4, 1fr); } }
+
+/* ---- Contact: the light from the hero comes to rest ---- */
+
+.closing { position: relative; isolation: isolate; overflow: clip; }
+.closing-light { position: absolute; inset: 5rem -12% auto; z-index: -1; width: 124%; height: 44rem; opacity: .5; pointer-events: none; }
+
+@media (min-width: 48rem) { .closing-light { top: 0; } }
+
+/* ---- Drawn once, on the way into view ---- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-line, .years-bar { transition: transform .8s var(--ease-out-expo); }
+  .sheet path[pathLength] { transition: stroke-dashoffset .7s cubic-bezier(.65, 0, .35, 1); }
+  [data-draw=wait] :is(.sheet-line, .years-bar) { transform: scaleX(0); }
+  [data-draw=wait] path[pathLength] { stroke-dashoffset: 1; }
+  .sheet-parts > :nth-child(2) *, .sheet-log > :nth-child(2) *, .sheet-ink > :nth-child(2) { transition-delay: .15s; }
+  .sheet-parts > :nth-child(3) *, .sheet-log > :nth-child(3) *, .sheet-ink > :nth-child(3) { transition-delay: .3s; }
+  .sheet-parts > :nth-child(4) *, .sheet-log > :nth-child(4) *, .sheet-ink > :nth-child(4) { transition-delay: .45s; }
+  .sheet-parts > :nth-child(5) * { transition-delay: .6s; }
+  .years-bar { transition-delay: calc(var(--i) * .15s); }
+  .patch-cables path { animation: plug .9s calc(var(--i) * 45ms) cubic-bezier(.65, 0, .35, 1) both; }
+  .patch[data-draw=wait] .patch-cables path { animation: none; stroke-dashoffset: 1; }
+}
+
+@keyframes plug { from { stroke-dashoffset: 1; } }

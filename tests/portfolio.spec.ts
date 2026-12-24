@@ -167,7 +167,7 @@ test("keyboard skip link reaches main content", async ({ page }) => {
 });
 
 test("all routes reflow from narrow phones to large desktop screens", async ({ page }) => {
-  for (const width of [320, 375, 768, 1280, 2048, 2560]) {
+  for (const width of [320, 375, 768, 1024, 1200, 1280, 2048, 2560]) {
     await page.setViewportSize({ width, height: 900 });
     for (const route of routes) {
       await page.goto(route);
@@ -448,4 +448,45 @@ test("reduced motion shows each object as a still", async ({ browser }) => {
   await expect(page.locator(".layer-object canvas")).toHaveCount(0);
   expect(models).toEqual([]);
   await context.close();
+});
+
+test("the skills panel connects each project to the skills it used", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const panel = page.locator(".patch");
+  await panel.scrollIntoViewIfNeeded();
+  const lit = () => panel.locator("li[data-live]").evaluateAll((ports) => ports.map((port) => port.firstElementChild!.nextSibling!.textContent));
+  const internship = panel.getByRole("button", { name: /MIS internship/ });
+  await expect(panel.getByRole("button", { name: /H\+H Hub/ })).toHaveAttribute("aria-pressed", "true");
+  await internship.focus();
+  await page.keyboard.press("Enter");
+  await expect(internship).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(lit).toEqual(["Requirements", "Process flows", "Functional specifications", "UAT", "QA"]);
+  // One cable for each lit port on wide screens; phones only light the ports.
+  if (isMobile) await expect(panel.locator("svg")).toBeHidden();
+  else await expect(panel.locator("svg path")).toHaveCount(5);
+  // The same facts are available as text.
+  await expect(panel.locator("li", { hasText: "Firebase" })).toContainText("used in Pet-Care CRM");
+});
+
+test("internship sheets stack beside their text and never cover it", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const steps = page.locator(".steps > li");
+  await expect(steps).toHaveCount(3);
+  for (let i = 0; i < 3; i += 1) {
+    const text = steps.nth(i).locator("p").last();
+    // Twice, because images above may still be settling the layout.
+    for (let k = 0; k < 2; k += 1) {
+      await text.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      await page.waitForTimeout(250);
+    }
+    expect(await text.evaluate((el) => {
+      const { left, top, width, height } = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(left + width / 3, top + height / 2));
+    })).toBe(true);
+    await expect(steps.nth(i).locator(".sheet-page")).not.toHaveAttribute("data-draw", "wait");
+  }
+  if (isMobile) return;
+  // By the last step the earlier sheets are still there, underneath.
+  const tops = await page.locator(".sheet").evaluateAll((all) => all.map((sheet) => sheet.getBoundingClientRect().top));
+  expect(Math.max(...tops.slice(0, 2)) - Math.min(...tops)).toBeLessThan(40);
 });
