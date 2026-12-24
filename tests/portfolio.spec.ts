@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { extractText } from "unpdf";
 
+import { resume } from "../src/data/resume";
+
 const routes = ["/", "/work/hh-hub", "/work/pet-care-crm", "/resume"];
 const productionUrl = "https://aarontagapan.vercel.app";
 
@@ -35,7 +37,7 @@ for (const route of routes) {
             animation.timeline !== document.timeline,
         ),
     );
-    const results = await new AxeBuilder({ page }).exclude("object").analyze();
+    const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });
 }
@@ -57,6 +59,10 @@ test("homepage actions and local navigation targets work", async ({ page, reques
   }
 });
 
+/** The different screenshots that the project page's close-ups link to. */
+const screens = (page: Page) => page.locator('a.shot[href^="/projects/"]').evaluateAll((links) =>
+  [...new Set(links.map((link) => link.getAttribute("href")))]);
+
 test("case-study controls point to the expected demos, repositories, and images", async ({
   page,
 }) => {
@@ -65,14 +71,14 @@ test("case-study controls point to the expected demos, repositories, and images"
     "href",
     "https://github.com/Aaron840588/food-operations-erp-demo",
   );
-  await expect(page.locator('.project-media__image a[href^="/projects/"]')).toHaveCount(3);
+  expect(await screens(page)).toHaveLength(3);
 
   await page.goto("/work/pet-care-crm");
   await expect(page.getByRole("link", { name: /Open public demo/ })).toHaveAttribute(
     "href",
     "https://pet-care-crm-demo.vercel.app",
   );
-  await expect(page.locator('.project-media__image a[href^="/projects/"]')).toHaveCount(3);
+  expect(await screens(page)).toHaveLength(3);
 });
 
 test("resume PDF and custom not-found route remain usable", async ({ page, request }) => {
@@ -99,6 +105,55 @@ test("resume PDF keeps the phone number private and matches the site's project c
   // Philippine mobile numbers, local or +63, with any common separators.
   expect(text).not.toMatch(/(?:\+?63|0)[\s().-]*9(?:[\s().-]*\d){9}/);
   expect(text).not.toMatch(/SaaS|client-facing/i);
+});
+
+test("the résumé page says exactly what the PDF says, without a phone number", async ({ page, request }) => {
+  const pdf = await request.get("/resume/Aaron_Tagapan_Resume.pdf");
+  // Line breaks and hyphens at line ends depend on the layout, so leave out all spaces.
+  const plain = (text: string) => text.replace(/[\s\u00ad]+/g, "");
+  const { text } = await extractText(new Uint8Array(await pdf.body()), { mergePages: true });
+  const source = plain(text);
+  const words = (value: unknown): string[] =>
+    typeof value === "string" ? (value.startsWith("/") ? [] : [value]) : Object.values(value as object).flatMap(words);
+  for (const line of words(resume)) expect(source, line).toContain(plain(line));
+
+  await page.goto("/resume");
+  const shown = await page.locator("article.cv").innerText();
+  expect(plain(shown)).toContain(plain(resume.summary));
+  expect(plain(shown)).toContain(plain(resume.experience.points[2]));
+  expect(shown).not.toMatch(/(?:\+?63|0)[\s().-]*9(?:[\s().-]*\d){9}/);
+});
+
+test("project pages follow one record and zoom in on each screen", async ({ page }) => {
+  for (const [route, stations] of [["/work/hh-hub", 5], ["/work/pet-care-crm", 6]] as const) {
+    await page.goto(route);
+    await expect(page.locator(".run > li")).toHaveCount(stations);
+    const shots = page.locator(".shot");
+    await expect(shots).toHaveCount(4);
+    for (const shot of await shots.all()) {
+      await shot.scrollIntoViewIfNeeded();
+      await shot.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - innerHeight * .3));
+      const mark = shot.locator(".shot-mark");
+      await expect(mark).toHaveCSS("opacity", "1");
+      // The part being talked about has to end up inside its frame.
+      const outside = await mark.evaluate((el) => {
+        const [part, frame] = [el.getBoundingClientRect(), el.parentElement!.getBoundingClientRect()];
+        return Math.max(frame.left - part.left, frame.top - part.top, part.right - frame.right, part.bottom - frame.bottom) / frame.width;
+      });
+      expect(outside).toBeLessThan(.02);
+    }
+  }
+});
+
+test("shared links show the laptop picture on every page", async ({ page, request }) => {
+  for (const route of routes) {
+    await page.goto(route);
+    const address = await page.locator('meta[property="og:image"]').getAttribute("content");
+    const image = await request.get(new URL(address!).pathname);
+    expect(image.headers()["content-type"]).toBe("image/jpeg");
+    // Some chat apps skip pictures over 300 KB.
+    expect((await image.body()).length).toBeLessThan(300_000);
+  }
 });
 
 test("production responses include the expected security headers", async ({ request }) => {

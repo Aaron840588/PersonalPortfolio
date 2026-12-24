@@ -1,9 +1,6 @@
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
-import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
-import { useRef } from "react";
+import type { CSSProperties } from "react";
 import type { FeaturedProject } from "@/types/portfolio";
 
 type ProjectFeatureProps = {
@@ -36,23 +33,14 @@ function RegistrationTicks() {
 }
 
 export function ProjectFeature({ project, index }: ProjectFeatureProps) {
-  const ref = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "center center"] });
-  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 26, mass: 0.4 });
   const flip = index % 2 === 0 ? -1 : 1;
-
-  const rotateX = useTransform(progress, [0, 1], [14, 0]);
-  const rotateY = useTransform(progress, [0, 1], [flip * -6, 0]);
-  const scale = useTransform(progress, [0, 1], [0.94, 1]);
-  const backY = useTransform(progress, [0, 1], [36, -24]);
 
   const [hero, ...rest] = project.media;
   const back = rest.find((m) => m.width >= m.height);
   const host = project.liveDemo?.href.replace("https://", "") ?? project.repository.label;
 
   return (
-    <article ref={ref} id={project.id} className="grid scroll-mt-28 grid-cols-[minmax(0,1fr)] gap-12">
+    <article id={project.id} className="grid scroll-mt-28 grid-cols-[minmax(0,1fr)] gap-12">
       <header className="grid gap-6 md:grid-cols-12">
         <p className="text-[0.9rem] text-mute md:col-span-3">
           <span className="tabular-nums text-ink-2">Fig. {index}</span>
@@ -69,25 +57,21 @@ export function ProjectFeature({ project, index }: ProjectFeatureProps) {
         </div>
       </header>
 
-      <figure className="[perspective:1800px]">
+      <figure className="feature" style={{ "--flip": flip } as CSSProperties}>
         <Link href={project.caseStudyHref} className="group relative block">
           <span className="sr-only">Read the {project.name} case study: </span>
           {back ? (
-            <motion.div
+            <div
               aria-hidden="true"
-              style={reduce ? undefined : { y: backY }}
-              className={`absolute top-[8%] hidden w-[42%] border border-line-2 bg-night opacity-60 md:block ${
+              className={`feature-back absolute top-[8%] hidden w-[42%] border border-line-2 bg-night opacity-60 md:block ${
                 flip > 0 ? "-right-[3%]" : "-left-[3%]"
               }`}
             >
               <Image src={back.src} alt="" width={back.width} height={back.height} sizes="40vw" quality={75} />
-            </motion.div>
+            </div>
           ) : null}
 
-          <motion.div
-            style={reduce ? undefined : { rotateX, rotateY, scale, transformStyle: "preserve-3d" }}
-            className="relative mx-auto w-full max-w-[66rem] origin-bottom"
-          >
+          <div className="feature-front relative mx-auto w-full max-w-[66rem] origin-bottom">
             <RegistrationTicks />
             <div className="overflow-hidden border border-line-2 bg-panel">
               {/* Phones get a larger crop: a whole desktop screen is unreadable at that size. */}
@@ -96,13 +80,12 @@ export function ProjectFeature({ project, index }: ProjectFeatureProps) {
                 alt={hero.alt}
                 width={hero.width}
                 height={hero.height}
-                sizes="(max-width: 40rem) 145vw, (max-width: 66rem) calc(100vw - 2rem), 66rem"
+                sizes="(max-width: 40rem) and (min-resolution: 2.5dppx) 105vw, (max-width: 40rem) 145vw, (max-width: 66rem) calc(100vw - 2rem), 66rem"
                 quality={80}
-                preload={index === 1}
                 className="block aspect-[5/4] w-full object-cover object-left-top transition-[filter] sm:aspect-auto duration-500 group-hover:brightness-110"
               />
             </div>
-          </motion.div>
+          </div>
         </Link>
         <figcaption className="mx-auto mt-5 flex max-w-[66rem] flex-wrap justify-between gap-x-6 gap-y-1 text-[0.9rem] text-mute">
           <span>

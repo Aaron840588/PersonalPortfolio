@@ -3,7 +3,6 @@
 import { advance, Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { type RefObject, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -11,6 +10,7 @@ import { atRest, frameTime, scroller } from "@/components/motion/scroller";
 import { drawLight } from "./AmberLight";
 import { createDive } from "./dive";
 import { buildLaptop, type Shot } from "./laptop";
+import { ModelLoader } from "./model-loader";
 import { opening, within } from "./opening";
 import { studioMap } from "./studio";
 import { smoothEdges } from "./webgl";
@@ -79,14 +79,14 @@ const MODEL = "/models/laptop.glb";
 const ART = "/models/laptop-art.webp";
 const HUB = "/models/hub-small.webp";
 // Start both downloads together, before anything is drawn.
-useLoader.preload(GLTFLoader, MODEL);
+useLoader.preload(ModelLoader, MODEL);
 useLoader.preload(THREE.ImageBitmapLoader, [ART, HUB]);
 
 type SceneProps = { onDrawn: (value: boolean) => void };
 type DeviceProps = SceneProps & { shot: RefObject<Shot>; onFrame: (screen: number[]) => void; onReady: (render: () => void) => void; request: () => void; onSlow: (sharpness: number) => void };
 
 function Device({ shot: current, onFrame, onDrawn, onReady, request, onSlow }: DeviceProps) {
-  const { scene } = useLoader(GLTFLoader, MODEL);
+  const { scene } = useLoader(ModelLoader, MODEL);
   // A bitmap arrives decoded; an ordinary image would be decoded as it is first drawn.
   const [art, hub] = useLoader(THREE.ImageBitmapLoader, [ART, HUB]);
   const laptop = useMemo(() => buildLaptop(scene, new THREE.CanvasTexture(art), new THREE.CanvasTexture(hub)), [scene, art, hub]);
