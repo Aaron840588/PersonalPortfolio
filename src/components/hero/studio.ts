@@ -18,7 +18,7 @@ export function studioMap(renderer: THREE.WebGLRenderer, { size = 128, sheen = 0
     room.add(light);
   }
 
-  panel(-4, 4, 2, 3.6, 7, 0xfff8f1, 5);
+  panel(-4, 4, 2, 3.6, 7, 0xf4f6ff, 5);
   // Tall strips behind both sides draw a bright line down each outline.
   panel(4, 2, -3, .9, 10, 0xbcd2ff, 20);
   panel(-4.4, .5, -3, .7, 10, 0xd6e3ff, 16);

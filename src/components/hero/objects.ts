@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { atRest } from "@/components/motion/scroller";
 import { acts, rig } from "./acts";
+import { type Chase, chase } from "./chase";
 import { ModelLoader } from "./model-loader";
 import { opening, within } from "./opening";
 import { surface } from "./paint";
@@ -35,7 +36,7 @@ export function turnObjects(slots: HTMLElement[]) {
   const models = new Map<HTMLElement, { model: THREE.Object3D; pose: ReturnType<typeof rig> }>();
   const visible = new Set<HTMLElement>();
   let active: HTMLElement | null = null;
-  let at = 0;
+  const at: Chase = { value: 0, speed: 0 };
   let frame = 0;
   let last = 0;
   let closed = false;
@@ -58,6 +59,9 @@ export function turnObjects(slots: HTMLElement[]) {
     const x = progress * 2 - 1;
     return Math.PI * (.3 * x + .7 * x ** 3);
   };
+  // However hard someone scrolls, the object passes through every pose: at most
+  // 4.2 radians a second, and never opening in a snap.
+  const pace = (progress: number) => Math.min(.75, 4.2 / (Math.PI * (.6 + 4.2 * (progress * 2 - 1) ** 2)));
 
   function show(slot: HTMLElement) {
     if (active) delete active.dataset.live;
@@ -65,7 +69,8 @@ export function turnObjects(slots: HTMLElement[]) {
     slot.append(canvas);
     fit(canvas);
     active = slot;
-    at = crossing(slot);
+    at.value = crossing(slot);
+    at.speed = 0;
   }
 
   function draw(now: number) {
@@ -81,22 +86,22 @@ export function turnObjects(slots: HTMLElement[]) {
     if (gap < 150) slow = gap > (fast ? 28 : 40) ? slow + 2 : Math.max(0, slow - 1);
     last = now;
     const target = crossing(slot);
-    at += (target - at) * (1 - Math.exp(-step * 14));
+    const arrived = chase(at, target, .22, Math.min(step, .034), pace(at.value));
     const { model, pose } = models.get(slot)!;
     const act = acts[slot.dataset.object!];
-    const open = THREE.MathUtils.smoothstep(at, .2, .5) * (1 - THREE.MathUtils.smoothstep(at, .72, .93));
-    pose({ open, at });
-    model.rotation.y = act.front + spin(at);
+    const open = THREE.MathUtils.smoothstep(at.value, .2, .5) * (1 - THREE.MathUtils.smoothstep(at.value, .72, .93));
+    pose({ open, at: at.value });
+    model.rotation.y = act.front + spin(at.value);
     const tilt = act.tilt + act.lean * open;
     const far = act.far + act.away * open;
     camera.position.set(0, far * Math.sin(tilt) - act.lift, far * Math.cos(tilt));
     camera.lookAt(0, -act.lift, 0);
     renderer.render(scene, camera);
     slot.dataset.live = "";
-    slot.dataset.turn = spin(at).toFixed(3);
+    slot.dataset.turn = spin(at.value).toFixed(3);
     slot.dataset.open = open.toFixed(3);
     // Keep drawing only until the object has caught up with the scroll.
-    if (Math.abs(target - at) > .0002) wake();
+    if (!arrived) wake();
     // Switch only once the object is still, so the change is never a skip.
     else if (slow > 40 && renderer.getPixelRatio() > 1.25) {
       slow = 0;

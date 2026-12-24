@@ -22,7 +22,8 @@ await page.addInitScript(() => {
 await page.goto(site);
 await page.addStyleTag({ content: ".sculpture{width:1000px!important;height:900px!important;left:200px!important}.layer-object{width:484.85px!important}" });
 await page.waitForSelector(".is-animated");
-await page.waitForTimeout(4500);
+// Long enough for the keys to finish their greeting, even on a slow machine.
+await page.waitForTimeout(12000);
 
 async function save(name, selector) {
   const [size, data] = await page.evaluate((query) => {
