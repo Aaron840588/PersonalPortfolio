@@ -23,3 +23,9 @@ export function chase(item: Chase, goal: number, time: number, step: number, lim
   } else item.value = next;
   return item.value === goal;
 }
+
+/**
+ * How every part travels: it gathers speed, glides, and settles 2% past its
+ * place. Nearly even both ways, so parts neither jump out nor slam shut.
+ */
+export const settle = (t: number) => t * t * (3 - 2 * t + 6 * t * (1 - t) ** 2);

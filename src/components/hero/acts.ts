@@ -81,7 +81,7 @@ const clipboard: Act = {
       part(`Sheet${i}`).level.value = 1 - i * (.13 - .07 * open);
     });
     const page = part("Sheet0").object;
-    const write = smooth(.3, .72, at) * 4;
+    const write = smooth(.34, .74, at) * 4;
     const pen = part("Pen").object;
     for (const i of units) {
       const tick = part(`Tick${i}`);
@@ -98,7 +98,7 @@ const clipboard: Act = {
     const along = write >= 4 ? 1 : write - step;
     const row = step + smooth(.72, 1, along) * (step < 3 ? 1 : 0);
     const touch = smooth(.12, .4, along) * (1 - smooth(.66, .9, along));
-    const active = smooth(.24, .32, at) * (1 - smooth(.74, .84, at));
+    const active = smooth(.24, .37, at) * (1 - smooth(.76, .88, at));
     // Follow the two ink strokes in tools/objects.py, then lift for the next row.
     const down = smooth(.2, .39, along);
     const up = smooth(.39, .68, along);

@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { settle } from "./chase";
+
 export type Uniform = { value: number };
 export type Drive = {
   /** Brightness of the whole part, and of its lights alone. */
@@ -66,13 +68,11 @@ float line = brush > .5 && ${where} ? .5 * strokes(44.0 * brush) + strokes(92.0 
 diffuseColor.rgb *= 1.0 + .2 * line;`;
 
 export const clamp = (value: number) => Math.min(1, Math.max(0, value));
-/** Overshoots a little, so parts pop rather than slide. */
-export const pop = (t: number) => 1 + 2.5 * (t - 1) ** 3 + 1.5 * (t - 1) ** 2;
+/** The same curve as settle(), for the graphics card. */
+const SETTLE = "float settle(float t) { return t * t * (3.0 - 2.0 * t + 6.0 * t * (1.0 - t) * (1.0 - t)); }\n";
 /** Each part's own share of a shared movement: late 0 leaves first, 1 last. */
 export const stagger = (progress: number, late: number, overlap = 1.1) => {
-  const t = clamp(progress * (1 + overlap) - late * overlap);
-  // Ease in as well: a part that jumps off its seat reads as a skipped frame.
-  return pop(t * t * (3 - 2 * t));
+  return settle(clamp(progress * (1 + overlap) - late * overlap));
 };
 
 /**
@@ -95,7 +95,7 @@ export function surface(kind: string, thin: boolean, art: THREE.Texture, drive: 
   material.customProgramCacheKey = () => `laptop-${kind}`;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { wake: { value: 1 }, brush: { value: 0 }, grit: { value: 0 }, wave: { value: new THREE.Vector3() }, ...drive });
-    shader.vertexShader = "uniform vec3 wave;\n" + SHARED + "#ifndef USE_UV1\nattribute vec2 uv1;\n#endif\n" + shader.vertexShader.replace("#include <begin_vertex>", `
+    shader.vertexShader = "uniform vec3 wave;\n" + SETTLE + SHARED + "#ifndef USE_UV1\nattribute vec2 uv1;\n#endif\n" + shader.vertexShader.replace("#include <begin_vertex>", `
       #include <begin_vertex>
       vPaint = uv;
       vExtra = uv1;
@@ -103,10 +103,8 @@ export function surface(kind: string, thin: boolean, art: THREE.Texture, drive: 
       vGrain = size * position;
       // The direction across the lines, lying in the surface.
       vAcross = size * normalMatrix * cross(objectNormal, vec3(1.0, 0.0, 0.0));
-      ${kind === "Keys" ? `float t = smoothstep(0.0, 1.0, abs(move) * 2.0 - uv1.y) - 1.0;
-      transformed.y += .16 * (1.0 + 2.45 * t * t * t + 1.45 * t * t);` : ""}
-      ${kind === "Paint" ? `float w = smoothstep(0.0, 1.0, move * 2.0 - uv1.y) - 1.0;
-      transformed += wave * (1.0 + 2.5 * w * w * w + 1.5 * w * w);` : ""}`);
+      ${kind === "Keys" ? "transformed.y += .16 * settle(clamp(abs(move) * 2.0 - uv1.y, 0.0, 1.0));" : ""}
+      ${kind === "Paint" ? "transformed += wave * settle(clamp(move * 2.0 - uv1.y, 0.0, 1.0));" : ""}`);
     let code = shader.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight *= level;\n#include <opaque_fragment>");
     if (kind === "Paint") {
       code = code

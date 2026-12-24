@@ -5,7 +5,7 @@ import { acts, rig } from "./acts";
 import { type Chase, chase } from "./chase";
 import { ModelLoader } from "./model-loader";
 import { opening, within } from "./opening";
-import { surface } from "./paint";
+import { clamp, surface } from "./paint";
 import { studioMap } from "./studio";
 import { smoothEdges } from "./webgl";
 
@@ -36,7 +36,11 @@ export function turnObjects(slots: HTMLElement[]) {
   const models = new Map<HTMLElement, { model: THREE.Object3D; pose: ReturnType<typeof rig> }>();
   const visible = new Set<HTMLElement>();
   let active: HTMLElement | null = null;
+  // The story, the turn and the opening each travel at their own pace, so a long
+  // turn never holds the parts back until the object has left the screen.
   const at: Chase = { value: 0, speed: 0 };
+  const turned: Chase = { value: 0, speed: 0 };
+  const opened: Chase = { value: 0, speed: 0 };
   let frame = 0;
   let last = 0;
   let closed = false;
@@ -59,9 +63,8 @@ export function turnObjects(slots: HTMLElement[]) {
     const x = progress * 2 - 1;
     return Math.PI * (.3 * x + .7 * x ** 3);
   };
-  // However hard someone scrolls, the object passes through every pose: at most
-  // 4.2 radians a second, and never opening in a snap.
-  const pace = (progress: number) => Math.min(.75, 4.2 / (Math.PI * (.6 + 4.2 * (progress * 2 - 1) ** 2)));
+  // Opens once the whole object is in view and is done as it passes the middle.
+  const parted = (progress: number) => clamp((progress - .19) / .2) * (1 - clamp((progress - .78) / .18));
 
   function show(slot: HTMLElement) {
     if (active) delete active.dataset.live;
@@ -70,7 +73,9 @@ export function turnObjects(slots: HTMLElement[]) {
     fit(canvas);
     active = slot;
     at.value = crossing(slot);
-    at.speed = 0;
+    turned.value = spin(at.value);
+    opened.value = parted(at.value);
+    at.speed = turned.speed = opened.speed = 0;
   }
 
   function draw(now: number) {
@@ -86,19 +91,27 @@ export function turnObjects(slots: HTMLElement[]) {
     if (gap < 150) slow = gap > (fast ? 28 : 40) ? slow + 2 : Math.max(0, slow - 1);
     last = now;
     const target = crossing(slot);
-    const arrived = chase(at, target, .22, Math.min(step, .034), pace(at.value));
+    const pause = Math.min(step, .05);
+    // However hard someone scrolls, every pose on the way is drawn.
+    const arrived = [
+      chase(at, target, .22, pause, 1),
+      chase(turned, spin(target), .24, pause, 4.2),
+      chase(opened, parted(target), .24, pause, 1.5),
+    ].every(Boolean);
     const { model, pose } = models.get(slot)!;
     const act = acts[slot.dataset.object!];
-    const open = THREE.MathUtils.smoothstep(at.value, .2, .5) * (1 - THREE.MathUtils.smoothstep(at.value, .72, .93));
+    // Parts ease themselves, so this runs evenly; only the camera needs a curve.
+    const open = opened.value;
+    const back = THREE.MathUtils.smoothstep(open, 0, 1);
     pose({ open, at: at.value });
-    model.rotation.y = act.front + spin(at.value);
-    const tilt = act.tilt + act.lean * open;
-    const far = act.far + act.away * open;
+    model.rotation.y = act.front + turned.value;
+    const tilt = act.tilt + act.lean * back;
+    const far = act.far + act.away * back;
     camera.position.set(0, far * Math.sin(tilt) - act.lift, far * Math.cos(tilt));
     camera.lookAt(0, -act.lift, 0);
     renderer.render(scene, camera);
     slot.dataset.live = "";
-    slot.dataset.turn = spin(at.value).toFixed(3);
+    slot.dataset.turn = turned.value.toFixed(3);
     slot.dataset.open = open.toFixed(3);
     // Keep drawing only until the object has caught up with the scroll.
     if (!arrived) wake();

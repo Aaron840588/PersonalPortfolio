@@ -50,14 +50,15 @@ const layers = ["People", "Process", "Systems"] as const;
  */
 const path = [
   [0, TURN, .3, ZOOM, 0],
-  [.1, 0, .13, 1.12, 0],
-  [.24, 2.86, .24, .97, -.02],
-  [.38, FULL - .66, .38, .98, -.1],
-  [.46, FULL - .55, .34, 1.01, -.11],
-  [.56, FULL - .42, .15, 1.08, -.1],
-  [.7, FULL - .1, .56, 1.04, -.56],
-  [.84, FULL + .4, .64, 1.04, -.42],
-  [.9, FULL + .3, .52, 1.02, -.24],
+  [.1, .3, .13, 1.12, 0],
+  [.21, 2.2, .22, .98, -.02],
+  [.32, 4.3, .34, .97, -.07],
+  [.42, FULL - .62, .38, .99, -.1],
+  [.49, FULL - .52, .32, 1.02, -.11],
+  [.585, FULL - .42, .15, 1.08, -.1],
+  [.72, FULL - .1, .56, 1.04, -.56],
+  [.85, FULL + .4, .64, 1.04, -.42],
+  [.91, FULL + .3, .52, 1.02, -.24],
   // The lid leans back by the same .3, so the screen ends up perfectly upright.
   [1, FULL, .3, 1.16, .02],
 ];
@@ -302,7 +303,11 @@ export default function SystemScene({ onDrawn }: SceneProps) {
         }
         if (live.real !== shot.real) {
           const hidden = live.Systems > .8 || Math.cos(live.turn) < 0;
-          live.real = hidden ? shot.real : live.real + Math.sign(shot.real - live.real) * Math.min(step * 4, Math.abs(shot.real - live.real));
+          // Wait for the lid to hide the screen, unless the scroll has already moved on.
+          const late = posed > .9 || posed < .76;
+          if (hidden) live.real = shot.real;
+          else if (late) live.real += Math.sign(shot.real - live.real) * Math.min(step * 4, Math.abs(shot.real - live.real));
+          request();
           still = false;
         }
         if (!still && !zoomed.value) { request(); return; }
@@ -324,7 +329,7 @@ export default function SystemScene({ onDrawn }: SceneProps) {
         posed = playhead.progress;
         follow(shot, posed);
         shot.face = gsap.utils.clamp(0, 1, (posed - .88) / .1);
-        shot.real = Number(posed > .8);
+        shot.real = Number(posed > .82);
         drawLight(paths, posed, wide.matches ? 1 : 2);
       }
       travel();
@@ -354,21 +359,27 @@ export default function SystemScene({ onDrawn }: SceneProps) {
       timeline.fromTo(playhead, { progress: 0 }, {
         progress: 1, ease: "none", duration: 1,
       }, 0);
-      // The path turns it once around while closed; then the parts come away.
-      timeline.to(shot, { spread: 1, duration: .24, ease: "none" }, .23)
-        .to(shot, { spread: 0, duration: .13, ease: "sine.in" }, .865)
+      // The parts come away as the turn brings the screen back into view, and the
+      // whole stack rests a moment before the first layer. Each part eases itself,
+      // so these run evenly: a second ease on top would make them snap.
+      timeline.to(shot, { spread: 1, duration: .185, ease: "none" }, .27)
+        .to(shot, { spread: 0, duration: .115, ease: "none" }, .88)
         .to(".scroll-hint", { autoAlpha: 0, duration: .05 }, 0)
         .to(playhead, { dive: 1, duration: DIVE[1] - DIVE[0], ease: "sine.inOut" }, DIVE[0])
         .to(playhead, { dive: 1, duration: END - DIVE[1] }, DIVE[1]);
       // People: the dashboard floats out. Process: over the keys. Systems: the lid
       // shuts and floats back, uncovering the board and fans.
       const rows = gsap.utils.toArray<HTMLElement>(".layer-row", hero);
+      // One layer leaves exactly as the next arrives, so each change is a single
+      // move, followed by a rest about as long.
+      const [move, next] = [.07, .135];
       layers.forEach((name, i) => {
-        const at = .47 + .14 * i;
-        timeline.to(shot, { [name]: 1, duration: .06, ease: "sine.inOut" }, at)
-          .to(rows[i], { "--on": 1, duration: .04 }, desktop ? at : at - .02)
-          .to(shot, { [name]: 0, duration: .055, ease: "sine.inOut" }, at + .115);
-        if (i < 2 || !desktop) timeline.to(rows[i], { "--on": 0, duration: desktop ? .035 : .023 }, at + .115);
+        const at = .485 + next * i;
+        const off = i < 2 ? at + next : .88;
+        timeline.to(shot, { [name]: 1, duration: move, ease: "none" }, at)
+          .to(rows[i], { "--on": 1, duration: .04 }, at + .015)
+          .to(shot, { [name]: 0, duration: move, ease: "none" }, off);
+        if (i < 2 || !desktop) timeline.to(rows[i], { "--on": 0, duration: desktop ? .035 : .023 }, off);
       });
       if (desktop) {
         const centre = () => hero.clientWidth / 2 - sculpture.offsetLeft - el.clientWidth / 2;
