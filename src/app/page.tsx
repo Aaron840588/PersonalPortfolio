@@ -3,9 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { HeroScene } from "@/components/hero/HeroScene";
 import { SectionObjects } from "@/components/hero/SectionObjects";
+import { DrawOnView } from "@/components/home/DrawOnView";
+import { PatchPanel, type Source } from "@/components/home/PatchPanel";
+import { sheets } from "@/components/home/Sheets";
+import { Timeline } from "@/components/home/Timeline";
 import { ProjectFeature } from "@/components/projects/ProjectFeature";
 import { SectionHeading } from "@/components/ui/LayerMark";
-import { credentials, education } from "@/data/credentials";
 import { primaryExperience } from "@/data/experience";
 import { profile } from "@/data/profile";
 import { featuredProjects } from "@/data/projects";
@@ -32,6 +35,25 @@ const capabilityGroups = [
     items: ["AI-assisted coding", "Next.js", "React", "TypeScript", "Python", "Workflow automation"],
   },
 ] as const;
+
+/** Only skills that the project pages or the internship summary mention. */
+const skillSources: readonly Source[] = [
+  {
+    name: featuredProjects[0].name,
+    type: featuredProjects[0].type,
+    uses: ["Supabase", "PostgreSQL", "Vercel", "REST APIs", "GitHub", "Process flows", "QA", "Data modeling", "AI-assisted coding", "Next.js", "React", "TypeScript", "Python"],
+  },
+  {
+    name: featuredProjects[1].name,
+    type: featuredProjects[1].type,
+    uses: ["Firebase", "Vercel", "GitHub", "Process flows", "QA", "AI-assisted coding", "React"],
+  },
+  {
+    name: "MIS internship",
+    type: primaryExperience.organization,
+    uses: ["Requirements", "Process flows", "Functional specifications", "UAT", "QA"],
+  },
+];
 
 const external = { target: "_blank", rel: "noreferrer" } as const;
 
@@ -157,111 +179,72 @@ export default function Home() {
           title="MIS internship"
           intro="Requirements, process analysis, QA testing and UAT inside an enterprise MIS team."
         />
-        <article className="mt-14 grid gap-8 md:grid-cols-12">
-          <dl className="grid content-start gap-5 text-[0.95rem] md:col-span-3">
-            <div>
-              <dt className="text-mute">Period</dt>
-              <dd className="text-ink">{primaryExperience.period.label}</dd>
+        <article className="mt-14">
+          <div className="grid gap-8 md:grid-cols-12">
+            <div className="md:col-span-9 md:col-start-4">
+              <h3 className="text-[clamp(1.7rem,3vw,2.3rem)] font-semibold leading-tight">
+                {primaryExperience.role}
+              </h3>
+              <p className="mt-1 text-[1.05rem] text-ink-2">
+                {primaryExperience.department}, {primaryExperience.organization}
+              </p>
+              <p className="mt-8 max-w-[40rem] text-[1.1rem] leading-relaxed text-ink">
+                {primaryExperience.summary.text}
+              </p>
+              <dl className="mt-8 flex flex-wrap gap-x-12 gap-y-4 text-[0.95rem]">
+                <div>
+                  <dt className="text-mute">Period</dt>
+                  <dd className="text-ink">{primaryExperience.period.label}</dd>
+                </div>
+                <div>
+                  <dt className="text-mute">Time on site</dt>
+                  <dd className="tabular-nums text-ink">{primaryExperience.hours} hours</dd>
+                </div>
+                <div>
+                  <dt className="text-mute">Location</dt>
+                  <dd className="text-ink">{primaryExperience.location}</dd>
+                </div>
+              </dl>
             </div>
-            <div>
-              <dt className="text-mute">Time on site</dt>
-              <dd className="tabular-nums text-ink">{primaryExperience.hours} hours</dd>
-            </div>
-            <div>
-              <dt className="text-mute">Location</dt>
-              <dd className="text-ink">{primaryExperience.location}</dd>
-            </div>
-          </dl>
-          <div className="md:col-span-9">
-            <h3 className="text-[clamp(1.7rem,3vw,2.3rem)] font-semibold leading-tight">
-              {primaryExperience.role}
-            </h3>
-            <p className="mt-1 text-[1.05rem] text-ink-2">
-              {primaryExperience.department}, {primaryExperience.organization}
-            </p>
-            <p className="mt-8 max-w-[40rem] text-[1.1rem] leading-relaxed text-ink">
-              {primaryExperience.summary.text}
-            </p>
-            <ol className="mt-10 grid border-t border-line">
-              {primaryExperience.highlights.map((highlight, index) => (
-                <li
-                  key={highlight.text}
-                  className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-2 border-b border-line py-5 text-ink-2"
-                >
-                  <span className="pt-0.5 text-sm font-medium tabular-nums text-mute">{index + 1}</span>
-                  <span className="max-w-[44rem] leading-relaxed">{highlight.text}</span>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-6 text-[0.95rem] text-mute">
-              Focus areas: {primaryExperience.focusAreas.join(", ")}.
-            </p>
           </div>
+          <ul className="steps">
+            {primaryExperience.highlights.map((highlight, index) => {
+              const { title, Page } = sheets[index];
+              return (
+                <li key={title}>
+                  <Page />
+                  <div>
+                    <h4 className="text-[clamp(1.6rem,2.8vw,2.2rem)] font-semibold">{title}</h4>
+                    <p className="mt-4 max-w-[34rem] text-[1.08rem] leading-relaxed text-ink-2">{highlight.text}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-14 text-[0.95rem] text-mute md:ml-[41.667%] md:pl-10">
+            Focus areas: {primaryExperience.focusAreas.join(", ")}.
+          </p>
         </article>
       </section>
 
-      {/* Skills */}
+      {/* Skills, education and training */}
       <section id="skills" aria-labelledby="skills-heading" className="shell scroll-mt-24 pb-28 sm:pb-36">
         <SectionHeading
           id="skills-heading"
           title="Skills and tools"
           intro="What I have used for support, documentation, testing, systems work and personal prototypes."
         />
-        <div className="mt-14 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
-          {capabilityGroups.map((group) => (
-            <article key={group.title} className="border-t border-line-2 pt-5">
-              <h3 className="text-[1.2rem] font-semibold">{group.title}</h3>
-              <p className="mt-1 text-[0.92rem] text-mute">{group.note}</p>
-              <ul className="mt-5 grid gap-2 text-[0.98rem] text-ink-2">
-                {group.items.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </article>
-          ))}
+        <PatchPanel units={capabilityGroups} sources={skillSources} />
+        <div className="mt-28 sm:mt-36">
+          <SectionHeading id="education-heading" title="Education and training" />
         </div>
-
-        <div className="mt-24 grid gap-14 md:grid-cols-12">
-          <div className="md:col-span-5">
-            <h3 className="text-[1.45rem] font-semibold">Education</h3>
-            <ol className="mt-6 grid gap-8">
-              {education.map((item) => (
-                <li key={item.id} className="grid gap-1">
-                  <p className="text-[0.9rem] tabular-nums text-mute">{item.period.label}</p>
-                  <p className="font-display text-[1.15rem] font-semibold leading-snug">{item.qualification}</p>
-                  <p className="text-ink-2">{item.institution}</p>
-                  {item.recognition ? <p className="text-[0.95rem] text-spark">{item.recognition}</p> : null}
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div className="md:col-span-7">
-            <h3 className="text-[1.45rem] font-semibold">Training</h3>
-            <table className="mt-6 w-full text-left text-[0.97rem]">
-              <caption className="sr-only">Certifications and training</caption>
-              <thead className="sr-only">
-                <tr>
-                  <th scope="col">Course</th>
-                  <th scope="col">Provider</th>
-                  <th scope="col">Year</th>
-                </tr>
-              </thead>
-              <tbody className="border-t border-line">
-                {credentials.map((item) => (
-                  <tr key={item.id} className="border-b border-line">
-                    <td className="py-3 pr-4 text-ink">{item.title}</td>
-                    <td className="hidden py-3 pr-4 text-mute sm:table-cell">{item.provider}</td>
-                    <td className="py-3 text-right tabular-nums text-mute">{item.year}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <Timeline />
       </section>
 
       {/* Contact: the people layer */}
-      <footer id="contact" aria-labelledby="contact-heading" className="shell pb-10">
+      <footer id="contact" aria-labelledby="contact-heading" className="closing">
+        <AmberLight className="closing-light" progress={.36} />
+        <div className="shell pb-10">
         <SectionHeading id="contact-heading" layer="people" title="Hiring for IT operations or systems support?" />
         <div className="mt-10 grid gap-10 md:grid-cols-12">
           <div className="md:col-span-9 md:col-start-4">
@@ -293,7 +276,9 @@ export default function Home() {
           <p>Aaron Tagapan, {profile.location}</p>
           <p>Designed and built in 2026</p>
         </div>
+        </div>
       </footer>
+      <DrawOnView />
     </main>
   );
 }

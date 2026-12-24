@@ -26,11 +26,13 @@ export function drawLight(paths: NodeListOf<SVGPathElement>, progress: number, s
   for (let i = 0; i < paths.length; i += step) paths[i].setAttribute("d", curve(progress, strands[i]));
 }
 
-export function AmberLight() {
+/** The moving light behind the hero, and a still of it behind the contact details. */
+export function AmberLight({ className = "hero-light", progress = 0 }) {
+  const ink = `${className}-ink`;
   return (
-    <svg aria-hidden="true" className="hero-light" viewBox="0 0 1280 720" preserveAspectRatio="none" fill="none">
+    <svg aria-hidden="true" className={className} viewBox="0 0 1280 720" preserveAspectRatio="none" fill="none">
       <defs>
-        <linearGradient id="copper-line" x1="0" y1="0" x2="1" y2="0">
+        <linearGradient id={ink} x1="0" y1="0" x2="1" y2="0">
           <stop stopColor="#ab5923" />
           <stop offset=".27" stopColor="#ffd797" />
           <stop offset=".48" stopColor="#c36b29" />
@@ -38,9 +40,9 @@ export function AmberLight() {
           <stop offset="1" stopColor="#df782d" />
         </linearGradient>
       </defs>
-      <g stroke="url(#copper-line)">
+      <g stroke={`url(#${ink})`}>
         {strands.map((strand, i) => (
-          <path key={strand} d={curve(0, strand)} vectorEffect="non-scaling-stroke"
+          <path key={strand} d={curve(progress, strand)} vectorEffect="non-scaling-stroke"
             strokeWidth={i === 6 ? 1.55 : i % 3 === 1 ? 1.05 : .8}
             strokeOpacity={i === 6 ? 1 : .72 - .36 * Math.abs(strand)} />
         ))}
