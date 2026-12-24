@@ -67,7 +67,7 @@ const BOX = { x: -.66, y: .32, step: .42 };
 
 /** The jaw opens, the pages fan out and the pen ticks off each step. */
 const clipboard: Act = {
-  front: -.42, far: 8.8, tilt: .14, lift: 0, lean: .04, away: .9, art: "/models/clipboard-art.webp",
+  front: -.42, far: 8.8, tilt: .14, lift: 0, lean: .04, away: .9, art: "/models/clipboard-art.webp", grit: .4, brush: .82,
   pose(part, { open, at }) {
     const clip = part("Clip");
     clip.object.rotation.x = -.62 * stagger(open, 0, .6);
@@ -164,8 +164,10 @@ export function rig(model: THREE.Object3D, act: Act, art: THREE.Texture | null) 
     };
     object.traverse(mesh => {
       if (!(mesh instanceof THREE.Mesh)) return;
-      const material = surface(mesh.material.name, false, art!, part);
-      if (mesh.material.name === "Art") {
+      // Paper is never brushed, even beside brushed metal.
+      const paper = mesh.material.name === "Art";
+      const material = surface(mesh.material.name, false, art!, paper ? { ...part, brush: { value: 0 } } : part);
+      if (paper) {
         material.metalness = 0;
         material.roughness = .94;
       }
