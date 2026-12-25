@@ -74,7 +74,7 @@ export const featuredProjects = [
     },
     media: [
       {
-        src: "/projects/hh-hub/dashboard.png",
+        src: "/projects/hh-hub/weekly-dashboard.png",
         alt: "H+H Hub public demo, labelled Food Operations, showing the weekly business dashboard with sample net sales, food cost, contribution profit, pending collectibles, and an action center.",
         caption: "Weekly owner dashboard with sample figures and the actions that need attention first.",
         width: 2560,
@@ -83,7 +83,7 @@ export const featuredProjects = [
         evidence: ["repository"],
       },
       {
-        src: "/projects/hh-hub/fifo-inventory.png",
+        src: "/projects/hh-hub/stock-batches.png",
         alt: "H+H Hub inventory screen listing sample ingredient batches with batch codes, available quantities, expiry dates, and health status beside a delivery intake form.",
         caption: "Sample FIFO batches, with expiry dates and a form for logging new deliveries.",
         width: 2560,
@@ -92,8 +92,8 @@ export const featuredProjects = [
         evidence: ["repository"],
       },
       {
-        src: "/projects/hh-hub/consignment.png",
-        alt: "H+H Hub consignment screen for a sample cafe, showing one unsettled shipment with its delivery number, value sent, predicted settlement date, and a settle button.",
+        src: "/projects/hh-hub/store-shipment.png",
+        alt: "H+H Hub consignment screen for a sample grocery, showing one unsettled shipment with its delivery number, value sent, predicted settlement date, and a settle button.",
         caption: "A sample shipment tracked from dispatch to settlement for one retail partner.",
         width: 2560,
         height: 1440,
@@ -316,8 +316,8 @@ export const featuredProjects = [
         evidence: ["deployment"],
       },
       {
-        src: "/projects/pet-care-crm/clients.png",
-        alt: "Pet-Care CRM client directory with three fictional clients, their pets, booking totals, earnings, and key status.",
+        src: "/projects/pet-care-crm/client-cards.png",
+        alt: "Pet-Care CRM client directory with three fictional clients, their pets, booking totals, booked value, and key status.",
         caption: "Fictional clients with their pets, booking totals, and key status in one place.",
         width: 2560,
         height: 1440,

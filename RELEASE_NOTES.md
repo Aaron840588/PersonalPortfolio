@@ -2,6 +2,11 @@
 
 The live site is [aarontagapan.vercel.app](https://aarontagapan.vercel.app/). Newest first.
 
+## December 25, 2026 · Pictures of the fixed demos
+
+- The H+H pages, the pictures and the laptop's screen show the demo's current figures, with a food cost of ₱79 and one unpaid store shipment.
+- The Pet-Care client picture says Total Booked, the demo's corrected label.
+
 ## December 24, 2026 · Phones, pacing and project pages
 
 - The laptop fills the space above the headline on phones, even with the browser's own bars on screen. A phone held sideways shows the copy and the laptop side by side, and every link has at least 44 px to tap ([#27](https://github.com/Aaron840588/PersonalPortfolio/pull/27)).
