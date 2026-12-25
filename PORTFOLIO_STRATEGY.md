@@ -2,7 +2,7 @@
 
 ## Strategy in one sentence
 
-Present Aaron as an operations-and-systems candidate through a calm, recruiter-scannable portfolio where professional experience establishes trust, two AI-assisted client projects show practical curiosity, and technology supports the story without becoming his identity.
+Present Aaron as an operations-and-systems candidate through a calm, recruiter-scannable portfolio where professional experience establishes trust, two AI-assisted client projects show practical curiosity, and technology supports the story without becoming the identity.
 
 ## Audience and positioning
 
@@ -24,11 +24,11 @@ Label the two featured applications as AI-assisted apps built for clients, witho
 
 The first viewport and one short scroll should answer:
 
-1. Who is Aaron and which roles fit him?
+1. Who is Aaron and which roles fit?
 2. What professional evidence supports that direction?
-3. Which two systems best demonstrate his judgment?
-4. What did he personally contribute?
-5. How can a recruiter inspect his work or contact him?
+3. Which two systems best demonstrate that judgment?
+4. What did Aaron personally contribute?
+5. How can a recruiter inspect the work or contact Aaron?
 
 If a section repeats one of those answers without adding evidence, remove or merge it.
 

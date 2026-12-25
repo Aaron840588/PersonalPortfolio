@@ -1,6 +1,6 @@
 # Test results
 
-Checked **December 24, 2026** on the production build. Earlier reports are in the [archive](docs/archive/VALIDATION_2026-07-to-12-17.md).
+Checked **December 25, 2026** on the production build. Earlier reports are in the [archive](docs/archive/VALIDATION_2026-07-to-12-17.md).
 
 ## Results
 
