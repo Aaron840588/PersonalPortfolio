@@ -46,8 +46,8 @@ export const featuredProjects = [
 
     ],
     repository: {
-      href: "https://github.com/Aaron840588/food-operations-erp-demo",
-      label: "food-operations-erp-demo",
+      href: "https://github.com/Aaron840588/food-operations-demo",
+      label: "food-operations-demo",
       visibility: "public",
       defaultBranch: "main",
       primaryLanguage: "TypeScript",
@@ -234,8 +234,8 @@ export const featuredProjects = [
       {
         id: "hh-public-repository",
         kind: "repository",
-        label: "Aaron840588/food-operations-erp-demo",
-        href: "https://github.com/Aaron840588/food-operations-erp-demo",
+        label: "Aaron840588/food-operations-demo",
+        href: "https://github.com/Aaron840588/food-operations-demo",
         verifiedAt: "2026-12-25",
       },
       {

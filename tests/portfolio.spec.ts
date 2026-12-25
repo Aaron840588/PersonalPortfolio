@@ -70,7 +70,7 @@ test("case-study controls point to the expected demos, repositories, and images"
   await page.goto("/work/hh-hub");
   await expect(page.getByRole("link", { name: /View repository/ }).first()).toHaveAttribute(
     "href",
-    "https://github.com/Aaron840588/food-operations-erp-demo",
+    "https://github.com/Aaron840588/food-operations-demo",
   );
   expect(await screens(page)).toHaveLength(4);
 
