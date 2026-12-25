@@ -2,7 +2,7 @@
 
 ## Strategy in one sentence
 
-Present Aaron as an operations-and-systems candidate through a calm, recruiter-scannable portfolio where professional experience establishes trust, two AI-assisted personal projects show practical curiosity, and technology supports the story without becoming his identity.
+Present Aaron as an operations-and-systems candidate through a calm, recruiter-scannable portfolio where professional experience establishes trust, two AI-assisted client projects show practical curiosity, and technology supports the story without becoming his identity.
 
 ## Audience and positioning
 
@@ -18,7 +18,7 @@ The core positioning is:
 
 Lead with workflows, documentation, requirements, testing, data, support, and cloud platforms. Present frameworks and programming languages as implementation tools. Do not position Aaron as senior, an expert, a Software Architect, an AI Engineer, a Cloud Engineer, or a Full-Stack Engineer by profession.
 
-Label the two featured applications as AI-assisted personal projects. Describe Aaron’s role as defining workflows, iterating with coding tools, reviewing the implementation, testing the result, and documenting limits. Do not imply conventional software-engineering employment or unaided authorship.
+Label the two featured applications as AI-assisted apps built for clients, without naming the clients. Describe Aaron’s role as defining workflows, iterating with coding tools, reviewing the implementation, testing the result, and documenting limits. Do not imply conventional software-engineering employment or unaided authorship.
 
 ## The 30-second recruiter test
 
@@ -46,7 +46,7 @@ Both follow the same order, so reviewers can compare them: the project and its l
 
 ## Project boundaries
 
-- Both are AI-assisted personal prototypes with fictional records that reset on refresh. Say what each demo leaves out.
+- Both are AI-assisted apps built for clients. The public demos use fictional records that reset on refresh. Say what each demo leaves out.
 - Both repositories are public for review, but proprietary and not open source.
 - Pet-Care CRM is a display label, not a legal business or client.
 - Demo status and test dates are in [CONTENT_SOURCE.md](CONTENT_SOURCE.md). Recheck a demo before changing its status.

@@ -9,7 +9,7 @@ import { pageMetadata } from "@/lib/metadata";
 export const metadata: Metadata = pageMetadata({
   title: "Résumé",
   description:
-    "Read or download Aaron Tagapan’s résumé covering IT operations, systems, business analysis, QA/UAT, cloud platforms, and AI-assisted personal projects.",
+    "Read or download Aaron Tagapan’s résumé covering IT operations, systems, business analysis, QA/UAT, cloud platforms, and AI-assisted projects.",
   path: "/resume",
 });
 
