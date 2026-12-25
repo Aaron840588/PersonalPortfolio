@@ -517,7 +517,7 @@ test("the hero ends by going through the laptop's screen", async ({ page }) => {
     const { left, right } = await box();
     return left <= 0 && right >= await page.evaluate(() => innerWidth);
   }).toBe(true);
-  await expect(layer.getByText("Food-operations prototype")).toHaveCSS("opacity", "1");
+  await expect(layer.getByText("Food-operations app for a client")).toHaveCSS("opacity", "1");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await scrollHero(page, 0);
   await expect(layer).toHaveCSS("visibility", "hidden");

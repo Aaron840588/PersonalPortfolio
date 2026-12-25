@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const siteName = "Aaron Tagapan — IT Operations, Systems and Business Technology";
 export const siteDescription =
-  "Portfolio of Aaron Tagapan, a BS Information Systems graduate focused on IT operations, application support, systems analysis, QA/UAT, and AI-assisted personal projects.";
+  "Portfolio of Aaron Tagapan, a BS Information Systems graduate focused on IT operations, application support, systems analysis, QA/UAT, and AI-assisted projects.";
 
 /** Made by tools/share-image.mjs. */
 export const shareImage = {

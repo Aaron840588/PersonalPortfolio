@@ -6,7 +6,7 @@ import { pageMetadata } from "@/lib/metadata";
 export const metadata: Metadata = pageMetadata({
   title: "Pet-Care CRM case study",
   description:
-    "A case study of Aaron Tagapan’s AI-assisted pet-care operations prototype for client records, scheduling, key handovers, invoices, earnings, and visit reporting.",
+    "A case study of Aaron Tagapan’s AI-assisted pet-care operations app for a client, covering customer records, scheduling, key handovers, invoices, earnings, and visit reporting.",
   path: "/work/pet-care-crm",
 });
 

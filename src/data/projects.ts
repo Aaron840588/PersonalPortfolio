@@ -10,7 +10,7 @@ export const featuredProjects = [
     slug: "hh-hub",
     name: "H+H Hub",
     resumeName: "H+H Hub — Operations Management Platform",
-    type: "Food-operations prototype",
+    type: "Food-operations app for a client",
     kind: "operations-platform",
     lifecycle: "ongoing",
     period: {
@@ -21,11 +21,11 @@ export const featuredProjects = [
     featured: true,
     caseStudyHref: "/work/hh-hub",
     statement: {
-      text: "A personal prototype connecting production planning, recipe costing, FIFO inventory, wholesale, and consignment workflows.",
+      text: "Built for a real client: an app connecting production planning, recipe costing, FIFO inventory, wholesale, and consignment workflows.",
       evidence: ["candidate-brief", "repository"],
     },
     summary: {
-      text: "A role-aware operations prototype with linked workflows for inventory, costing, purchasing, customer records, and B2B consignment.",
+      text: "A role-aware operations app, built for a client, with linked workflows for inventory, costing, purchasing, customer records, and B2B consignment.",
       evidence: ["candidate-brief", "repository"],
     },
     technologies: [
@@ -120,7 +120,7 @@ export const featuredProjects = [
         evidence: ["repository"],
       },
       systemResponse: {
-        text: "The prototype combines role checks, recursive costing and production logic, expiry-aware FIFO stock handling, and synthetic demo data in a Next.js and FastAPI application.",
+        text: "The app combines role checks, recursive costing and production logic, expiry-aware FIFO stock handling, and synthetic demo data in a Next.js and FastAPI application.",
         evidence: ["repository"],
       },
       usersAndRoles: [
@@ -139,7 +139,7 @@ export const featuredProjects = [
       ],
       responsibilities: [
         {
-          text: "Defined the operating workflows and iterated on the prototype with AI-assisted coding tools.",
+          text: "Defined the operating workflows and iterated on the app with AI-assisted coding tools.",
           evidence: ["candidate-brief", "repository"],
         },
         {
@@ -253,7 +253,7 @@ export const featuredProjects = [
     slug: "pet-care-crm",
     name: "Pet-Care CRM",
     resumeName: "Cloud Business Management Platform",
-    type: "Pet-care operations prototype",
+    type: "Pet-care operations app for a client",
     kind: "business-management-platform",
     lifecycle: "not-specified",
     period: {
@@ -264,11 +264,11 @@ export const featuredProjects = [
     featured: true,
     caseStudyHref: "/work/pet-care-crm",
     statement: {
-      text: "A personal prototype connecting client and pet records with scheduling, key handovers, billing, errands, and visit reports.",
+      text: "Built for a real client: an app connecting customer and pet records with scheduling, key handovers, billing, errands, and visit reports.",
       evidence: ["candidate-brief", "repository"],
     },
     summary: {
-      text: "A responsive operations CRM prototype with client and pet records, scheduling, billing, key handovers, earnings summaries, errands, and visit report cards.",
+      text: "A responsive operations CRM, built for a client, with customer and pet records, scheduling, billing, key handovers, earnings summaries, errands, and visit report cards.",
       evidence: ["candidate-brief", "repository"],
     },
     technologies: [
@@ -362,7 +362,7 @@ export const featuredProjects = [
         evidence: ["repository"],
       },
       systemResponse: {
-        text: "The prototype connects these workflows in a responsive React app. Its public demo uses synthetic in-memory records; Firebase authentication and Firestore are reserved for non-demo deployments.",
+        text: "The app connects these workflows in a responsive React app. Its public demo uses synthetic in-memory records; Firebase authentication and Firestore are reserved for non-demo deployments.",
         evidence: ["repository", "deployment"],
       },
       usersAndRoles: [
@@ -459,7 +459,7 @@ export const featuredProjects = [
       ],
       contentWarnings: [
         {
-          text: "Pet-Care CRM is a portfolio display label, not a verified legal business or client identity. The screens shown here use fictional public-demo data and were reviewed on December 25, 2026.",
+          text: "Pet-Care CRM is a portfolio display label, not the client’s business name. The screens shown here use fictional public-demo data and were reviewed on December 25, 2026.",
           evidence: ["repository"],
         },
       ],

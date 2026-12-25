@@ -9,7 +9,8 @@ This file is the publishing boundary for the portfolio. It separates identity an
 Aaron does not want the portfolio to present him as a software engineer or
 developer. His formal positioning is Information Systems, IT operations,
 application support, systems analysis, QA/UAT, and business technology. The two
-featured applications are AI-assisted personal projects: describe his role as
+featured applications are AI-assisted apps built for real clients, as Aaron
+confirmed on December 25, 2026. The clients are not named. Describe his role as
 defining workflows, iterating with coding tools, reviewing the implementation,
 testing the result, and documenting limits. Do not imply unaided authorship or
 software-development employment.

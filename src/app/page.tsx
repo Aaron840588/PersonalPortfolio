@@ -157,7 +157,7 @@ export default function Home() {
           id="work-heading"
           layer="systems"
           title="Selected work"
-          intro="Two personal prototypes for real operating problems. I mapped the workflows, built them with AI-assisted coding, then tested and documented them."
+          intro="Two apps I built for real clients. I mapped the workflows, used AI-assisted coding to build them, then tested and documented them. The public demos use invented data."
         />
         <nav aria-label="Jump to a project" className="mt-8 flex flex-wrap gap-x-6 gap-y-5 md:ml-[25%] md:pl-2">
           {featuredProjects.map((project, index) => (
@@ -241,7 +241,7 @@ export default function Home() {
         <SectionHeading
           id="skills-heading"
           title="Skills and tools"
-          intro="What I have used for support, documentation, testing, systems work and personal prototypes."
+          intro="What I have used for support, documentation, testing, systems work and my projects."
         />
         <PatchPanel units={capabilityGroups} sources={skillSources} />
         <div className="mt-28 sm:mt-36">

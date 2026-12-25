@@ -10,7 +10,7 @@ export const profile = {
     evidence: ["candidate-brief", "resume"],
   },
   professionalSummary: {
-    text: "BS Information Systems graduate with a foundation in IT operations and technical support, plus internship experience in functional documentation, process analysis, QA, and UAT. Completed a 486-hour MIS internship at Gardenia Bakeries Philippines. Uses AI-assisted coding tools to prototype personal projects around inventory, scheduling, billing, and workflow automation.",
+    text: "BS Information Systems graduate with a foundation in IT operations and technical support, plus internship experience in functional documentation, process analysis, QA, and UAT. Completed a 486-hour MIS internship at Gardenia Bakeries Philippines. Uses AI-assisted coding tools to build apps around inventory, scheduling, billing, and workflow automation.",
     evidence: ["candidate-brief", "resume"],
   },
   about: {
