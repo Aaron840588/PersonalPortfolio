@@ -1,16 +1,16 @@
 # Content source and claim ledger
 
-Personal facts reconciled with the résumé on July 17, 2026. Project and demo facts updated on **December 24, 2026**.
+Personal facts reconciled with the résumé on July 17, 2026. Project and demo facts updated on **December 25, 2026**.
 
 This file is the publishing boundary for the portfolio. It separates identity and career facts from repository evidence, time-sensitive deployment checks, and design language. If a claim is not supported here, it should not appear on the site without a new verification pass.
 
 ## Current positioning directive
 
-Aaron does not want the portfolio to present him as a software engineer or
-developer. His formal positioning is Information Systems, IT operations,
+Aaron does not want the portfolio to present them as a software engineer or
+developer. The formal positioning is Information Systems, IT operations,
 application support, systems analysis, QA/UAT, and business technology. The two
 featured applications are AI-assisted apps built for real clients, as Aaron
-confirmed on December 25, 2026. The clients are not named. Describe his role as
+confirmed on December 25, 2026. The clients are not named. Describe the role as
 defining workflows, iterating with coding tools, reviewing the implementation,
 testing the result, and documenting limits. Do not imply unaided authorship or
 software-development employment.
@@ -39,8 +39,8 @@ type VerificationState = "verified" | "time-sensitive" | "pending" | "omitted";
 | --- | --- | --- |
 | `Tagapan, Aaron Resume.pdf` | One-page source audited with three PDF extraction libraries and a visual render. SHA-256: `0e5cf6a3ad42f67fa360861d424159d47cfd9115658845136576a8c1f3732a2a`. | Authority for personal, internship, education, training, and resume-level project statements. |
 | [Aaron840588 GitHub profile](https://github.com/Aaron840588) | Public profile and anonymous API reviewed July 15, 2026; related private repository identities were also located through the user-connected GitHub integration. | General GitHub destination and repository identity verification. |
-| [Food Operations ERP Demo repository](https://github.com/Aaron840588/food-operations-erp-demo) | Public repository, current head and quality workflow reviewed July 15, 2026. | H+H implementation evidence. |
-| [Pet Care CRM Demo repository](https://github.com/Aaron840588/pet-care-crm-demo) | Public repository, local build/test copy, and public deployment first reviewed July 15, 2026. | Pet-care implementation and demo evidence. |
+| [Food Operations ERP Demo repository](https://github.com/Aaron840588/food-operations-erp-demo) | Public repository, version 2.9.2, its tests and the live demo reviewed December 25, 2026. | H+H implementation evidence. |
+| [Pet Care CRM Demo repository](https://github.com/Aaron840588/pet-care-crm-demo) | Public repository, tests and the live demo reviewed December 25, 2026. | Pet-care implementation and demo evidence. |
 
 The public project repositories contain source for portfolio review, but their restrictive license-review files do **not** grant an open-source reuse license. Present both as **proprietary / not open source**. Public visibility is not permission to copy, modify, redistribute, or host the code.
 
@@ -66,7 +66,7 @@ The phone number appears only in the private source resume. The owner asked on O
 - Lead with operations, support, systems analysis, application testing, documentation, data, and cloud platforms.
 - Programming and frameworks are supporting capabilities, not Aaron's professional title.
 - Do not title Aaron as Senior, Expert, Software Architect, AI Engineer, Cloud Engineer, Full-Stack Engineer, or an experienced systems administrator.
-- Do not describe him as a current student or upcoming graduate; the verified resume says graduate.
+- Do not describe Aaron as a current student or upcoming graduate; the verified resume says graduate.
 
 ## Professional experience
 
@@ -113,24 +113,25 @@ The resume verifies Next.js, FastAPI, Supabase/PostgreSQL, and Vercel. The publi
 - Pydantic 2
 - SQLAlchemy 2
 - PostgreSQL driver with SQLite local-development support
-- IndexedDB-based failed-write queue
+- SWR for reading and refreshing data
+- A separate IndexedDB journal for market sales made offline
 - Vercel monorepo routing
 - GitHub Actions quality gate
 
 #### Verified implementation scope
 
 - Role-aware owner and staff boundaries, including tested financial-data redaction.
-- Dashboard, inventory, production planning, recipes/costing, reseller ordering, consignment, market events, operational tasks, and settings routes.
+- Dashboard, inventory and suppliers, production planning, recipes/costing, reseller ordering, pre-orders, consignment and its analytics, market events, daily tally, books of accounts, product analytics, sales reports, operational tasks, timesheets, and settings routes.
 - Recursive costing with memoization and circular-reference detection.
 - Recursive production bill-of-material expansion.
 - Expiry-aware FIFO ingredient deduction.
 - Wholesale and consignment workflows.
-- IndexedDB replay for general failed writes, with reseller checkout and market-sale mutations excluded to prevent duplicate financial submissions.
+- Market sales made offline are kept in their own journal and sent once each. No other failed change is queued or replayed.
 - Synthetic demo seeding and bounded demo operations.
 
 #### Demo status
 
-The public demo at `https://food-operations-erp-demo.vercel.app` runs the original screens on isolated fictional records, without a login. Changes reset on refresh. Six browser checks passed against it on December 17, 2026: navigation, task updates, wholesale invoicing with stock changes, mobile navigation and exports among them.
+The public demo at `https://food-operations-erp-demo.vercel.app` runs the original screens on isolated fictional records, without a login. Changes reset on refresh. On December 25, 2026, version 2.9.2 passed 240 backend tests, 62 helper tests and 16 browser tests, and its screens were checked on the live site.
 
 - Private uploads, Google Sheets accounts and push delivery are off in the demo. Say so.
 - Recheck the demo before changing this status or its date in `src/data/projects.ts`.
@@ -140,9 +141,8 @@ The public demo at `https://food-operations-erp-demo.vercel.app` runs the origin
 
 - Omit the supplied "more than 30 spreadsheets" origin statement and approximate database-table count until independent documentation supports them.
 - Do not claim sub-5ms performance, production scale, real user counts, uptime, revenue, savings, or measured business outcomes.
-- Do not claim the `swr` package is used; the repository uses custom cache/fallback behavior.
 - Describe the owner demo role as exposing broader workflows, not unrestricted full access.
-- The resume's wording that Aaron architected and deployed the platform is superseded for portfolio positioning by the current user directive above. Do not use **Software Architect**, software engineer, or developer as his title, and do not imply unaided implementation.
+- The resume's wording that Aaron architected and deployed the platform is superseded for portfolio positioning by the current user directive above. Do not use **Software Architect**, software engineer, or developer as a title, and do not imply unaided implementation.
 
 ### Pet Care CRM / Cloud Business Management Platform
 
@@ -169,7 +169,7 @@ The label "Pet-Care CRM" comes from the user's direct brief, not from the resume
 - PWA manifest and service-worker files
 - Lucide React
 
-Declared OCR and QR packages are not enough by themselves to prove those capabilities are active in the public demo. Do not feature them without route-level verification.
+The declared OCR package does not prove that text recognition is active in the public demo. Do not feature it without route-level verification.
 
 #### Verified implementation scope
 
@@ -181,8 +181,7 @@ Declared OCR and QR packages are not enough by themselves to prove those capabil
 
 Bounded verification facts:
 
-- On December 23, 2026, lint, a dependency audit, the production build, 16 Node tests and 23 browser tests passed.
-- On December 17, 2026, all 18 browser checks passed against the live demo.
+- On December 25, 2026, lint, a dependency audit, the production build, 440 Node tests and 37 browser tests passed, and its screens were checked on the live site.
 - The project is JavaScript; do not claim TypeScript or a TypeScript check.
 
 #### Demo behavior

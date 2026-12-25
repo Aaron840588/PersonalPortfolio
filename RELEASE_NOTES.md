@@ -6,7 +6,7 @@ The live site is [aarontagapan.vercel.app](https://aarontagapan.vercel.app/). Ne
 
 - The project pages say that both apps were built for real clients. The clients are not named, and the demos use fictional records.
 - The H+H pages, the pictures and the laptop's screen show demo version 2.9.2, with a new close-up of its Books of Accounts.
-- The Pet-Care pages show the updated demo's week by client, today's visits, client list and invoice on a phone ([#30](https://github.com/Aaron840588/PersonalPortfolio/pull/30)).
+- The Pet-Care pages show the updated demo's week by client, today's visits, client list and invoice on a phone ([#30](https://github.com/Aaron840588/PersonalPortfolio/pull/30), [#31](https://github.com/Aaron840588/PersonalPortfolio/pull/31), [#32](https://github.com/Aaron840588/PersonalPortfolio/pull/32)).
 
 ## December 25, 2026 · Pictures of the fixed demos
 

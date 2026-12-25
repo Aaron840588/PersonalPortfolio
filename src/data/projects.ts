@@ -143,7 +143,7 @@ export const featuredProjects = [
           evidence: ["candidate-brief", "repository"],
         },
         {
-          text: "Reviewed the implementation, tested key workflows, and documented the public deployment issue and demo limits.",
+          text: "Reviewed the implementation, tested key workflows, and documented the limits of the public demo.",
           evidence: ["candidate-brief", "repository", "deployment"],
         },
       ],
@@ -362,7 +362,7 @@ export const featuredProjects = [
         evidence: ["repository"],
       },
       systemResponse: {
-        text: "The app connects these workflows in a responsive React app. Its public demo uses synthetic in-memory records; Firebase authentication and Firestore are reserved for non-demo deployments.",
+        text: "One responsive React app keeps these records together. Its public demo uses synthetic in-memory records; Firebase authentication and Firestore are reserved for non-demo deployments.",
         evidence: ["repository", "deployment"],
       },
       usersAndRoles: [
