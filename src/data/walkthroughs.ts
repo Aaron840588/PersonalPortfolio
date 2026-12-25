@@ -15,13 +15,13 @@ export const walkthroughs = {
       {
         name: "Recipe",
         label: "One 180 g jar",
-        rows: [["Basil", "100 g"], ["Olive oil", "70 g"], ["Jar", "1"], ["Food cost", "₱89", "Owner only"]],
+        rows: [["Basil", "100 g"], ["Olive oil", "70 g"], ["Jar and label", "1"], ["Food cost", "₱79", "Owner only"]],
         text: "Recipes can contain other recipes. Costs add up through every level, and a recipe that ends up containing itself is caught.",
       },
       {
         name: "Plan",
         label: "Make 20 jars",
-        rows: [["Basil", "2,000 g"], ["Olive oil", "1,400 g"], ["Jars", "20"]],
+        rows: [["Basil", "2,000 g"], ["Olive oil", "1,400 g"], ["Jars", "20"], ["Labels", "20"]],
         text: "A production target becomes a scaled recipe sheet and an ingredient shopping checklist.",
       },
       {
@@ -47,16 +47,16 @@ export const walkthroughs = {
     stops: [
       {
         media: 0,
-        area: [.19, .53, .805, .335],
-        close: [.19, .53, .4, .335],
+        area: [.19, .532, .805, .28],
+        close: [.19, .532, .4, .28],
         title: "The week in four numbers",
         text: "Net sales, food cost, contribution profit, and the money still to collect.",
       },
       {
         media: 0,
-        area: [.392, .53, .204, .335],
-        title: "It says when it doesn’t know",
-        text: "One of this recipe’s costs is still missing. The dashboard shows “Formula Pending” and does not guess a figure.",
+        area: [.21, .36, .465, .09],
+        title: "It says when it’s estimating",
+        text: "The label opens a list of the gaps, such as labor costed at the standard rate because no approved hours were recorded.",
       },
       {
         media: 1,
@@ -67,9 +67,9 @@ export const walkthroughs = {
       },
       {
         media: 2,
-        area: [.505, .7, .45, .27],
+        area: [.505, .64, .45, .355],
         title: "Out on consignment, not paid yet",
-        text: "One shipment to a sample cafe, with its delivery number, the value sent, and the date it should be settled.",
+        text: "One shipment to a sample grocery, with its delivery number, the value sent, and the date it should be settled.",
       },
     ],
   },
@@ -133,7 +133,7 @@ export const walkthroughs = {
         media: 1,
         area: [.2, .21, .26, .455],
         title: "Everything about a client together",
-        text: "Pets, bookings, earnings, and key status on one card.",
+        text: "Pets, bookings and their value, and key status on one card.",
       },
       {
         media: 2,
