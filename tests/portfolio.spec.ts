@@ -79,7 +79,7 @@ test("case-study controls point to the expected demos, repositories, and images"
     "href",
     "https://pet-care-crm-demo.vercel.app",
   );
-  expect(await screens(page)).toHaveLength(3);
+  expect(await screens(page)).toHaveLength(4);
 });
 
 test("resume PDF and custom not-found route remain usable", async ({ page, request }) => {
