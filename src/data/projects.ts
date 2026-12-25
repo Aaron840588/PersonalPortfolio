@@ -288,8 +288,8 @@ export const featuredProjects = [
 
     ],
     repository: {
-      href: "https://github.com/Aaron840588/pet-care-crm-demo",
-      label: "pet-care-crm-demo",
+      href: "https://github.com/Aaron840588/pet-care-demo",
+      label: "pet-care-demo",
       visibility: "public",
       defaultBranch: "master",
       primaryLanguage: "JavaScript",
@@ -480,8 +480,8 @@ export const featuredProjects = [
       {
         id: "pet-crm-public-repository",
         kind: "repository",
-        label: "Aaron840588/pet-care-crm-demo",
-        href: "https://github.com/Aaron840588/pet-care-crm-demo",
+        label: "Aaron840588/pet-care-demo",
+        href: "https://github.com/Aaron840588/pet-care-demo",
         verifiedAt: "2026-12-25",
       },
       {
