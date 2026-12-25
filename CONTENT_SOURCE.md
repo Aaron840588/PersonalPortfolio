@@ -40,7 +40,7 @@ type VerificationState = "verified" | "time-sensitive" | "pending" | "omitted";
 | `Tagapan, Aaron Resume.pdf` | One-page source audited with three PDF extraction libraries and a visual render. SHA-256: `0e5cf6a3ad42f67fa360861d424159d47cfd9115658845136576a8c1f3732a2a`. | Authority for personal, internship, education, training, and resume-level project statements. |
 | [Aaron840588 GitHub profile](https://github.com/Aaron840588) | Public profile and anonymous API reviewed July 15, 2026; related private repository identities were also located through the user-connected GitHub integration. | General GitHub destination and repository identity verification. |
 | [Food Operations ERP Demo repository](https://github.com/Aaron840588/food-operations-demo) | Public repository, version 2.9.2, its tests and the live demo reviewed December 25, 2026. | H+H implementation evidence. |
-| [Pet Care CRM Demo repository](https://github.com/Aaron840588/pet-care-crm-demo) | Public repository, tests and the live demo reviewed December 25, 2026. | Pet-care implementation and demo evidence. |
+| [Pet Care CRM Demo repository](https://github.com/Aaron840588/pet-care-demo) | Public repository, tests and the live demo reviewed December 25, 2026. | Pet-care implementation and demo evidence. |
 
 The public project repositories contain source for portfolio review, but their restrictive license-review files do **not** grant an open-source reuse license. Present both as **proprietary / not open source**. Public visibility is not permission to copy, modify, redistribute, or host the code.
 
@@ -152,7 +152,7 @@ The public demo at `https://food-operations-erp-demo.vercel.app` runs the origin
 - Public repository title: **Pet Care Operations CRM — Public Portfolio Demo Sandbox**
 - User-brief display label: **Pet-Care CRM**
 - Date: **2026**
-- Repository: `https://github.com/Aaron840588/pet-care-crm-demo`
+- Repository: `https://github.com/Aaron840588/pet-care-demo`
 - Live demo: `https://pet-care-crm-demo.vercel.app`
 - Repository status: public source for portfolio review; proprietary / not open source
 
