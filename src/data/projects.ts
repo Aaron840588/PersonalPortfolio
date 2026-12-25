@@ -62,20 +62,20 @@ export const featuredProjects = [
       availability: "verified-live",
       label: "Original interface · fictional data",
       detail: "Explore the original H+H screens with isolated fictional records. Changes reset on refresh. External account connections and private uploads are unavailable in this public demo.",
-      verifiedAt: "2026-12-17",
+      verifiedAt: "2026-12-25",
       evidence: ["deployment"],
     },
     liveDemo: {
       href: "https://food-operations-erp-demo.vercel.app",
       label: "Open H+H demo",
       accessNote: "No login required · Isolated fictional records",
-      verifiedAt: "2026-12-17",
+      verifiedAt: "2026-12-25",
       evidence: ["deployment"],
     },
     media: [
       {
-        src: "/projects/hh-hub/weekly-dashboard.png",
-        alt: "H+H Hub public demo, labelled Food Operations, showing the weekly business dashboard with sample net sales, food cost, contribution profit, pending collectibles, and an action center.",
+        src: "/projects/hh-hub/owner-dashboard.png",
+        alt: "H+H Hub public demo, labelled Food Operations, showing the weekly business dashboard with sample net sales, food cost, contribution profit, pending collectibles, cost charts, and an action center.",
         caption: "Weekly owner dashboard with sample figures and the actions that need attention first.",
         width: 2560,
         height: 1440,
@@ -83,7 +83,7 @@ export const featuredProjects = [
         evidence: ["repository"],
       },
       {
-        src: "/projects/hh-hub/stock-batches.png",
+        src: "/projects/hh-hub/ingredient-batches.png",
         alt: "H+H Hub inventory screen listing sample ingredient batches with batch codes, available quantities, expiry dates, and health status beside a delivery intake form.",
         caption: "Sample FIFO batches, with expiry dates and a form for logging new deliveries.",
         width: 2560,
@@ -92,9 +92,18 @@ export const featuredProjects = [
         evidence: ["repository"],
       },
       {
-        src: "/projects/hh-hub/store-shipment.png",
+        src: "/projects/hh-hub/grocery-shipment.png",
         alt: "H+H Hub consignment screen for a sample grocery, showing one unsettled shipment with its delivery number, value sent, predicted settlement date, and a settle button.",
         caption: "A sample shipment tracked from dispatch to settlement for one retail partner.",
+        width: 2560,
+        height: 1440,
+        kind: "interface-screenshot",
+        evidence: ["repository"],
+      },
+      {
+        src: "/projects/hh-hub/books-review.png",
+        alt: "H+H Hub Books of Accounts screen listing sample sales and expenses with their category, classification, amount, and status, and a button to approve each one.",
+        caption: "Sample sales and expenses waiting for the owner’s review before they go in the books.",
         width: 2560,
         height: 1440,
         kind: "interface-screenshot",
@@ -103,7 +112,7 @@ export const featuredProjects = [
     ],
     caseStudy: {
       operationalContext: {
-        text: "The verified application brings production, inventory, costing, purchasing, reseller, consignment, market-event, cleaning, maintenance, and administrative workflows into one role-aware system.",
+        text: "The verified application brings production, inventory, costing, purchasing, reseller, consignment, market-event, bookkeeping, cleaning, maintenance, and administrative workflows into one role-aware system.",
         evidence: ["repository"],
       },
       problem: {
@@ -158,7 +167,7 @@ export const featuredProjects = [
       ],
       testingAndReliability: [
         {
-          text: "The public repository includes dedicated screens for inventory, recipes, production planning, pre-orders, wholesale, consignment, market events, tasks, and timesheets.",
+          text: "The public repository includes dedicated screens for inventory, recipes, production planning, pre-orders, wholesale, consignment, market events, a daily stall tally, books of accounts, product analytics, tasks, and timesheets.",
           evidence: ["repository"],
         },
         {
@@ -184,7 +193,7 @@ export const featuredProjects = [
           evidence: ["repository"],
         },
         {
-          text: "Using the original handlers preserves connected business rules, while temporary sample state keeps visitors separate. Google Sheets credentials, push delivery and private uploads are deliberately outside the public demo.",
+          text: "Using the original handlers preserves connected business rules, while temporary sample state keeps visitors separate. Google Sheets credentials, outgoing email, push delivery and private uploads are deliberately outside the public demo.",
           evidence: ["deployment"],
         },
       ],
@@ -204,7 +213,7 @@ export const featuredProjects = [
       ],
       contentWarnings: [
         {
-          text: "These screenshots show a local copy of the demo with sample data. Six checks passed on the live sandbox on December 17, 2026. They covered navigation, task updates, wholesale invoicing and stock changes, mobile navigation, exports, and the preorder catalog.",
+          text: "These screenshots show the live demo with sample data. Sixteen browser checks passed on the live sandbox on December 25, 2026. They covered navigation, task updates, wholesale invoicing and stock changes, bookkeeping, the daily tally, analytics, exports, the preorder catalog, phone and tablet layouts, and automated accessibility scans.",
           evidence: ["repository", "deployment"],
         },
       ],
@@ -227,15 +236,15 @@ export const featuredProjects = [
         kind: "repository",
         label: "Aaron840588/food-operations-erp-demo",
         href: "https://github.com/Aaron840588/food-operations-erp-demo",
-        verifiedAt: "2026-12-17",
+        verifiedAt: "2026-12-25",
       },
       {
         id: "hh-public-deployment",
         kind: "deployment",
         label: "Food Operations ERP public deployment",
         href: "https://food-operations-erp-demo.vercel.app",
-        verifiedAt: "2026-12-17",
-        note: "Six browser checks passed against the public sandbox on December 17, 2026.",
+        verifiedAt: "2026-12-25",
+        note: "Sixteen browser checks passed against the public sandbox on December 25, 2026.",
       },
     ],
   },

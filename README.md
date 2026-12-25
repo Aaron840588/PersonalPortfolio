@@ -10,10 +10,10 @@ I'm a BS Information Systems graduate focused on IT operations, application supp
 
 | Case study | What to explore |
 | --- | --- |
-| [H+H Hub](https://aarontagapan.vercel.app/work/hh-hub) | Follow inventory through production, costing, sales, and consignment. |
+| [H+H Hub](https://aarontagapan.vercel.app/work/hh-hub) | Follow inventory through production, costing, sales, consignment, and bookkeeping. |
 | [Pet-Care CRM](https://aarontagapan.vercel.app/work/pet-care-crm) | Explore customer records, booking calendars, invoicing, and report exports in a pet-care operations prototype. |
 
-Both demos use fictional records and reset on refresh. H+H Hub disables private uploads, Google Sheets accounts, and push delivery. Pet-Care CRM keeps demo records in memory. The case studies link to separate proprietary projects.
+Both demos use fictional records and reset on refresh. H+H Hub disables private uploads, Google Sheets accounts, outgoing email, and push delivery. Pet-Care CRM keeps demo records in memory. The case studies link to separate proprietary projects.
 
 ## How the hero works
 
