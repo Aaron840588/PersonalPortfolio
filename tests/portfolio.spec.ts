@@ -72,7 +72,7 @@ test("case-study controls point to the expected demos, repositories, and images"
     "href",
     "https://github.com/Aaron840588/food-operations-erp-demo",
   );
-  expect(await screens(page)).toHaveLength(3);
+  expect(await screens(page)).toHaveLength(4);
 
   await page.goto("/work/pet-care-crm");
   await expect(page.getByRole("link", { name: /Open public demo/ })).toHaveAttribute(
@@ -126,11 +126,11 @@ test("the résumé page says exactly what the PDF says, without a phone number",
 });
 
 test("project pages follow one record and zoom in on each screen", async ({ page }) => {
-  for (const [route, stations] of [["/work/hh-hub", 5], ["/work/pet-care-crm", 6]] as const) {
+  for (const [route, stations, closeUps] of [["/work/hh-hub", 5, 5], ["/work/pet-care-crm", 6, 4]] as const) {
     await page.goto(route);
     await expect(page.locator(".run > li")).toHaveCount(stations);
     const shots = page.locator(".shot");
-    await expect(shots).toHaveCount(4);
+    await expect(shots).toHaveCount(closeUps);
     for (const shot of await shots.all()) {
       await shot.scrollIntoViewIfNeeded();
       await shot.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - innerHeight * .3));
