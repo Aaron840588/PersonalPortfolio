@@ -1,12 +1,12 @@
 # Test results
 
-Checked **December 25, 2026** on the production build. Earlier reports are in the [archive](docs/archive/VALIDATION_2026-07-to-12-17.md).
+Checked **December 26, 2026** on the production build. Earlier reports are in the [archive](docs/archive/VALIDATION_2026-07-to-12-17.md).
 
 ## Results
 
 | Check | Result |
 | --- | --- |
-| Browser tests, desktop and mobile Chromium | 74 passed, 2 skipped because they apply to one screen type |
+| Browser tests, desktop and mobile Chromium | 80 passed, 2 skipped because they apply to one screen type |
 | Lint, type checking, production build | Passed |
 | `npm audit`, development packages included | 0 vulnerabilities |
 | Accessibility scans with axe-core, every page | No violations |
@@ -21,6 +21,7 @@ GitHub Actions repeats these [checks](https://github.com/Aaron840588/PersonalPor
 - The laptop's story, its captions and the way through its screen, scrolling in both directions
 - Section objects that stay closed at the bottom of the screen, are fully open in the middle and close again at the top
 - Links, images, the PDF résumé and its match with the résumé page, security headers and the keyboard skip link
+- The menu's marked section, and links that land in place before the pictures load
 - Reduced motion, no JavaScript and failed model downloads
 
 ## Not covered

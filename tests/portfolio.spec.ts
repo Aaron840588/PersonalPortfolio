@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { extractText } from "unpdf";
+import { extractText, getMeta } from "unpdf";
 import { chase, settle, stepper } from "../src/components/hero/chase";
 
 import { resume } from "../src/data/resume";
@@ -106,6 +106,13 @@ test("resume PDF keeps the phone number private and matches the site's project c
   // Philippine mobile numbers, local or +63, with any common separators.
   expect(text).not.toMatch(/(?:\+?63|0)[\s().-]*9(?:[\s().-]*\d){9}/);
   expect(text).not.toMatch(/SaaS|client-facing/i);
+});
+
+test("the résumé PDF names itself in the browser tab", async ({ request }) => {
+  const pdf = await request.get("/resume/Aaron_Tagapan_Resume.pdf");
+  const { info } = await getMeta(new Uint8Array(await pdf.body()));
+  expect(info.Title).toBe("Aaron Tagapan - Résumé");
+  expect(info.Author).toBe("Aaron Tagapan");
 });
 
 test("the résumé page says exactly what the PDF says, without a phone number", async ({ page, request }) => {
@@ -299,6 +306,47 @@ test("reduced motion keeps the hero static and skips smooth scrolling", async ({
   await expect(page.locator(".sculpture [style]")).toHaveCSS("background-image", /laptop\.webp/);
   expect(await page.evaluate(() => document.documentElement.classList.contains("lenis"))).toBe(false);
   await context.close();
+});
+
+test("the menu marks only the section on screen", async ({ page, isMobile }) => {
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  const marked = nav.locator("[aria-current]");
+  const jump = (top: number) => page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), top);
+
+  await page.goto("/");
+  await expect(marked).toHaveCount(0);
+  await nav.getByRole("link", { name: "Work" }).click();
+  await expect(marked).toHaveText("Work");
+  // Often still gliding to Work here, which must not win over the logo.
+  await page.getByRole("link", { name: "Aaron Tagapan, home" }).click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect(marked).toHaveCount(0);
+
+  if (!isMobile) {
+    await nav.getByRole("link", { name: "Skills" }).click();
+    await expect(marked).toHaveText("Skills");
+    // The jump below has to wait for the page to stop gliding.
+    await expect.poll(() => page.locator("#skills").evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(88);
+  }
+  await jump(1e6);
+  await expect(marked).toHaveCount(0);
+
+  await nav.getByRole("link", { name: "Résumé" }).click();
+  await expect(marked).toHaveText("Résumé");
+  await page.getByRole("link", { name: "Aaron Tagapan, home" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(marked).toHaveCount(0);
+});
+
+test("project pictures hold their space, so links to later sections land in place", async ({ page }) => {
+  // Pictures that never arrive are the slowest connection there is.
+  await page.route("**/_next/image**", (route) => route.abort());
+  await page.goto("/#skills");
+  for (const picture of await page.locator("#work .feature-front img").all()) {
+    const { width, height } = await picture.evaluate((el: HTMLElement) => ({ width: el.offsetWidth, height: el.offsetHeight }));
+    expect(height).toBeGreaterThan(width / 2);
+  }
+  await expect(page.locator("#skills")).toBeInViewport();
 });
 
 test("project index jumps to both projects", async ({ page }) => {

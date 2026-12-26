@@ -40,7 +40,7 @@ export function ProjectFeature({ project, index }: ProjectFeatureProps) {
   const host = project.liveDemo?.href.replace("https://", "") ?? project.repository.label;
 
   return (
-    <article id={project.id} className="grid scroll-mt-28 grid-cols-[minmax(0,1fr)] gap-12">
+    <article id={project.id} className="grid grid-cols-[minmax(0,1fr)] gap-12">
       <header className="grid gap-6 md:grid-cols-12">
         <p className="text-[0.9rem] text-mute md:col-span-3">
           <span className="tabular-nums text-ink-2">Fig. {index}</span>
@@ -82,7 +82,9 @@ export function ProjectFeature({ project, index }: ProjectFeatureProps) {
                 height={hero.height}
                 sizes="(max-width: 40rem) and (min-resolution: 2.5dppx) 105vw, (max-width: 40rem) 145vw, (max-width: 66rem) calc(100vw - 2rem), 66rem"
                 quality={80}
-                className="block aspect-[5/4] w-full object-cover object-left-top transition-[filter] sm:aspect-auto duration-500 group-hover:brightness-110"
+                // Holds the picture's space while it loads, so links to later sections land in the right place.
+                style={{ "--shot": `${hero.width} / ${hero.height}` } as CSSProperties}
+                className="block aspect-[5/4] w-full object-cover object-left-top transition-[filter] sm:aspect-(--shot) duration-500 group-hover:brightness-110"
               />
             </div>
           </div>
