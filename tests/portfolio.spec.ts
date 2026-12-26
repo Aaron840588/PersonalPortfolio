@@ -568,6 +568,46 @@ test("section details sit beside their object on wide screens", async ({ page, i
   }
 });
 
+test("the live laptop clears the phone copy and the zoom links to the project", async ({ page, isMobile }) => {
+  test.slow();
+  if (isMobile) {
+    // Preserve the WebGL frame for a pixel check, only in this browser context.
+    await page.addInitScript(() => {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, options?: object) {
+        return Reflect.apply(get, this, [type, type === "webgl2" ? { ...options, preserveDrawingBuffer: true } : options]);
+      } as typeof get;
+    });
+  }
+  await page.goto("/");
+  const project = page.getByRole("link", { name: "Explore H+H Hub" });
+  await expect(project).toBeHidden();
+  await expect(page.locator(".hero-poster")).toHaveCSS("opacity", "0", { timeout: 15_000 });
+  if (isMobile) {
+    for (const [width, height] of [[375, 667], [412, 839], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => page.locator(".sculpture canvas").evaluate((canvas: HTMLCanvasElement) => {
+        const copy = document.querySelector(".hero-copy")!.getBoundingClientRect();
+        const rect = canvas.getBoundingClientRect();
+        const image = document.createElement("canvas");
+        image.width = rect.width;
+        image.height = rect.height;
+        const ctx = image.getContext("2d")!;
+        ctx.drawImage(canvas, 0, 0, image.width, image.height);
+        const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+        for (let i = pixels.length - 1; i >= 0; i -= 4) {
+          if (pixels[i] > 200) return copy.top - rect.top - Math.floor(i / 4 / image.width);
+        }
+        return -1;
+      })).toBeGreaterThan(8);
+      await expect(page.locator(".hero-copy .btn").last()).toBeInViewport({ ratio: 1 });
+    }
+  }
+  await scrollHero(page, 1);
+  await project.click();
+  await expect(page.locator("#hh-hub h3")).toBeInViewport();
+});
+
 test("phones get the whole layer story, one caption at a time", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Phone layout only");
   await page.goto("/");
