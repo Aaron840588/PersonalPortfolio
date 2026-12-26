@@ -2,7 +2,7 @@
 
 The live site is [aarontagapan.vercel.app](https://aarontagapan.vercel.app/). Newest first.
 
-## Unreleased · Shorter scroll and richer materials
+## December 27, 2026 · Shorter scroll and richer materials
 
 - The opening scroll is about 16% shorter, and the laptop no longer drifts on after you scroll back.
 - On phones, there is a clear gap between the laptop and the text below it.
