@@ -509,6 +509,63 @@ test("the hero presents one layer at a time beside its text", async ({ page, isM
   }
 });
 
+test("a hard flick passes every layer in order, both ways", async ({ page }) => {
+  test.slow();
+  await page.goto("/");
+  await expect(page.locator(".masthead")).toHaveClass(/is-animated/, { timeout: 15_000 });
+  await expect(page.locator('.sculpture [style*="laptop.webp"]')).toHaveCSS("opacity", "0", { timeout: 15_000 });
+  /** Jump to a share of the hero and list the captions that light up on the way. */
+  const flick = (share: number, until: number) => page.evaluate(async ([to, last]) => {
+    const hero = document.querySelector<HTMLElement>(".masthead")!;
+    const rows = [...document.querySelectorAll<HTMLElement>(".layer-row")];
+    const seen: number[] = [];
+    window.scrollTo({ top: to * (hero.offsetHeight - hero.firstElementChild!.clientHeight), behavior: "instant" });
+    const started = performance.now();
+    while (seen.at(-1) !== last && performance.now() - started < 12_000) {
+      await new Promise(requestAnimationFrame);
+      const lit = rows.flatMap((row, i) => Number(getComputedStyle(row).getPropertyValue("--on")) > .5 ? [i] : []);
+      // Never two layers at once.
+      if (lit.length > 1) return ["two at once"];
+      if (lit.length && lit[0] !== seen.at(-1)) seen.push(lit[0]);
+    }
+    return seen;
+  }, [share, until]);
+  // A slow machine may draw too few frames to show every layer, but never out of order.
+  const down = await flick(0.62, 2);
+  expect(down.at(-1)).toBe(2);
+  expect(down).toEqual([...down].sort());
+  const up = await flick(0.4, 0);
+  expect(up.at(-1)).toBe(0);
+  expect(up).toEqual([...up].sort().reverse());
+});
+
+test("the 3D models stay light, and the last one ends open and facing you", async ({ page, request }) => {
+  test.slow();
+  const sizes = await Promise.all(["laptop", "server", "clipboard", "headset"].map(async (name) => (await (await request.get(`/models/${name}.glb`)).body()).length));
+  expect(sizes.reduce((sum, size) => sum + size)).toBeLessThan(2_500_000);
+  await page.goto("/");
+  const headset = page.locator('[data-object="headset"]');
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  await expect(headset).toHaveAttribute("data-live", "", { timeout: 20_000 });
+  await expect.poll(async () => Number(await headset.getAttribute("data-open")), { timeout: 15_000 }).toBeGreaterThan(0.95);
+  await expect.poll(async () => Math.abs(Number(await headset.getAttribute("data-turn")))).toBeLessThan(0.5);
+});
+
+test("section details sit beside their object on wide screens", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Phones stack them");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const top = (locator: ReturnType<typeof page.locator>) => locator.evaluate((el) => el.getBoundingClientRect().top + scrollY);
+  const bottom = (name: string) => page.locator(`[data-object="${name}"]`).evaluate((el) => el.getBoundingClientRect().bottom + scrollY);
+  expect(await top(page.getByRole("navigation", { name: "Jump to a project" }))).toBeLessThan(await bottom("server"));
+  expect(await top(page.getByRole("heading", { name: "Business Analyst Intern" }))).toBeLessThan(await bottom("clipboard"));
+  // Each project's links come before its picture, next to what it is.
+  for (const name of ["#hh-hub", "#pet-care-crm"]) {
+    const project = page.locator(name);
+    expect(await top(project.getByRole("link", { name: "Read case study" }))).toBeLessThan(await top(project.locator("figure")));
+  }
+});
+
 test("phones get the whole layer story, one caption at a time", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Phone layout only");
   await page.goto("/");

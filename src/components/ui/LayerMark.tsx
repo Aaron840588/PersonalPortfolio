@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 
 /** The page's three layers: people (headset), process (checklist), systems (server). */
 export type Layer = "people" | "process" | "systems";
@@ -40,10 +41,12 @@ type SectionHeadingProps = {
   layer?: Layer;
   title: string;
   intro?: string;
+  /** Goes under the introduction, beside the object. */
+  children?: ReactNode;
 };
 
 /** A section title set like a sheet in a drawing set: the layer it belongs to, then the title. */
-export function SectionHeading({ id, layer, title, intro }: SectionHeadingProps) {
+export function SectionHeading({ id, layer, title, intro, children }: SectionHeadingProps) {
   return (
     <div className="section-heading grid gap-6 border-t border-line pt-6 md:grid-cols-12">
       <div className="flex items-end justify-between gap-4 self-start md:col-span-3 md:block md:pt-[1.1rem]">
@@ -62,6 +65,7 @@ export function SectionHeading({ id, layer, title, intro }: SectionHeadingProps)
           {title}
         </h2>
         {intro ? <p className="mt-4 max-w-[38rem] text-[1.08rem] text-ink-2">{intro}</p> : null}
+        {children}
       </div>
     </div>
   );

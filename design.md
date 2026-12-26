@@ -27,14 +27,17 @@ Body text keeps a contrast of at least 4.5:1. Status always comes with words.
 ## Layout
 
 - One centred column up to 78rem.
+- A section's first details sit beside its object, and a project's links beside its introduction.
 - Phones get one column. The laptop takes whatever height the headline, text and both buttons leave free, and never pushes them off the first screen.
 - A phone held sideways shows the copy on the left and the laptop on the right.
 - The initials appear only in the menu's logo.
 
 ## Motion
 
-- The scroll sets the pose to reach and each part travels there at its own pace. Nothing leaps, however hard someone scrolls.
+- In the hero, the scroll moves one clock. The camera, the parts and the captions all follow it, so a caption never gets ahead of its layer. The clock has a top speed, so nothing leaps.
+- A raised part stands clear of the place it came from, and that place goes dark.
 - Parts open once the whole object is in view, are out around the middle of it, and arrive together with their caption. A faster scroll makes them set off sooner.
+- Every object stands on lit ground with its own soft shadow, and the shadow spreads as the object lifts.
 - Parts gather speed, glide and settle about 2% past their place. No bounce.
 - The hero stops drawing when nothing moves. Setup runs in small steps, behind a still picture.
 - Reduced motion, no WebGL 2 or no JavaScript: stills stay in place and every fact is still in the text.

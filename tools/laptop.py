@@ -100,6 +100,10 @@ def port(side, y, wide, tall, z, r=.02):
     turn = (m.pi / 2, 0, m.pi / 2)
     slab(wide + .022, tall + .022, .03, "Edge", (x, y, z), r=r + .01, bevel=.004, turn=turn, steps=3)
     slab(wide, tall, .036, "Glass", (x, y, z), r=r, bevel=.002, turn=turn, steps=3)
+    # The tongue inside the socket, with its row of contacts on top.
+    if wide > tall * 2:
+        slab(wide * .66, tall * .2, .039, "Steel", (x, y, z - tall * .04), steps=0, turn=turn)
+        slab(wide * .5, tall * .08, .0396, "Copper", (x, y, z + tall * .1), steps=0, turn=turn)
 
 
 def base():
@@ -118,6 +122,11 @@ def base():
     for side in (-1, 1):
         for i in range(9):
             slab(.6, .02, .006, "Glass", (side * 1.17, .2 + .07 * i, .032), r=.008, bevel=.001, steps=1)
+    # Where the fans blow out, across the back edge.
+    for side in (-1, 1):
+        slab(.86, .046, .012, "Glass", (side * 1.02, D / 2, .06), r=.02, bevel=.002, turn=UP, steps=3)
+        for i in range(12):
+            slab(.012, .046, .016, "Steel", (side * 1.02 - .385 + .07 * i, D / 2, .06), steps=0, turn=UP)
 
 
 def battery():
@@ -262,6 +271,11 @@ def deck():
     tube([(-1.2, D / 2 - .045, .02), (1.2, D / 2 - .045, .02)], .032, "Inner", 14)
     for x in (-1.22, 1.22):
         tube([(x - .06, D / 2 - .045, .02), (x + .06, D / 2 - .045, .02)], .034, "Edge", 14)
+        # A turned collar at each end of the hinge, with a groove and a dark bush.
+        for end in (-1, 1):
+            lathe([(.034, -.016), (.041, -.013), (.041, -.004), (.036, -.001), (.036, .002), (.041, .005), (.041, .013), (.034, .016)],
+                  "Edge", (x + end * .078, D / 2 - .045, .02), (0, m.pi / 2, 0), 16)
+            tube([(x + end * .094, D / 2 - .045, .02), (x + end * .104, D / 2 - .045, .02)], .036, "Copper", 14)
 
 
 def switches():
@@ -288,6 +302,11 @@ def lid():
     H = 2.26
     slab(W, H, .046, "Shell", (0, .022, H / 2 + .02), r=.17, bevel=.018, turn=UP, steps=8)
     tube([(x, 0, z + H / 2 + .02) for x, z in rim(W - .01, H - .01, .165)], .006, "Edge", 4, closed=True)
+    # The aerial seams across the back, as on any metal lid, and a foot that meets the hinge.
+    for z in (.2, H - .14):
+        slab(W - .022, .022, .003, "Inner", (0, .0455, z), steps=0, turn=UP)
+    for x in (-1.32, 1.32):
+        slab(.022, .16, .003, "Inner", (x, .0455, .12), steps=0, turn=UP)
     # Inside of the lid, seen once the display lifts away.
     slab(W - .12, H - .12, .004, "Inner", (0, -.002, H / 2 + .02), r=.12, bevel=.001, turn=UP, steps=6)
     for i in range(6):

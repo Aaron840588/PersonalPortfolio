@@ -263,6 +263,9 @@ PAGES = {"Sheet0": (0, 0, 480, 624), "Sheet1": (512, 0, 480, 624), "Sheet2": (0,
 kit.PALETTE.update({
     "Plate": ((.17, .19, .24), .9, .34, 0),  # Powder coated, so it takes the fine grain.
     "Brushed": ((.33, .375, .46), 1, .285, 0),
+    "TabA": ((.9, .36, .08), 0, .62, 0),
+    "TabB": ((.13, .27, .74), 0, .62, 0),
+    "TabC": ((.3, .36, .48), 0, .62, 0),
 })
 
 
@@ -366,6 +369,9 @@ def page(name, k):
     rows = [[(u, -.0052 - rise(u, v), v) for u in (-a + c, *along, a - c)]
             for v, c in ((b, .018), (b - .018, 0), *((v, 0) for v in down), (.018 - b, 0), (-b, .018))]
     front = leaf(rows, .01, "Paper", "Paper", "Art")
+    # An index tab on the right edge, each lower than the one in front.
+    v = .84 - .3 * k
+    slab(.13, .25, .012, "Tab" + "ABC"[k], (a + .03, -.004 - rise(a, v), v), r=.035, bevel=.004, turn=UP, steps=3)
     paint_uv(front, lambda co: ((x + (co.x + a) / (2 * a) * w) / ART[0], 1 - (y + (b - co.z) / (2 * b) * h) / ART[1]))
     if k:
         # The soft shade of the sheet in front, placed for the open pose: that sheet hides it before then.
@@ -430,11 +436,11 @@ def stitches(places, turn=(0, 0, 0)):
             [(0, 1, 5, 4), (2, 3, 4, 5), (1, 2, 5), (3, 0, 4)], "Thread", turn)
 
 
-def holes(places, r, turn=(0, 0, 0), sides=6):
+def mesh_holes(places, r, turn=(0, 0, 0), sides=6):
     scatter(places, [(r * m.cos(a), r * m.sin(a), 0) for a in [k * m.tau / sides for k in range(sides)]], [tuple(range(sides))], "Dark", turn, False)
 
 
-def bolt(at, turn, r=.032):
+def cup_bolt(at, turn, r=.032):
     lathe([(r * .4, .004), (r * .44, .012), (r * .8, .012), (r, .003), (r, -.004)], "Steel", at, turn, 12)
     lathe([(0, .006), (r * .44, .006)], "Dark", at, turn, 6)
 
@@ -496,9 +502,15 @@ def ear(side):
     part(f"Cup{name}", at)
     slab(.075, .2, .56, "Edge", (side * .035, 0, .4), r=.03, bevel=.015, steps=3)
     slab(.03, .1, .3, "Dark", (side * .07, 0, .42), r=.012, bevel=.006, steps=2)
+    # The braided lead from the band into the cup, held by a clip.
+    lead = [Vector(p) for p in ((side * .05, .06, .7), (side * .1, .15, .69), (side * .15, .21, .6), (side * .15, .2, .5), (side * .13, .15, .43))]
+    curve = [sum((lead[j] * m.comb(4, j) * (1 - t) ** (4 - j) * t ** j for j in range(5)), Vector()) for t in [k / 12 for k in range(13)]]
+    tube(curve, .017, "Copper", 6)
+    for t in (0, -1):
+        tube([curve[t] - (curve[t] - curve[t - 1 if t else 1]) * .5, curve[t] + (curve[t] - curve[t - 1 if t else 1]) * .2], .028, "Edge", 8)
     for z in (.18, .625):
-        bolt((side * .0725, 0, z), turn)
-    bolt((side * -.0025, 0, .625), (0, -side * m.pi / 2, 0))
+        cup_bolt((side * .0725, 0, z), turn)
+    cup_bolt((side * -.0025, 0, .625), (0, -side * m.pi / 2, 0))
     lathe([(.36, .17), (.42, .165), (.49, .09), (.5, 0), (.48, -.07), (.42, -.1), (.4, -.1), (.4, .1), (.36, .12), (.36, .17)], "Shell", turn=turn, steps=48)
     lathe([(.505, .03), (.514, .015), (.505, 0)], "Edge", turn=turn, steps=48)
     for a in ring(16):
@@ -507,7 +519,7 @@ def ear(side):
     lathe([(.17, .2), (.2, .2), (.29, .194), (.296, .184), (.34, .184), (.344, .196), (.352, .192), (.362, .165), (.36, .14), (.33, .14), (.32, .165), (.18, .182), (0, .182)], "Shell", turn=turn, steps=48)
     lathe([(.296, .19), (.302, .204), (.332, .202), (.338, .19)], "Amber", turn=turn, steps=48)
     lathe([(0, .207), (.092, .209), (.099, .209), (.102, .2), (.109, .2), (.112, .21), (.119, .21), (.162, .21), (.172, .204), (.178, .196)], "Inner", turn=turn, steps=40)
-    holes([((.24 * m.cos(a), .24 * m.sin(a), .1995), (1, 0, 0), (0, 0, 1)) for a in ring(24)], .012, turn, 8)
+    mesh_holes([((.24 * m.cos(a), .24 * m.sin(a), .1995), (1, 0, 0), (0, 0, 1)) for a in ring(24)], .012, turn, 8)
     # The speaker: basket, copper coil, cone and dust cap, with a mesh towards the ear.
     part(f"Driver{name}", at)
     lathe([(.33, -.02), (.33, .03), (.37, .02), (.374, -.02), (.36, -.036), (.33, -.03), (.325, -.02)], "Steel", turn=turn, steps=44)
@@ -515,6 +527,10 @@ def ear(side):
         slab(.09, .04, .2, "Steel", (side * -.008, .24 * m.cos(a), .24 * m.sin(a)), r=.008, bevel=.004, turn=(a - m.pi / 2, 0, 0), steps=1)
     lathe([(r, .043 + .02 * k) for k in range(7) for r in [.162 if k % 2 else .15]], "Copper", turn=turn, steps=28)
     lathe([(0, .19), (.17, .19), (.18, .18), (.18, .165)], "Inner", turn=turn, steps=28)
+    # Two wires from the coil to solder tags on the basket.
+    for k, mat in ((-1, "Copper"), (1, "Thread")):
+        tube([(side * (.19 + .05 * m.sin(m.pi * t)), k * (.05 + .05 * t), .1 + .235 * t) for t in [i / 8 for i in range(9)]] + [(side * .04, k * .1, .345)], .011, mat, 5)
+        slab(.05, .035, .03, "Edge", (side * .035, k * .1, .345), steps=0)
     lathe([(.33, -.02), (.12, .04), (.1, .02), (.06, -.005), (0, -.012)], "Copper", turn=turn, steps=32)
     lathe([(.335, -.024), (.24, -.034), (.1, -.041)], "Shell", turn=turn, steps=36)
     lathe([(.125, -.036), (.12, -.054), (.102, -.056), (.095, -.047), (.088, -.048), (.082, -.06), (.066, -.062), (.06, -.054), (.04, -.064), (0, -.07)], "Copper", turn=turn, steps=28)
@@ -523,7 +539,7 @@ def ear(side):
         for k in range(8 * count):
             a = (k // count + .5) * m.tau / 8 + ((k % count) - (count - 1) / 2) * .035 / r
             mesh.append(((r * m.cos(a), r * m.sin(a), -.043 + .05 * (r - .1) + .06 * max(0, r - .24)), (1, 0, 0), (0, 0, -1)))
-    holes(mesh, .0125, turn)
+    mesh_holes(mesh, .0125, turn)
     # Two piped seams around the outside, and a sewn one around the ear.
     part(f"Cushion{name}", at)
     shape = [(-46, 1), (-38, .93), (-30, 1), (0, 1), (30, 1), (38, .93), (46, 1), (72, 1), (100, 1), (130, 1), (160, 1), (190, 1), (218, 1), (238, 1), (246, .93), (254, 1), (284, 1), (-46, 1)]
@@ -541,7 +557,7 @@ def boom():
     lathe([(0, .13), (.09, .13), (.1, .11), (.1, 0)], "Edge", turn=(0, -m.pi / 2, 0), steps=24)
     late(lathe([(.06, .131), (.064, .138), (.074, .138), (.078, .131)], "Amber", turn=(0, -m.pi / 2, 0), steps=24), 0)
     lathe([(0, .002), (.1, .002)], "Inner", turn=(0, m.pi / 2, 0), steps=24)
-    bolt((-.13, 0, 0), (0, -m.pi / 2, 0), .034)
+    cup_bolt((-.13, 0, 0), (0, -m.pi / 2, 0), .034)
     a, b, c, d = Vector((-.08, -.05, 0)), Vector((-.1, -.7, -.3)), Vector((.2, -1.2, -.62)), Vector((.74, -1.16, -.68))
     along = lambda t: a * (1 - t) ** 3 + b * 3 * t * (1 - t) ** 2 + c * 3 * t * t * (1 - t) + d * t ** 3
     tube([along(k / 24) for k in range(25)], .032, "Edge", 10)
