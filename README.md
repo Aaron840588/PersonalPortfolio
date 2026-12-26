@@ -23,7 +23,7 @@ The hero is a laptop running a small operations dashboard. Scroll to turn it onc
 - **Artwork** — [One image](tools/laptop-art.mjs) holds the dashboard, the key letters, the circuit board and the speaker grille.
 - **Hero** — [The laptop's parts](src/components/hero/laptop.ts) and [its scroll timeline](src/components/hero/SystemScene.tsx) use Three.js, React Three Fiber and GSAP. A frame is drawn only when you scroll or move the pointer, and slower devices drop to a lighter resolution.
 - **Through the screen** — [A sharp copy of the dashboard](src/components/hero/dive.ts) is laid exactly over the laptop's display, then both grow together. The 3D scene holds still meanwhile, so the browser only moves two layers.
-- **Motion** — The scroll moves one clock, which [travels there](src/components/hero/chase.ts) with a top speed. The camera, the parts and the captions all follow it, so a hard flick never makes the laptop leap or a caption run ahead. The parts set off by that clock but travel in their own time, and slow devices keep real time.
+- **Motion** — The scroll moves one clock, which [travels there](src/components/hero/chase.ts) with a top speed. The camera, the parts and the captions all follow it, so a hard flick never makes the laptop leap or mixes up the captions. The parts set off by that clock but travel in their own time, so they may arrive a moment after their caption, and slow devices keep real time.
 - **Phones** — The laptop fills almost all the height the headline and both buttons leave free, from an iPhone SE up, and every link has at least 44 px to tap. The 3D setup runs in small steps behind a still picture.
 - **Light** — [A small studio](src/components/hero/studio.ts) of soft boxes and strips, rendered once, gives the metal its reflections and its cool and warm outlines, while foam, cloth and paper stay neutral. [The ground](src/components/hero/floor.ts) is one flat sheet with a pool of light and a soft shadow, worked out per pixel.
 - **Section objects** — [Three short acts](src/components/hero/acts.ts) share [one small canvas](src/components/hero/objects.ts). The server's drawers slide out and its lights come on, the clipboard's pages fan out while a pen ticks them off, and the headset comes apart around its speakers. Each makes one full turn as its section crosses the screen, and is open around the middle of it, also when scrolling faster. The page ends before the headset leaves, so it stops open and facing you.
@@ -102,6 +102,7 @@ Vercel deploys `main` to [aarontagapan.vercel.app](https://aarontagapan.vercel.a
 
 - [Release notes](RELEASE_NOTES.md) and [latest test results](VALIDATION_REPORT.md)
 - [Design guide](design.md), [design tokens](src/app/globals.css) and [project content](src/data/projects.ts)
+- [Handoff](HANDOFF.md): where the work stands and how to continue it
 - [Content sources](CONTENT_SOURCE.md) and [portfolio strategy](PORTFOLIO_STRATEGY.md)
 - [Archive](docs/archive/README.md) of documents about earlier versions
 

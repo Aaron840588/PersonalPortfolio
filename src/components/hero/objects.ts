@@ -53,6 +53,10 @@ export function turnObjects(slots: HTMLElement[]) {
   let last = 0;
   let top = 0;
   let speed = 0;
+  let resting = true;
+  // Seconds since the last fast scroll.
+  let quiet = Infinity;
+  let drawn = false;
   let asked = 0;
   let closed = false;
   let slow = 0;
@@ -74,10 +78,10 @@ export function turnObjects(slots: HTMLElement[]) {
   const LAST = .64;
   const START = .19;
   const story = (slot: HTMLElement, ahead = 0) => {
-    const here = crossing(slot, ahead);
-    if (slot !== slots.at(-1)) return here;
-    const left = document.documentElement.scrollHeight - innerHeight - scrollY;
-    const end = crossing(slot, Math.max(0, left));
+    if (slot !== slots.at(-1)) return crossing(slot, ahead);
+    const left = Math.max(0, document.documentElement.scrollHeight - innerHeight - scrollY);
+    const here = crossing(slot, Math.min(ahead, left));
+    const end = crossing(slot, left);
     // It enters like the others; only from the moment it opens does the page's end set the pace.
     if (here < START) return here;
     return START + (here - START) * (LAST - START) / Math.max(.02, end - START);
@@ -117,21 +121,22 @@ export function turnObjects(slots: HTMLElement[]) {
   function draw(now: number) {
     frame = 0;
     // A pause between scrolls says nothing about the speed of the next one.
-    if (now - last > 200) speed = 0;
+    const first = resting;
+    if (first) speed = 0;
     const slot = pick();
-    if (!slot || closed) return;
+    if (!slot || closed) {
+      resting = true;
+      return;
+    }
     const fresh = slot !== active;
     if (fresh) show(slot);
-    // Frames that keep running late mean this device needs a lighter resolution.
-    // Longer gaps are pauses between scrolls.
     const gap = last ? now - last : 0;
-    if (gap > 1 && gap < 20) fast = true;
-    if (gap < 150) slow = gap > (fast ? 28 : 40) ? slow + 2 : Math.max(0, slow - 1);
     last = now;
-    const step = pass(now);
+    const step = pass(now, !first);
     const place = slot.getBoundingClientRect().top;
-    // The first frame of a new slot has nothing to compare with yet.
-    if (!fresh) speed += ((top - place) / step - speed) * .3;
+    // The first frame has nothing to compare with yet. By time and not by frame, so
+    // a slow device notices a fast scroll as soon as a quick one.
+    if (!fresh && !first && gap > 0) speed += ((top - place) / gap * 1000 - speed) * (1 - Math.exp(-gap * .04));
     top = place;
     if (Math.abs(speed) < 8) speed = 0;
     // Above a gentle scroll, aim at where the object is about to be, by as much as
@@ -141,22 +146,34 @@ export function turnObjects(slots: HTMLElement[]) {
     const target = story(slot);
     const next = story(slot, lead(.16, .35));
     // The parts set off soonest, or the object would be past the middle before they
-    // are out. Asked to open, they stay so until it passes or the page comes to rest.
-    const soon = story(slot, lead(.42, 2.4));
+    // are out, and a frame or two sooner where frames take long. Asked to open, they
+    // stay so until it passes or the page comes to rest. The short pause between two
+    // turns of the wheel is no rest, or they would shut and open again.
+    const soon = story(slot, lead(.42 + Math.min(.6, gap * .003), 2.4));
+    const leaving = target > .5 ? speed > 0 : speed < 0;
+    quiet = rush ? 0 : quiet + step;
     if (rush > 0 && target < .5) asked = Math.max(asked, parted(Math.min(.5, soon)));
     else if (rush < 0 && target > .5) asked = Math.max(asked, parted(Math.max(.5, soon)));
-    else if (target > .5 || target < .19 || parted(target) > asked) asked = parted(target);
+    else if (parted(target) > asked || ((target > .5 || target < START) && (leaving || quiet > .7))) asked = parted(target);
     // However hard someone scrolls, every pose on the way is drawn.
     const arrived = [
       chase(at, next, .18, step, 1.6),
       chase(turned, spin(next), .2, step, 6),
       chase(opened, asked, .14, step, 2.8 * (1 + .12 * Math.abs(rush))),
-    ].every(Boolean) && !speed;
+    ].every(Boolean) && !speed && !first && (quiet > .7 || asked === parted(target));
+    resting = arrived;
     // Get ready out of sight, but draw only what is about to be seen.
     if (!opened.value && (place > innerHeight + 80 || place + slot.clientHeight < -80)) {
+      drawn = false;
       if (!arrived) wake();
       return;
     }
+    // Frames that keep running late mean this device needs a lighter resolution.
+    // Longer gaps are pauses between scrolls, and frames without an object say
+    // nothing about what it costs to draw one.
+    if (drawn && gap > 1 && gap < 20) fast = true;
+    if (drawn && gap < 150) slow = gap > (fast ? 28 : 40) ? slow + 2 : Math.max(0, slow - 1);
+    drawn = true;
     const { model, pose } = models.get(slot)!;
     const act = acts[slot.dataset.object!];
     // Parts ease themselves, so this runs evenly; only the camera needs a curve.

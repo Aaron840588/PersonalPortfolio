@@ -34,13 +34,13 @@ Body text keeps a contrast of at least 4.5:1. Status always comes with words.
 
 ## Motion
 
-- In the hero, the scroll moves one clock. The camera, the parts and the captions all follow it, so a caption never gets ahead of its layer. The clock has a top speed, so nothing leaps.
+- In the hero, the scroll moves one clock. The camera, the parts and the captions all follow it, so the captions stay in order with their layers. On a hard flick, a part may arrive a moment after its caption. The clock has a top speed, so nothing leaps.
 - A raised part stands clear of the place it came from, and that place goes dark.
 - Parts open once the whole object is in view, are out around the middle of it, and arrive together with their caption. A faster scroll makes them set off sooner.
 - Every object stands on lit ground with its own soft shadow, and the shadow spreads as the object lifts.
 - Warm light is for metal edges. Foam, cloth and paper stay neutral.
 - The open laptop stays whole inside its picture, also in a 1280 × 720 window.
-- No part crosses its path in just a few frames, however fast the scroll. What is late sets off sooner instead of moving faster.
+- The laptop's parts have a top speed, however fast the scroll. On a fast scroll, section objects set off sooner.
 - Parts gather speed, glide and settle about 2% past their place. No bounce.
 - The hero stops drawing when nothing moves. Setup runs in small steps, behind a still picture.
 - Reduced motion, no WebGL 2 or no JavaScript: stills stay in place and every fact is still in the text.

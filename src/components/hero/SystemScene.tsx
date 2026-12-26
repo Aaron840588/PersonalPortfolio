@@ -35,7 +35,8 @@ const PHONE = "(max-width: 63.999rem)";
 /**
  * Everything in the hero follows one clock: the camera, the parts, the captions
  * and the dive. Scrolling sets the time to reach and the clock travels there, so
- * a caption can never get ahead of the hardware it names, in either direction.
+ * the captions stay in order. Parts travel in their own time, so on a hard flick
+ * one may arrive a moment after its caption.
  * CLOCK is how long it takes to catch up, in seconds, and the rest are its top
  * speeds: how much of the story in a second, and how far the laptop may turn.
  */
@@ -51,6 +52,8 @@ const MOVE = { time: .1, spread: 2.5, layer: 2.9 };
 const EARLY = .13;
 /** chase() settles on thousandths, which is too coarse for shares of the scroll. */
 const FINE = 50;
+/** When the laptop's screen changes from the dashboard to the real page, behind the shut lid. */
+const SWAP = .81;
 const layers = ["People", "Process", "Systems"] as const;
 
 /**
@@ -323,6 +326,7 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     const moves = parts.map(part => ({ part, value: 0, speed: 0 }));
     const room: Chase = { value: 0, speed: 0 };
     let settled = true;
+    let moving = false;
     const pass = stepper();
     let placed = false;
     const el = container.current!;
@@ -340,7 +344,7 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     let shown = -1;
     let lastPose = -1;
     const draw = () => {
-      const step = pass(frameTime());
+      const step = pass(frameTime(), moving);
       if (story && track?.end) {
         // Browsers round the page's position to whole pixels, which a turning
         // laptop shows as tiny hops. The smooth scroller knows the exact value.
@@ -349,7 +353,13 @@ export default function SystemScene({ onDrawn }: SceneProps) {
         // Nobody watches the first pose, or the hero once it has been passed.
         const jump = !placed || scrollY > hero.offsetHeight;
         // Go through the screen only once the laptop is back in one piece.
-        const goal = !jump && !settled && clock.value <= FINE ? Math.min(wish, FINE) : wish;
+        let goal = !jump && !settled && clock.value <= FINE ? Math.min(wish, FINE) : wish;
+        // Wait for the lid to come down before passing the change of pictures.
+        if (!jump && shot.Systems <= .42) {
+          const [before, after] = [(SWAP - .01) * FINE, (SWAP + .01) * FINE];
+          if (!shot.real && wish > SWAP * FINE && clock.value <= before) goal = Math.min(goal, before);
+          if (shot.real && wish <= SWAP * FINE && clock.value >= after) goal = Math.max(goal, after);
+        }
         if (jump) {
           clock.value = goal;
           clock.speed = 0;
@@ -371,12 +381,13 @@ export default function SystemScene({ onDrawn }: SceneProps) {
           request();
         }
         settled = moves.every(move => move.value < .012);
+        moving = clock.value !== wish || moves.some(move => move.speed !== 0);
         // The pictures change over behind the shut lid, where nobody sees it: by where
         // the scroll is heading, because after a flick the lid opens again at once.
         // The lid moves first, so by then it is already down.
         const shut = shot.Systems > .42;
-        const real = Number((shut ? wish / FINE : at) > .81);
-        if (shot.real !== real && (jump || shut || at > .97 || at < .6)) {
+        const real = Number((shut ? wish / FINE : at) > SWAP);
+        if (shot.real !== real && (jump || shut || !moving || at > .97 || at < .6)) {
           shot.real = real;
           request();
         }
