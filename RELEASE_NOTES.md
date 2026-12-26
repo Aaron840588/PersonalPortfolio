@@ -2,6 +2,13 @@
 
 The live site is [aarontagapan.vercel.app](https://aarontagapan.vercel.app/). Newest first.
 
+## December 26, 2026 · Menu, links and résumé tab
+
+- The menu marks only the section on screen, and nothing at the top of the page or in the footer.
+- Links to Experience and Skills land in the right place while the project pictures are still loading.
+- A click on the logo, or the Back button, ends a scroll that is still under way.
+- The résumé PDF shows its name in the browser tab instead of "(anonymous)". Its content is the same.
+
 ## December 26, 2026 · New demo repositories
 
 - The project pages link to the new public repositories for the [H+H Hub](https://github.com/Aaron840588/food-operations-demo) and [Pet-Care](https://github.com/Aaron840588/pet-care-demo) demos ([#34](https://github.com/Aaron840588/PersonalPortfolio/pull/34), [#35](https://github.com/Aaron840588/PersonalPortfolio/pull/35)).

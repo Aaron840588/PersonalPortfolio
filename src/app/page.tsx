@@ -152,7 +152,7 @@ export default function Home() {
       </section>
 
       {/* Work: the systems layer */}
-      <section id="work" aria-labelledby="work-heading" className="shell scroll-mt-24 pb-28 pt-16 sm:pb-36 lg:pt-6">
+      <section id="work" aria-labelledby="work-heading" className="shell pb-28 pt-16 sm:pb-36 lg:pt-6">
         <SectionHeading
           id="work-heading"
           layer="systems"
@@ -181,7 +181,7 @@ export default function Home() {
       </section>
 
       {/* Experience: the process layer */}
-      <section id="experience" aria-labelledby="experience-heading" className="shell scroll-mt-24 pb-28 sm:pb-36">
+      <section id="experience" aria-labelledby="experience-heading" className="shell pb-28 sm:pb-36">
         <SectionHeading
           id="experience-heading"
           layer="process"
@@ -237,7 +237,7 @@ export default function Home() {
       </section>
 
       {/* Skills, education and training */}
-      <section id="skills" aria-labelledby="skills-heading" className="shell scroll-mt-24 pb-28 sm:pb-36">
+      <section id="skills" aria-labelledby="skills-heading" className="shell pb-28 sm:pb-36">
         <SectionHeading
           id="skills-heading"
           title="Skills and tools"

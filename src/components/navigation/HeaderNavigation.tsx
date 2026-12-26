@@ -28,11 +28,16 @@ export function HeaderNavigation() {
     const sections = ["work", "experience", "skills"]
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => Boolean(el));
+    // Nothing is current above the first section or in the footer, so a section
+    // has to give up its place when it leaves, not only when the next one arrives.
+    const inView = new Set<string>();
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) setActive(entry.target.id);
+        entries.forEach(({ target, isIntersecting }) => {
+          if (isIntersecting) inView.add(target.id);
+          else inView.delete(target.id);
         });
+        setActive(sections.findLast(({ id }) => inView.has(id))?.id ?? null);
       },
       { rootMargin: "-45% 0px -50% 0px" },
     );
@@ -40,6 +45,7 @@ export function HeaderNavigation() {
     return () => {
       window.removeEventListener("scroll", onScroll);
       observer.disconnect();
+      setActive(null);
     };
   }, [pathname]);
 
