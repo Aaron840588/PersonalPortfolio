@@ -42,7 +42,7 @@ type VerificationState = "verified" | "time-sensitive" | "pending" | "omitted";
 | [Food Operations ERP Demo repository](https://github.com/Aaron840588/food-operations-demo) | Public repository, version 2.9.2, its tests and the live demo reviewed December 25, 2026. | H+H implementation evidence. |
 | [Pet Care CRM Demo repository](https://github.com/Aaron840588/pet-care-demo) | Public repository, tests and the live demo reviewed December 25, 2026. | Pet-care implementation and demo evidence. |
 
-The public project repositories contain source for portfolio review, but their restrictive license-review files do **not** grant an open-source reuse license. Present both as **proprietary / not open source**. Public visibility is not permission to copy, modify, redistribute, or host the code.
+The public project repositories contain source for portfolio review. Neither one grants an open-source reuse license, and both READMEs say so. Present both as **proprietary / not open source**. Public visibility is not permission to copy, modify, redistribute, or host the code.
 
 Only public repositories, the supplied résumé and sanitized or isolated-demo captures are publishing sources for the website.
 
@@ -149,7 +149,7 @@ The public demo at `https://food-operations-erp-demo.vercel.app` runs the origin
 #### Identity
 
 - Resume title: **Cloud Business Management Platform**
-- Public repository title: **Pet Care Operations CRM — Public Portfolio Demo Sandbox**
+- Public repository title: **Pet Care Operations**
 - User-brief display label: **Pet-Care CRM**
 - Date: **2026**
 - Repository: `https://github.com/Aaron840588/pet-care-demo`

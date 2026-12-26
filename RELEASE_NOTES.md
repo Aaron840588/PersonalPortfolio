@@ -2,6 +2,11 @@
 
 The live site is [aarontagapan.vercel.app](https://aarontagapan.vercel.app/). Newest first.
 
+## December 26, 2026 · New demo repositories
+
+- The project pages link to the new public repositories for the [H+H Hub](https://github.com/Aaron840588/food-operations-demo) and [Pet-Care](https://github.com/Aaron840588/pet-care-demo) demos ([#34](https://github.com/Aaron840588/PersonalPortfolio/pull/34), [#35](https://github.com/Aaron840588/PersonalPortfolio/pull/35)).
+- The project notes and their wording are up to date ([#33](https://github.com/Aaron840588/PersonalPortfolio/pull/33)).
+
 ## December 25, 2026 · Both demos updated
 
 - The project pages say that both apps were built for real clients. The clients are not named, and the demos use fictional records.
