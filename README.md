@@ -4,7 +4,7 @@
 
 I'm a BS Information Systems graduate focused on IT operations, application support, systems analysis, and QA/UAT. My portfolio shows how I approach the everyday work behind a business system, from tracking stock through production to managing appointments and invoices.
 
-[![Dark portfolio homepage with a laptop floating apart in layers above amber trails](.github/portfolio.png)](https://aarontagapan.vercel.app/)
+[![Dark portfolio homepage with People, Process and Systems beside a laptop whose screen, keys and base float apart](.github/portfolio.png)](https://aarontagapan.vercel.app/)
 
 ## Selected work
 
@@ -75,8 +75,15 @@ The loading stills come from the site itself. Start it, then run the following c
 ```sh
 node tools/stills.mjs http://localhost:3000 ../objects
 for name in laptop server clipboard headset; do
-  python -c "from PIL import Image; Image.open('../objects/$name.png').save('public/models/$name.webp', quality=76, alpha_quality=60, method=6)"
+  python -c "from PIL import Image; Image.open('../objects/$name.png').save('public/models/$name.webp', quality=76, alpha_quality=100, method=6)"
 done
+```
+
+The picture at the top of this page and the one shown when the link is shared are taken from the running site too.
+
+```sh
+node tools/hero-image.mjs http://localhost:3000
+node tools/share-image.mjs http://localhost:3000
 ```
 
 `hub.webp` and `hub-small.webp` are the [H+H Hub demo](https://food-operations-erp-demo.vercel.app)'s dashboard at 1280×800, with its fictional records.

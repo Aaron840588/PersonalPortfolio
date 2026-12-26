@@ -442,7 +442,9 @@ test("each section's object turns all the way round and comes apart in the middl
     const object = objects.nth(i);
     // 0 is just entering at the bottom of the screen, 1 just leaving at the top.
     const visit = async (progress: number) => {
-      const place = () => object.evaluate((el, share) => {
+      const place = () => object.evaluate(async (el, share) => {
+        // The heading rises as it scrolls in, one frame after the page moves.
+        for (let i = 0; i < 2; i += 1) await new Promise(requestAnimationFrame);
         const box = el.getBoundingClientRect();
         const top = Math.round(box.top + scrollY - innerHeight + share * (innerHeight + box.height));
         const end = document.documentElement.scrollHeight - innerHeight;
