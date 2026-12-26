@@ -14,6 +14,8 @@ export type Shot = Record<Layer, number> & {
   hello: number;
   /** Swaps the made-up dashboard (0) for the real one (1), behind a shut lid where possible. */
   real: number;
+  /** 0 to 1: how far the parts lag behind the story, which asks for more room around them. */
+  room: number;
   /** 0 follows the pointer, 1 holds the screen square to the camera. */
   face: number;
   /** Phones only: 0 frames the laptop above the headline, 1 fills the story view. */

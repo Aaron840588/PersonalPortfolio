@@ -657,6 +657,74 @@ test("the open laptop is never cut off at the top or bottom of its picture", asy
   }
 });
 
+test("a fast scroll never makes the laptop's lid leap", async ({ page, isMobile }) => {
+  test.slow();
+  test.skip(isMobile, "The same clock and parts drive both layouts");
+  await page.setViewportSize({ width: 1366, height: 768 });
+  // three.js announces its scenes to developer tools, which gives the real pose of every part.
+  await page.addInitScript(() => {
+    const tools = new EventTarget();
+    const scenes: unknown[] = [];
+    tools.addEventListener("observe", (event) => scenes.push((event as CustomEvent).detail));
+    Object.assign(window, { __THREE_DEVTOOLS__: tools, scenes });
+  });
+  await page.goto("/");
+  await expect(page.locator(".masthead")).toHaveClass(/is-animated/, { timeout: 15_000 });
+  await expect(page.locator(".hero-poster")).toHaveCSS("opacity", "0", { timeout: 15_000 });
+  const widest = await page.evaluate(async () => {
+    type Part = { rotation: { x: number }; position: { y: number } };
+    type Scene = { isScene?: boolean; getObjectByName: (name: string) => Part | undefined };
+    const scene = (window as unknown as { scenes: Scene[] }).scenes.find((item) => item.isScene && item.getObjectByName("Lid"))!;
+    const lid = scene.getObjectByName("Lid")!;
+    const hero = document.querySelector<HTMLElement>(".masthead")!;
+    const far = hero.offsetHeight - hero.firstElementChild!.clientHeight;
+    const found = { lean: 0, height: 0, moved: 0 };
+    for (const to of [far * .99, 0]) {
+      window.scrollTo({ top: to, behavior: "instant" });
+      const started = performance.now();
+      let [time, lean, height] = [Number(document.timeline.currentTime), lid.rotation.x, lid.position.y];
+      while (performance.now() - started < 4000) {
+        await new Promise(requestAnimationFrame);
+        const now = Number(document.timeline.currentTime);
+        // Per second, so a slow test machine is judged like a fast one.
+        const step = Math.max(.001, (now - time) / 1000);
+        found.lean = Math.max(found.lean, Math.abs(lid.rotation.x - lean) / step);
+        found.height = Math.max(found.height, Math.abs(lid.position.y - height) / step);
+        found.moved += Math.abs(lid.rotation.x - lean);
+        [time, lean, height] = [now, lid.rotation.x, lid.position.y];
+      }
+    }
+    return found;
+  });
+  expect(widest.moved, "the lid opened and shut").toBeGreaterThan(4);
+  // The lid used to shut in three frames, at up to 90 radians a second.
+  expect.soft(widest.lean).toBeLessThan(30);
+  expect.soft(widest.height).toBeLessThan(30);
+});
+
+test("section objects are open by the middle of the screen, however fast the scroll", async ({ page, isMobile }) => {
+  test.slow();
+  test.skip(isMobile, "The same code opens them on phones");
+  await page.goto("/");
+  const object = page.locator('[data-object="server"]');
+  await object.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - innerHeight * 3, behavior: "instant" }));
+  // Its canvas moves in once the model is ready, well before it can be seen.
+  await expect(object.locator("canvas")).toHaveCount(1, { timeout: 20_000 });
+  await page.waitForTimeout(500);
+  const open = await object.evaluate(async (el) => {
+    const from = scrollY;
+    const started = performance.now();
+    // Three screens a second.
+    while (true) {
+      await new Promise(requestAnimationFrame);
+      const box = el.getBoundingClientRect();
+      if (box.top + box.height / 2 < innerHeight * .55) return Number(el.dataset.open);
+      window.scrollTo({ top: from + (performance.now() - started) / 1000 * innerHeight * 3, behavior: "instant" });
+    }
+  });
+  expect(open).toBeGreaterThan(.8);
+});
+
 test("phones get the whole layer story, one caption at a time", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Phone layout only");
   await page.goto("/");

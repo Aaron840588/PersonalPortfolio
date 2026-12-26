@@ -6,6 +6,8 @@ The live site is [aarontagapan.vercel.app](https://aarontagapan.vercel.app/). Ne
 
 - The opening scroll is about 16% shorter, and the laptop no longer drifts on after you scroll back.
 - On phones, there is a clear gap between the laptop and the text below it.
+- However fast you scroll, the laptop's parts glide to their places instead of jumping there in a few frames.
+- The server, clipboard and headset start to open before they come into view on a fast scroll, so they are open by the middle of the screen.
 - The dashboard, keys, fans and battery sit further apart, and the laptop stays whole on low screens such as 1280 × 720.
 - After the zoom through the laptop's screen, a link leads straight to H+H Hub.
 - Metal shows clearer brushed lines and warmer edges. Foam, cloth and paper stay neutral, and shadows are sharper near the ground.

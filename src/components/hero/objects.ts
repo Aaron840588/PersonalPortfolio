@@ -90,6 +90,15 @@ export function turnObjects(slots: HTMLElement[]) {
   // Opens once the whole object is in view. The scroll asks for it all well below
   // the middle, because the parts still need a moment to travel.
   const parted = (progress: number) => clamp((progress - .21) / .08) * (1 - clamp((progress - .78) / .18));
+  /** The slot to draw: the one that fills most of the screen, or else the next to arrive. */
+  const pick = () => {
+    const room = (slot: HTMLElement) => {
+      const box = slot.getBoundingClientRect();
+      const seen = Math.min(innerHeight, box.bottom) - Math.max(0, box.top);
+      return seen > 0 ? seen : seen - Math.max(0, box.top > 0 ? -speed : speed) * .5;
+    };
+    return [...visible].filter(item => models.has(item)).sort((a, b) => room(b) - room(a))[0];
+  };
 
   function show(slot: HTMLElement) {
     if (active) delete active.dataset.live;
@@ -102,38 +111,52 @@ export function turnObjects(slots: HTMLElement[]) {
     opened.value = parted(at.value);
     at.speed = turned.speed = opened.speed = 0;
     top = slot.getBoundingClientRect().top;
-    speed = 0;
     asked = opened.value;
   }
 
   function draw(now: number) {
     frame = 0;
-    const slot = [...visible].find(item => models.has(item));
+    // A pause between scrolls says nothing about the speed of the next one.
+    if (now - last > 200) speed = 0;
+    const slot = pick();
     if (!slot || closed) return;
-    if (slot !== active) show(slot);
+    const fresh = slot !== active;
+    if (fresh) show(slot);
     // Frames that keep running late mean this device needs a lighter resolution.
     // Longer gaps are pauses between scrolls.
     const gap = last ? now - last : 0;
     if (gap > 1 && gap < 20) fast = true;
     if (gap < 150) slow = gap > (fast ? 28 : 40) ? slow + 2 : Math.max(0, slow - 1);
     last = now;
-    const target = story(slot);
     const step = pass(now);
-    // Above a gentle scroll, the faster it goes the sooner the parts set off, or
-    // the object would be past the middle before they are out. Once asked to open they stay so: slowing down never
-    // draws them back in.
     const place = slot.getBoundingClientRect().top;
-    speed += ((top - place) / step - speed) * .3;
+    // The first frame of a new slot has nothing to compare with yet.
+    if (!fresh) speed += ((top - place) / step - speed) * .3;
     top = place;
     if (Math.abs(speed) < 8) speed = 0;
-    const soon = parted(story(slot, tall * Math.min(.25, Math.max(0, (speed / tall - .3) * .24))));
-    if (target > .5 || target < .19 || soon > asked) asked = target > .5 ? parted(target) : soon;
+    // Above a gentle scroll, aim at where the object is about to be, by as much as
+    // it takes to get there. Otherwise it would trail behind the page.
+    const rush = Math.sign(speed) * Math.max(0, Math.abs(speed) / tall - .3);
+    const lead = (time: number, most: number) => tall * THREE.MathUtils.clamp(rush * time, -most, most);
+    const target = story(slot);
+    const next = story(slot, lead(.16, .35));
+    // The parts set off soonest, or the object would be past the middle before they
+    // are out. Asked to open, they stay so until it passes or the page comes to rest.
+    const soon = story(slot, lead(.42, 2.4));
+    if (rush > 0 && target < .5) asked = Math.max(asked, parted(Math.min(.5, soon)));
+    else if (rush < 0 && target > .5) asked = Math.max(asked, parted(Math.max(.5, soon)));
+    else if (target > .5 || target < .19 || parted(target) > asked) asked = parted(target);
     // However hard someone scrolls, every pose on the way is drawn.
     const arrived = [
-      chase(at, target, .22, step, 1),
-      chase(turned, spin(target), .24, step, 4.2),
-      chase(opened, asked, .16, step, 2.6),
+      chase(at, next, .18, step, 1.6),
+      chase(turned, spin(next), .2, step, 6),
+      chase(opened, asked, .14, step, 2.8 * (1 + .12 * Math.abs(rush))),
     ].every(Boolean) && !speed;
+    // Get ready out of sight, but draw only what is about to be seen.
+    if (!opened.value && (place > innerHeight + 80 || place + slot.clientHeight < -80)) {
+      if (!arrived) wake();
+      return;
+    }
     const { model, pose } = models.get(slot)!;
     const act = acts[slot.dataset.object!];
     // Parts ease themselves, so this runs evenly; only the camera needs a curve.
@@ -180,7 +203,8 @@ export function turnObjects(slots: HTMLElement[]) {
       else visible.delete(target as HTMLElement);
     });
     wake();
-  }, { rootMargin: "80px" });
+    // Early enough for the parts to be out when a fast scroll brings the object in.
+  }, { rootMargin: "240% 0px" });
   // Once the hero is live, work only while the page is still, or when the slot is
   // about to appear. Before that, nothing can be seen to skip.
   const rest = async (slot: HTMLElement) => {

@@ -40,7 +40,15 @@ const PHONE = "(max-width: 63.999rem)";
  * speeds: how much of the story in a second, and how far the laptop may turn.
  */
 const CLOCK = .095;
-const PACE = { story: .72, turn: 6, caption: .4, dive: 1.1 };
+const PACE = { story: 1.2, turn: 12, caption: .42, close: .44, dive: 1.3 };
+/**
+ * The parts set off when the clock says so, but travel in their own time: a fast
+ * scroll would otherwise squeeze a whole move into three frames, which looks like
+ * a skip. MOVE is how long they take to follow, then their top speeds a second.
+ * They set off EARLY seconds ahead of a moving clock, so they arrive with it.
+ */
+const MOVE = { time: .1, spread: 2.5, layer: 2.9 };
+const EARLY = .13;
 /** chase() settles on thousandths, which is too coarse for shares of the scroll. */
 const FINE = 50;
 const layers = ["People", "Process", "Systems"] as const;
@@ -90,16 +98,49 @@ function follow(shot: Shot, progress: number) {
   shot.lift = at(4);
 }
 
-/** The clock's top speed at a moment of the story. A long way behind, it hurries. */
+const near = { turn: 0 } as Shot;
+/**
+ * The clock's top speed at a moment of the story. A long way behind, it hurries.
+ * It changes gradually everywhere: a step in the speed would show as a jolt.
+ */
 function pace(at: number, goal: number) {
-  const hurry = 1 + .6 * THREE.MathUtils.clamp((Math.abs(goal - at) - .08) / .4, 0, 1);
+  const behind = Math.abs(goal - at);
+  const hurry = 1 + .6 * THREE.MathUtils.smoothstep(behind, .08, .48);
   if (at >= 1) return PACE.dive * hurry;
+  // How fast the laptop turns here and just ahead, so the clock brakes before a quick turn.
+  const turning = Math.max(...[0, .012, .024, .036].map(ahead => {
+    const there = at + Math.sign(goal - at) * ahead;
+    follow(near, Math.max(0, there - .004));
+    const before = near.turn;
+    follow(near, there + .004);
+    return Math.abs(near.turn - before) / .008;
+  }));
+  const free = 1 / (1 / (PACE.story * hurry) + turning / PACE.turn);
   // Let captions breathe in both directions, each about as long. Far behind, catch up evenly.
-  if (at >= .39 && at <= .86) return PACE.caption * (1 + 1.6 * THREE.MathUtils.clamp((Math.abs(goal - at) - .2) / .4, 0, 1));
-  let i = 0;
-  while (i < path.length - 2 && at > path[i + 1][0]) i += 1;
-  const turning = Math.abs(path[i + 1][1] - path[i][1]) / (path[i + 1][0] - path[i][0]);
-  return Math.min(PACE.story, PACE.turn / turning) * hurry;
+  const caption = Math.min(free, PACE.caption * (1 + 1.6 * THREE.MathUtils.smoothstep(behind, .2, .6)));
+  const reading = THREE.MathUtils.smoothstep(at, .36, .41) * (1 - THREE.MathUtils.smoothstep(at, .84, .89));
+  // The laptop shuts and slides to the middle at once, which needs its own time.
+  const closing = THREE.MathUtils.smoothstep(at, .84, .89);
+  return free + (caption - free) * reading + (Math.min(free, PACE.close * (.5 + .5 * hurry)) - free) * closing;
+}
+
+// People: the dashboard floats out. Process: over the keys. Systems: the lid
+// shuts and floats back, uncovering the board and fans.
+// One layer leaves exactly as the next arrives, so each change is a single
+// move, followed by a rest about as long.
+const starts = [.38, .565, .725];
+const CLOSE = .88;
+const parts = ["spread", ...layers] as const;
+
+/** Where each part should be at a moment of the story, 0 to 1. */
+function aim(part: typeof parts[number], at: number) {
+  const ramp = (from: number, length: number) => THREE.MathUtils.clamp((at - from) / length, 0, 1);
+  // The parts leave while the lid's back is turned, and the whole stack rests a
+  // moment before the first layer.
+  if (part === "spread") return ramp(.125, .21) - ramp(CLOSE, .115);
+  const i = layers.indexOf(part);
+  // The part sets off a little before its caption, so both arrive together.
+  return ramp(starts[i] - .03, .085) - ramp(i < 2 ? starts[i + 1] - .03 : CLOSE, .085);
 }
 
 const MODEL = "/models/laptop.glb";
@@ -234,6 +275,7 @@ function Device({ shot: current, onFrame, onDrawn, onReady, request, onSlow }: D
     lens.position.z *= 1 + (phone ? .07 : sideways ? .16 : 0) * shot.face;
     // There the open stack would also touch the menu and the bottom of the screen.
     if (sideways) lens.position.z *= 1 + .15 * shot.spread;
+    lens.position.z *= 1 + .16 * shot.room;
 
     const p = pointer.current;
     const ease = 1 - Math.exp(-Math.min(delta, .05) * 9);
@@ -254,7 +296,7 @@ function Device({ shot: current, onFrame, onDrawn, onReady, request, onSlow }: D
 export default function SystemScene({ onDrawn }: SceneProps) {
   const container = useRef<HTMLDivElement>(null);
   const shotRef = useRef<Shot>({
-    spread: 0, turn: TURN, pitch: .3, zoom: ZOOM, lift: 0, hello: 0, stage: 0, face: 0, real: 0, People: 0, Process: 0, Systems: 0,
+    spread: 0, turn: TURN, pitch: .3, zoom: ZOOM, lift: 0, hello: 0, stage: 0, face: 0, room: 0, real: 0, People: 0, Process: 0, Systems: 0,
   });
   const render = useRef(() => {});
   const wanted = useRef(false);
@@ -278,6 +320,9 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     const shot = shotRef.current;
     /** Where the story is, in units of the timeline below. */
     const clock: Chase = { value: 0, speed: 0 };
+    const moves = parts.map(part => ({ part, value: 0, speed: 0 }));
+    const room: Chase = { value: 0, speed: 0 };
+    let settled = true;
     const pass = stepper();
     let placed = false;
     const el = container.current!;
@@ -300,20 +345,52 @@ export default function SystemScene({ onDrawn }: SceneProps) {
         // Browsers round the page's position to whole pixels, which a turning
         // laptop shows as tiny hops. The smooth scroller knows the exact value.
         const from = lenis ? lenis.animatedScroll : scrollY;
-        const goal = gsap.utils.clamp(0, END, (from - track.start) / (track.end - track.start) * END) * FINE;
+        const wish = gsap.utils.clamp(0, END, (from - track.start) / (track.end - track.start) * END) * FINE;
         // Nobody watches the first pose, or the hero once it has been passed.
-        if (!placed || scrollY > hero.offsetHeight) {
+        const jump = !placed || scrollY > hero.offsetHeight;
+        // Go through the screen only once the laptop is back in one piece.
+        const goal = !jump && !settled && clock.value <= FINE ? Math.min(wish, FINE) : wish;
+        if (jump) {
           clock.value = goal;
           clock.speed = 0;
         } else if (clock.value !== goal) {
           // Brake immediately on reversal instead of coasting into the next layer.
           if (clock.speed * (goal - clock.value) < 0) clock.speed = 0;
-          chase(clock, goal, CLOCK, step, pace(clock.value / FINE, goal / FINE) * FINE);
+          chase(clock, goal, CLOCK, step, pace(clock.value / FINE, wish / FINE) * FINE);
         }
         placed = true;
+        const at = clock.value / FINE;
+        // In the dive the laptop stays shut away, whichever way the clock runs.
+        const ahead = at >= 1 ? 1 : at + clock.speed / FINE * EARLY;
+        for (const move of moves) {
+          const place = aim(move.part, ahead);
+          if (jump) [move.value, move.speed] = [place, 0];
+          else if (move.value !== place) chase(move, place, MOVE.time, step, move.part === "spread" ? MOVE.spread : MOVE.layer);
+          if (shot[move.part] === move.value) continue;
+          shot[move.part] = move.value;
+          request();
+        }
+        settled = moves.every(move => move.value < .012);
+        // The pictures change over behind the shut lid, where nobody sees it: by where
+        // the scroll is heading, because after a flick the lid opens again at once.
+        // The lid moves first, so by then it is already down.
+        const shut = shot.Systems > .42;
+        const real = Number((shut ? wish / FINE : at) > .81);
+        if (shot.real !== real && (jump || shut || at > .97 || at < .6)) {
+          shot.real = real;
+          request();
+        }
+        // Parts still on their way are not where the camera expects them, so it
+        // steps back a little until they arrive.
+        const late = at >= 1 ? 0 : Math.max(...moves.map(move => Math.abs(aim(move.part, at) - move.value)));
+        if (jump) [room.value, room.speed] = [0, 0];
+        else if (room.value !== late) chase(room, late, .12, step, 4);
+        if (shot.room !== room.value) {
+          shot.room = room.value;
+          request();
+        }
         if (clock.value !== shown) {
           shown = clock.value;
-          const at = shown / FINE;
           story.time(at);
           const progress = Math.min(1, at);
           // During the dashboard zoom only the DOM layers move. Keep the final
@@ -325,8 +402,6 @@ export default function SystemScene({ onDrawn }: SceneProps) {
             const stage = gsap.utils.clamp(0, 1, (progress - .065) / .14);
             shot.stage = stage * stage * (3 - 2 * stage);
             shot.face = gsap.utils.clamp(0, 1, (progress - .88) / .1);
-            // Behind the shut lid, where nobody sees the pictures change over.
-            shot.real = Number(progress > .81);
             drawLight(paths, progress, wide.matches ? 1 : 2);
             request();
           }
@@ -352,29 +427,14 @@ export default function SystemScene({ onDrawn }: SceneProps) {
       };
       // draw() sets the time, whatever the visitor scrolls with.
       const timeline = gsap.timeline({ paused: true });
-      // The parts leave while the lid's back is turned, and the whole stack rests a
-      // moment before the first layer. Each part eases itself, so these run evenly:
-      // a second ease on top would make them snap.
-      timeline.to(shot, { spread: 1, duration: .21, ease: "none" }, .125)
-        .to(shot, { spread: 0, duration: .115, ease: "none" }, .88)
-        .to(".scroll-hint", { autoAlpha: 0, duration: .05 }, 0)
+      timeline.to(".scroll-hint", { autoAlpha: 0, duration: .05 }, 0)
         .to(playhead, { dive: 1, duration: DIVE[1] - DIVE[0], ease: "sine.inOut" }, DIVE[0])
         // Holds the timeline open to its full length.
         .to({}, { duration: END - DIVE[1] }, DIVE[1]);
-      // People: the dashboard floats out. Process: over the keys. Systems: the lid
-      // shuts and floats back, uncovering the board and fans.
       const rows = gsap.utils.toArray<HTMLElement>(".layer-row", hero);
-      // One layer leaves exactly as the next arrives, so each change is a single
-      // move, followed by a rest about as long.
-      const move = .085;
-      const starts = [.38, .565, .725];
-      layers.forEach((name, i) => {
-        const at = starts[i];
-        const off = starts[i + 1] ?? .88;
-        // The part sets off a little before its caption, so both arrive together.
-        timeline.to(shot, { [name]: 1, duration: move, ease: "none" }, at - .03)
-          .to(rows[i], { "--on": 1, duration: .04 }, at + .015)
-          .to(shot, { [name]: 0, duration: move, ease: "none" }, i < 2 ? off - .03 : off);
+      starts.forEach((at, i) => {
+        const off = starts[i + 1] ?? CLOSE;
+        timeline.to(rows[i], { "--on": 1, duration: .04 }, at + .015);
         if (i < 2 || !desktop) timeline.to(rows[i], { "--on": 0, duration: desktop ? .035 : .023 }, off);
       });
       if (desktop) {

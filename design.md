@@ -40,6 +40,7 @@ Body text keeps a contrast of at least 4.5:1. Status always comes with words.
 - Every object stands on lit ground with its own soft shadow, and the shadow spreads as the object lifts.
 - Warm light is for metal edges. Foam, cloth and paper stay neutral.
 - The open laptop stays whole inside its picture, also in a 1280 × 720 window.
+- No part crosses its path in just a few frames, however fast the scroll. What is late sets off sooner instead of moving faster.
 - Parts gather speed, glide and settle about 2% past their place. No bounce.
 - The hero stops drawing when nothing moves. Setup runs in small steps, behind a still picture.
 - Reduced motion, no WebGL 2 or no JavaScript: stills stay in place and every fact is still in the text.
