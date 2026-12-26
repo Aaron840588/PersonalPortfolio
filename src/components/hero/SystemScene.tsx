@@ -34,14 +34,16 @@ const END = 1.36;
 const STUDIO = { size: 256, sheen: .5 };
 const PHONE = "(max-width: 63.999rem)";
 /**
- * Scrolling sets the pose to reach, and the laptop travels there on its own.
- * Each entry is the time it takes in seconds, and its top speed per second.
+ * Everything in the hero follows one clock: the camera, the parts, the captions
+ * and the dive. Scrolling sets the time to reach and the clock travels there, so
+ * a caption can never get ahead of the hardware it names, in either direction.
+ * CLOCK is how long it takes to catch up, in seconds, and the rest are its top
+ * speeds: how much of the story in a second, and how far the laptop may turn.
  */
-const TRAVEL = {
-  turn: [.26, 4.2], pitch: [.24, 3], zoom: [.24], lift: [.24], stage: [.24], face: [.16],
-  spread: [.24, 2], People: [.28, 2.2], Process: [.28, 2.2], Systems: [.28, 2.2],
-} as const;
-const moving = Object.keys(TRAVEL) as (keyof typeof TRAVEL)[];
+const CLOCK = .13;
+const PACE = { story: .5, turn: 4.8, dive: .9 };
+/** chase() settles on thousandths, which is too coarse for shares of the scroll. */
+const FINE = 50;
 const layers = ["People", "Process", "Systems"] as const;
 
 /**
@@ -50,14 +52,15 @@ const layers = ["People", "Process", "Systems"] as const;
  */
 const path = [
   [0, TURN, .3, ZOOM, 0],
-  [.1, .3, .13, 1.12, 0],
-  [.21, 2.2, .22, .98, -.02],
-  [.32, 4.3, .34, .97, -.07],
-  [.42, FULL - .62, .38, .99, -.1],
-  [.49, FULL - .52, .32, 1.02, -.11],
-  [.585, FULL - .42, .15, 1.08, -.1],
-  [.72, FULL - .1, .56, 1.04, -.56],
-  [.85, FULL + .4, .64, 1.04, -.42],
+  [.09, .3, .14, 1.12, 0],
+  // Quick round the back, where there is least to see, with the parts already leaving.
+  [.165, 1.9, .24, 1, -.03],
+  [.255, 4.55, .36, .96, -.09],
+  [.35, FULL - .66, .38, .98, -.12],
+  [.42, FULL - .6, .3, 1.01, -.12],
+  [.54, FULL - .5, .15, 1.06, -.12],
+  [.69, FULL - .16, .6, .97, -.7],
+  [.84, FULL + .4, .64, 1.02, -.42],
   [.91, FULL + .3, .52, 1.02, -.24],
   // The lid leans back by the same .3, so the screen ends up perfectly upright.
   [1, FULL, .3, 1.16, .02],
@@ -84,6 +87,16 @@ function follow(shot: Shot, progress: number) {
   shot.pitch = at(2);
   shot.zoom = at(3);
   shot.lift = at(4);
+}
+
+/** The clock's top speed at a moment of the story. A long way behind, it hurries. */
+function pace(at: number, goal: number) {
+  const hurry = 1 + .6 * THREE.MathUtils.clamp((Math.abs(goal - at) - .08) / .4, 0, 1);
+  if (at >= 1) return PACE.dive * hurry;
+  let i = 0;
+  while (i < path.length - 2 && at > path[i + 1][0]) i += 1;
+  const turning = Math.abs(path[i + 1][1] - path[i][1]) / (path[i + 1][0] - path[i][0]);
+  return Math.min(PACE.story, PACE.turn / turning) * hurry;
 }
 
 const MODEL = "/models/laptop.glb";
@@ -214,7 +227,10 @@ function Device({ shot: current, onFrame, onDrawn, onReady, request, onSlow }: D
     lens.position.z = 10.6 * Math.max(1, (10 / 9) * height / size.width) / shot.zoom;
     // Facing you, the laptop would touch the edges of a phone. Held sideways, its
     // canvas is half the screen, which is narrower than any desktop's.
-    lens.position.z *= 1 + (phone ? .07 : size.width < 500 ? .16 : 0) * shot.face;
+    const sideways = !phone && size.width < 500;
+    lens.position.z *= 1 + (phone ? .07 : sideways ? .16 : 0) * shot.face;
+    // There the open stack would also touch the menu and the bottom of the screen.
+    if (sideways) lens.position.z *= 1 + .15 * shot.spread;
 
     const p = pointer.current;
     const ease = 1 - Math.exp(-Math.min(delta, .05) * 9);
@@ -243,7 +259,7 @@ export default function SystemScene({ onDrawn }: SceneProps) {
   const screen = useRef([.2, .1, .8, .6]);
   const onFrame = useCallback((next: number[]) => { screen.current = next; }, []);
   const [smooth] = useState(smoothEdges);
-  const [sharpness, setSharpness] = useState(() => !smooth ? 1.25 : window.matchMedia(PHONE).matches ? 2 : 1.5);
+  const [sharpness, setSharpness] = useState(() => smooth ? 1.5 : 1.25);
   const onReady = useCallback((next: () => void) => { render.current = next; }, []);
   const appear = useCallback((value: boolean) => {
     onDrawn(value);
@@ -256,12 +272,9 @@ export default function SystemScene({ onDrawn }: SceneProps) {
   }, [onDrawn, request]);
 
   useEffect(() => {
-    /** What is drawn, and what the scroll asks for. */
-    const live = shotRef.current;
-    const shot: Shot = { ...live };
-    const speeds = Object.fromEntries(moving.map(key => [key, 0])) as Record<(typeof moving)[number], number>;
-    const zoomed: Chase = { value: 0, speed: 0 };
-    const item: Chase = { value: 0, speed: 0 };
+    const shot = shotRef.current;
+    /** Where the story is, in units of the timeline below. */
+    const clock: Chase = { value: 0, speed: 0 };
     const pass = stepper();
     let placed = false;
     const el = container.current!;
@@ -269,7 +282,7 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     const sculpture = el.closest<HTMLElement>(".sculpture")!;
     const paths = hero.querySelectorAll<SVGPathElement>(".hero-light path");
     const wide = window.matchMedia("(min-width: 64rem)");
-    const playhead = { progress: 0, dive: 0 };
+    const playhead = { dive: 0 };
     const dive = createDive(hero, sculpture, el);
     // One clock, in order: ease the wheel, move the timeline, draw the result.
     const { lenis } = scroller;
@@ -277,73 +290,39 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     let track: ScrollTrigger | null = null;
     let story: gsap.core.Timeline | null = null;
     let shown = -1;
-    let posed = 0;
-    /** Take the laptop one frame closer to where the scroll wants it. */
-    const travel = () => {
-      const step = pass(frameTime());
-      // Nobody watches the first pose, or the hero once it has been passed.
-      const unseen = !placed || scrollY > hero.offsetHeight;
-      placed = true;
-      if (unseen) {
-        if (moving.some(key => live[key] !== shot[key]) || live.real !== shot.real) request();
-        for (const key of moving) { live[key] = shot[key]; speeds[key] = 0; }
-        live.real = shot.real;
-        zoomed.value = playhead.dive;
-        zoomed.speed = 0;
-        return;
-      }
-      // On the way back, leave the screen before the laptop moves.
-      if (!zoomed.value || playhead.dive) {
-        let still = true;
-        for (const key of moving) {
-          if (live[key] === shot[key]) { speeds[key] = 0; continue; }
-          const [time, limit] = TRAVEL[key] as readonly [number, number?];
-          item.value = live[key];
-          item.speed = speeds[key];
-          chase(item, shot[key], time, step, limit);
-          live[key] = item.value;
-          speeds[key] = item.speed;
-          // The zoom follows the screen, so it need not wait for the last hair's breadth.
-          if (Math.abs(live[key] - shot[key]) > .02) still = false;
-          request();
-        }
-        if (live.real !== shot.real) {
-          const hidden = live.Systems > .8 || Math.cos(live.turn) < 0;
-          // Wait for the lid to hide the screen, unless the scroll has already moved on.
-          const late = posed > .9 || posed < .76;
-          if (hidden) live.real = shot.real;
-          else if (late) live.real += Math.sign(shot.real - live.real) * Math.min(step * 4, Math.abs(shot.real - live.real));
-          request();
-          still = false;
-        }
-        if (!still && !zoomed.value) { request(); return; }
-      }
-      if (zoomed.value === playhead.dive) return;
-      // Someone already heading back up should not have to wait for the screen.
-      chase(zoomed, playhead.dive, playhead.progress < .97 ? .09 : .2, step);
-      if (!playhead.dive && zoomed.value < .004) zoomed.value = zoomed.speed = 0;
-    };
     const draw = () => {
-      if (lenis && story && track?.end) {
+      const step = pass(frameTime());
+      if (story && track?.end) {
         // Browsers round the page's position to whole pixels, which a turning
         // laptop shows as tiny hops. The smooth scroller knows the exact value.
-        const at = gsap.utils.clamp(0, 1, (lenis.animatedScroll - track.start) / (track.end - track.start));
-        if (at !== shown) story.progress(shown = at);
+        const from = lenis ? lenis.animatedScroll : scrollY;
+        const goal = gsap.utils.clamp(0, END, (from - track.start) / (track.end - track.start) * END) * FINE;
+        // Nobody watches the first pose, or the hero once it has been passed.
+        if (!placed || scrollY > hero.offsetHeight) {
+          clock.value = goal;
+          clock.speed = 0;
+        } else if (clock.value !== goal) {
+          chase(clock, goal, CLOCK, step, pace(clock.value / FINE, goal / FINE) * FINE);
+        }
+        placed = true;
+        if (clock.value !== shown) {
+          shown = clock.value;
+          const at = shown / FINE;
+          story.time(at);
+          const progress = Math.min(1, at);
+          follow(shot, progress);
+          shot.face = gsap.utils.clamp(0, 1, (progress - .88) / .1);
+          // Behind the shut lid, where nobody sees the pictures change over.
+          shot.real = Number(progress > .81);
+          drawLight(paths, progress, wide.matches ? 1 : 2);
+          request();
+        }
       }
-      // Compared here, because GSAP reports no change when a resize rewinds it.
-      if (playhead.progress !== posed) {
-        posed = playhead.progress;
-        follow(shot, posed);
-        shot.face = gsap.utils.clamp(0, 1, (posed - .88) / .1);
-        shot.real = Number(posed > .82);
-        drawLight(paths, posed, wide.matches ? 1 : 2);
-      }
-      travel();
       if (wanted.current) {
         wanted.current = false;
         render.current();
       }
-      dive.show(zoomed.value, screen.current, zoomed.value && Number(gsap.getProperty(el, "x")));
+      dive.show(playhead.dive, screen.current, playhead.dive && Number(gsap.getProperty(el, "x")));
     };
     scroller.driven = true;
     gsap.ticker.add(scroll);
@@ -357,31 +336,25 @@ export default function SystemScene({ onDrawn }: SceneProps) {
         trigger: hero, start: "top top",
         end: () => "+=" + (hero.offsetHeight - hero.firstElementChild!.clientHeight),
       };
-      // With a wheel, draw() sets the position. Touch follows the page itself, with
-      // no easing of its own: the laptop already travels at its own pace.
-      const timeline = gsap.timeline({
-        paused: Boolean(lenis),
-        scrollTrigger: lenis ? undefined : { ...range, scrub: true, invalidateOnRefresh: true, onRefresh: dive.measure },
-      });
-      timeline.fromTo(playhead, { progress: 0 }, {
-        progress: 1, ease: "none", duration: 1,
-      }, 0);
-      // The parts come away as the turn brings the screen back into view, and the
-      // whole stack rests a moment before the first layer. Each part eases itself,
-      // so these run evenly: a second ease on top would make them snap.
-      timeline.to(shot, { spread: 1, duration: .15, ease: "none" }, .27)
+      // draw() sets the time, whatever the visitor scrolls with.
+      const timeline = gsap.timeline({ paused: true });
+      // The parts leave while the lid's back is turned, and the whole stack rests a
+      // moment before the first layer. Each part eases itself, so these run evenly:
+      // a second ease on top would make them snap.
+      timeline.to(shot, { spread: 1, duration: .19, ease: "none" }, .15)
         .to(shot, { spread: 0, duration: .115, ease: "none" }, .88)
         .to(".scroll-hint", { autoAlpha: 0, duration: .05 }, 0)
         .to(playhead, { dive: 1, duration: DIVE[1] - DIVE[0], ease: "sine.inOut" }, DIVE[0])
-        .to(playhead, { dive: 1, duration: END - DIVE[1] }, DIVE[1]);
+        // Holds the timeline open to its full length.
+        .to({}, { duration: END - DIVE[1] }, DIVE[1]);
       // People: the dashboard floats out. Process: over the keys. Systems: the lid
       // shuts and floats back, uncovering the board and fans.
       const rows = gsap.utils.toArray<HTMLElement>(".layer-row", hero);
       // One layer leaves exactly as the next arrives, so each change is a single
       // move, followed by a rest about as long.
-      const [move, next] = [.07, .135];
+      const [move, next] = [.075, .15];
       layers.forEach((name, i) => {
-        const at = .485 + next * i;
+        const at = .43 + next * i;
         const off = i < 2 ? at + next : .88;
         // The part sets off a little before its caption, so both arrive together.
         timeline.to(shot, { [name]: 1, duration: move, ease: "none" }, at - .03)
@@ -394,16 +367,16 @@ export default function SystemScene({ onDrawn }: SceneProps) {
         gsap.set(".hero-veil", { x: 0, xPercent: -36 });
         // Uncover the full width of the moving light only while the copy is away.
         timeline.to(".hero-veil", { xPercent: -98, duration: .1 }, .04)
-          .to(".hero-veil", { xPercent: -36, duration: .1 }, .34)
+          .to(".hero-veil", { xPercent: -36, duration: .1 }, .28)
           .to(el, { scale: 1.2, duration: .13, ease: "sine.inOut" }, .02)
-          .to(el, { scale: 1, duration: .17, ease: "sine.inOut" }, .28)
+          .to(el, { scale: 1, duration: .17, ease: "sine.inOut" }, .22)
           .to(".hero-exit", { autoAlpha: 0, y: -65, duration: .09 }, .005)
           .to(el, {
             x: centre,
             duration: .13, ease: "sine.inOut",
           }, .02)
-          .to(el, { x: 0, duration: .17, ease: "sine.inOut" }, .28)
-          .fromTo(rows, { autoAlpha: 0, y: 36 }, { autoAlpha: 1, y: 0, stagger: .025, duration: .06 }, .39)
+          .to(el, { x: 0, duration: .17, ease: "sine.inOut" }, .22)
+          .fromTo(rows, { autoAlpha: 0, y: 36 }, { autoAlpha: 1, y: 0, stagger: .025, duration: .06 }, .33)
           .to(rows, { autoAlpha: 0, y: -36, stagger: .015, duration: .06 }, .87)
           // Centre stage for the dive.
           .to(".hero-veil", { xPercent: -98, duration: .1 }, .89)
@@ -414,21 +387,19 @@ export default function SystemScene({ onDrawn }: SceneProps) {
         timeline.to(".hero-copy", { autoAlpha: 0, y: -36, duration: .08 }, .01)
           .to(shot, { stage: 1, duration: .16, ease: "power2.inOut" }, .02);
       }
-      if (lenis) {
-        story = timeline;
-        track = ScrollTrigger.create({
-          ...range,
-          onRefresh: () => {
-            // Run to the end once, so every step is measured now and not mid-scroll.
-            timeline.progress(0, true).invalidate().progress(1, true);
-            shown = -1;
-            dive.measure();
-          },
-        });
-      }
+      story = timeline;
+      track = ScrollTrigger.create({
+        ...range,
+        onRefresh: () => {
+          // Run to the end once, so every step is measured now and not mid-scroll.
+          timeline.progress(0, true).invalidate().progress(1, true);
+          shown = -1;
+          dive.measure();
+        },
+      });
       return () => {
         track = story = null;
-        playhead.dive = zoomed.value = zoomed.speed = 0;
+        playhead.dive = 0;
         dive.show(0, screen.current, 0);
         hero.classList.remove("is-animated");
       };
@@ -436,7 +407,7 @@ export default function SystemScene({ onDrawn }: SceneProps) {
     return () => {
       gsap.ticker.remove(scroll);
       gsap.ticker.remove(draw);
-      gsap.killTweensOf(live);
+      gsap.killTweensOf(shot);
       scroller.driven = false;
       media.revert();
       drawLight(paths, 0);

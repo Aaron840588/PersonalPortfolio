@@ -158,21 +158,22 @@ export default function Home() {
           layer="systems"
           title="Selected work"
           intro="Two apps I built for real clients. I mapped the workflows, used AI-assisted coding to build them, then tested and documented them. The public demos use invented data."
-        />
-        <nav aria-label="Jump to a project" className="mt-8 flex flex-wrap gap-x-6 gap-y-5 md:ml-[25%] md:pl-2">
-          {featuredProjects.map((project, index) => (
-            <a
-              key={project.id}
-              href={`#${project.id}`}
-              className="group tap inline-flex items-baseline gap-2 text-[0.98rem] text-ink-2 transition-colors hover:text-ink"
-            >
-              <span className="text-sm font-medium tabular-nums text-mute">Fig. {index + 1}</span>
-              <span className="border-b border-line-2 pb-0.5 transition-colors group-hover:border-spark">
-                {project.name}
-              </span>
-            </a>
-          ))}
-        </nav>
+        >
+          <nav aria-label="Jump to a project" className="mt-8 flex flex-wrap gap-x-6 gap-y-5">
+            {featuredProjects.map((project, index) => (
+              <a
+                key={project.id}
+                href={`#${project.id}`}
+                className="group tap inline-flex items-baseline gap-2 text-[0.98rem] text-ink-2 transition-colors hover:text-ink"
+              >
+                <span className="text-sm font-medium tabular-nums text-mute">Fig. {index + 1}</span>
+                <span className="border-b border-line-2 pb-0.5 transition-colors group-hover:border-spark">
+                  {project.name}
+                </span>
+              </a>
+            ))}
+          </nav>
+        </SectionHeading>
         <div className="mt-20 grid gap-32 sm:gap-40">
           {featuredProjects.map((project, index) => (
             <ProjectFeature key={project.id} project={project} index={index + 1} />
@@ -187,35 +188,34 @@ export default function Home() {
           layer="process"
           title="MIS internship"
           intro="Requirements, process analysis, QA testing and UAT inside an enterprise MIS team."
-        />
-        <article className="mt-14">
-          <div className="grid gap-8 md:grid-cols-12">
-            <div className="md:col-span-9 md:col-start-4">
-              <h3 className="text-[clamp(1.7rem,3vw,2.3rem)] font-semibold leading-tight">
-                {primaryExperience.role}
-              </h3>
-              <p className="mt-1 text-[1.05rem] text-ink-2">
-                {primaryExperience.department}, {primaryExperience.organization}
-              </p>
-              <p className="mt-8 max-w-[40rem] text-[1.1rem] leading-relaxed text-ink">
-                {primaryExperience.summary.text}
-              </p>
-              <dl className="mt-8 flex flex-wrap gap-x-12 gap-y-4 text-[0.95rem]">
-                <div>
-                  <dt className="text-mute">Period</dt>
-                  <dd className="text-ink">{primaryExperience.period.label}</dd>
-                </div>
-                <div>
-                  <dt className="text-mute">Time on site</dt>
-                  <dd className="tabular-nums text-ink">{primaryExperience.hours} hours</dd>
-                </div>
-                <div>
-                  <dt className="text-mute">Location</dt>
-                  <dd className="text-ink">{primaryExperience.location}</dd>
-                </div>
-              </dl>
-            </div>
+        >
+          <div className="mt-10">
+            <h3 className="text-[clamp(1.7rem,3vw,2.3rem)] font-semibold leading-tight">
+              {primaryExperience.role}
+            </h3>
+            <p className="mt-1 text-[1.05rem] text-ink-2">
+              {primaryExperience.department}, {primaryExperience.organization}
+            </p>
+            <p className="mt-8 max-w-[40rem] text-[1.1rem] leading-relaxed text-ink">
+              {primaryExperience.summary.text}
+            </p>
+            <dl className="mt-8 flex flex-wrap gap-x-12 gap-y-4 text-[0.95rem]">
+              <div>
+                <dt className="text-mute">Period</dt>
+                <dd className="text-ink">{primaryExperience.period.label}</dd>
+              </div>
+              <div>
+                <dt className="text-mute">Time on site</dt>
+                <dd className="tabular-nums text-ink">{primaryExperience.hours} hours</dd>
+              </div>
+              <div>
+                <dt className="text-mute">Location</dt>
+                <dd className="text-ink">{primaryExperience.location}</dd>
+              </div>
+            </dl>
           </div>
+        </SectionHeading>
+        <div>
           <ul className="steps">
             {primaryExperience.highlights.map((highlight, index) => {
               const { title, Page } = sheets[index];
@@ -233,7 +233,7 @@ export default function Home() {
           <p className="mt-14 text-[0.95rem] text-mute md:ml-[41.667%] md:pl-10">
             Focus areas: {primaryExperience.focusAreas.join(", ")}.
           </p>
-        </article>
+        </div>
       </section>
 
       {/* Skills, education and training */}
@@ -254,9 +254,8 @@ export default function Home() {
       <footer id="contact" aria-labelledby="contact-heading" className="closing">
         <AmberLight className="closing-light" progress={.36} />
         <div className="shell pb-10">
-        <SectionHeading id="contact-heading" layer="people" title="Hiring for IT operations or systems support?" />
-        <div className="mt-10 grid gap-10 md:grid-cols-12">
-          <div className="md:col-span-9 md:col-start-4">
+        <SectionHeading id="contact-heading" layer="people" title="Hiring for IT operations or systems support?">
+          <div className="mt-8">
             <p className="max-w-[36rem] text-[1.1rem] text-ink-2">{profile.availability.text}</p>
             <a
               href={`mailto:${profile.email}`}
@@ -280,7 +279,7 @@ export default function Home() {
               </Link>
             </nav>
           </div>
-        </div>
+        </SectionHeading>
         <div className="mt-28 flex flex-wrap justify-between gap-4 border-t border-line pt-6 text-[0.88rem] text-mute">
           <p>Aaron Tagapan, {profile.location}</p>
           <p>Designed and built in 2026</p>

@@ -9,6 +9,9 @@ import { clamp, surface } from "./paint";
 import { studioMap } from "./studio";
 import { smoothEdges } from "./webgl";
 
+/** The height of the menu bar, in pixels. */
+const MENU = 64;
+
 /**
  * One small WebGL canvas shared by every section object. It moves to whichever
  * slot is on screen. As the slot crosses, its object turns once around and comes
@@ -64,7 +67,20 @@ export function turnObjects(slots: HTMLElement[]) {
     const box = slot.getBoundingClientRect();
     // The power holds the story back, so an object opens in the middle of the
     // screen, where it is looked at, and not as it comes in at the bottom.
-    return THREE.MathUtils.clamp((tall - box.top + ahead) / (tall + box.height), 0, 1) ** 1.5;
+    // The menu covers the top, so the middle of what can be seen lies a little lower.
+    return THREE.MathUtils.clamp((tall - box.top + ahead) / (tall - MENU + box.height), 0, 1) ** 1.5;
+  };
+  /** Where the story of the last object ends, because the page ends there too: facing you, open. */
+  const LAST = .64;
+  const START = .19;
+  const story = (slot: HTMLElement, ahead = 0) => {
+    const here = crossing(slot, ahead);
+    if (slot !== slots.at(-1)) return here;
+    const left = document.documentElement.scrollHeight - innerHeight - scrollY;
+    const end = crossing(slot, Math.max(0, left));
+    // It enters like the others; only from the moment it opens does the page's end set the pace.
+    if (here < START) return here;
+    return START + (here - START) * (LAST - START) / Math.max(.02, end - START);
   };
   // Quick at the edges and slow in the middle, but always one whole turn.
   const spin = (progress: number) => {
@@ -81,7 +97,7 @@ export function turnObjects(slots: HTMLElement[]) {
     slot.append(canvas);
     fit(canvas);
     active = slot;
-    at.value = crossing(slot);
+    at.value = story(slot);
     turned.value = spin(at.value);
     opened.value = parted(at.value);
     at.speed = turned.speed = opened.speed = 0;
@@ -101,7 +117,7 @@ export function turnObjects(slots: HTMLElement[]) {
     if (gap > 1 && gap < 20) fast = true;
     if (gap < 150) slow = gap > (fast ? 28 : 40) ? slow + 2 : Math.max(0, slow - 1);
     last = now;
-    const target = crossing(slot);
+    const target = story(slot);
     const step = pass(now);
     // Above a gentle scroll, the faster it goes the sooner the parts set off, or
     // the object would be past the middle before they are out. Once asked to open they stay so: slowing down never
@@ -110,7 +126,7 @@ export function turnObjects(slots: HTMLElement[]) {
     speed += ((top - place) / step - speed) * .3;
     top = place;
     if (Math.abs(speed) < 8) speed = 0;
-    const soon = parted(crossing(slot, tall * Math.min(.25, Math.max(0, (speed / tall - .3) * .24))));
+    const soon = parted(story(slot, tall * Math.min(.25, Math.max(0, (speed / tall - .3) * .24))));
     if (target > .5 || target < .19 || soon > asked) asked = target > .5 ? parted(target) : soon;
     // However hard someone scrolls, every pose on the way is drawn.
     const arrived = [

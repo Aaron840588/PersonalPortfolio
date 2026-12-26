@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { floor, type Ground } from "./floor";
 import { clamp, stagger, surface } from "./paint";
 
 type Part = {
@@ -23,6 +24,8 @@ export type Act = {
   art?: string;
   /** Strength of the fine grain, and of the brushed lines. */
   grit?: number; brush?: number;
+  /** The ground below: how low it lies, and how far the open object hovers. */
+  ground: Ground & { at: number; hover: number };
   /** Drawn first, because these cover the rest. */
   first?: RegExp;
   pose: (part: (name: string) => Part, shot: Pose) => void;
@@ -36,6 +39,7 @@ const units = [0, 1, 2, 3];
 /** Drawers slide out like stairs, the drives pop forward and the lights come on. */
 const server: Act = {
   front: -.55, far: 8.6, tilt: .26, lift: 0, lean: .26, away: 2.7, first: /^(Top|Drives)/, grit: .22, brush: 1,
+  ground: { width: 2.36, depth: 1.84, round: .1, reach: 1, at: -1.39, hover: .02 },
   pose(part, { open, at }) {
     const lid = part("Top");
     lid.object.position.y = lid.home.y + .5 * stagger(open, 0);
@@ -67,7 +71,8 @@ const BOX = { x: -.66, y: .32, step: .42 };
 
 /** The jaw opens, the pages fan out and the pen ticks off each step. */
 const clipboard: Act = {
-  front: -.42, far: 8.8, tilt: .14, lift: 0, lean: .04, away: .9, art: "/models/clipboard-art.webp", grit: .4, brush: .82,
+  front: -.42, far: 8.8, tilt: .14, lift: 0, lean: .04, away: 1.25, art: "/models/clipboard-art.webp", grit: .4, brush: .82,
+  ground: { width: 2.1, depth: .5, round: .2, reach: 1, at: -1.62, hover: .3 },
   pose(part, { open, at }) {
     const clip = part("Clip");
     clip.object.rotation.x = -.62 * stagger(open, 0, .6);
@@ -116,6 +121,7 @@ const clipboard: Act = {
 /** Caps, speakers and cushions separate along one axis; the microphone swings down. */
 const headset: Act = {
   front: -.82, far: 8.2, tilt: .2, lift: .1, lean: .08, away: 1.5, grit: 1.2,
+  ground: { width: 2.5, depth: .85, round: .4, reach: .9, at: -1.12, hover: .42 },
   pose(part, { open, at }) {
     for (const [side, sign] of [["L", -1], ["R", 1]] as const) {
       const spread: [string, number, number][] = [["Cap", .6, 0], ["Cup", .2, .25], ["Driver", -.16, .5], ["Cushion", -.46, .75]];
@@ -178,6 +184,13 @@ export function rig(model: THREE.Object3D, act: Act, art: THREE.Texture | null) 
     });
     parts.set(object.name, part);
   }
+  const ground = floor(act.ground);
+  model.add(ground.mesh);
   const get = (name: string) => parts.get(name)!;
-  return (shot: Pose) => act.pose(get, shot);
+  return (shot: Pose) => {
+    const hover = act.ground.hover * THREE.MathUtils.smoothstep(shot.open, 0, 1);
+    ground.mesh.position.y = act.ground.at - hover * .5;
+    ground.set(.08 + hover);
+    act.pose(get, shot);
+  };
 }

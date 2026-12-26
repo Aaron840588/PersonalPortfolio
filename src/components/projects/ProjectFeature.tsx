@@ -54,6 +54,30 @@ export function ProjectFeature({ project, index }: ProjectFeatureProps) {
             </Link>
           </h3>
           <p className="mt-5 max-w-[40rem] text-[1.15rem] leading-relaxed text-ink-2">{project.statement.text}</p>
+          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-5">
+            <Link className="btn btn-primary" href={project.caseStudyHref}>
+              Read case study
+            </Link>
+            {project.liveDemo ? (
+              <a className="link tap inline-flex items-center gap-1.5 whitespace-nowrap" href={project.liveDemo.href} target="_blank" rel="noreferrer">
+                {project.liveDemo.label} <ExternalMark />
+              </a>
+            ) : null}
+            <a
+              className="link tap inline-flex items-center gap-1.5 whitespace-nowrap"
+              href={project.repository.href}
+              target="_blank"
+              rel="noreferrer"
+            >
+              View repository <ExternalMark />
+            </a>
+            {project.liveDemo ? (
+              <span className="flex items-center gap-2 text-[0.9rem] text-mute">
+                <span className="live-dot" aria-hidden="true" />
+                {project.liveDemo.accessNote.split(" · ")[0]}
+              </span>
+            ) : null}
+          </div>
         </div>
       </header>
 
@@ -111,41 +135,15 @@ export function ProjectFeature({ project, index }: ProjectFeatureProps) {
           ))}
         </dl>
 
-        <div className="grid gap-6 md:col-span-9 md:col-start-4">
-          <p className="text-[0.95rem] text-mute">
-            Built with{" "}
-            <span className="text-ink-2">
-              {project.technologies
-                .slice(0, 6)
-                .map((technology) => technology.name)
-                .join(", ")}
-            </span>
-          </p>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-5">
-            <Link className="btn btn-primary" href={project.caseStudyHref}>
-              Read case study
-            </Link>
-            {project.liveDemo ? (
-              <a className="link tap inline-flex items-center gap-1.5 whitespace-nowrap" href={project.liveDemo.href} target="_blank" rel="noreferrer">
-                {project.liveDemo.label} <ExternalMark />
-              </a>
-            ) : null}
-            <a
-              className="link tap inline-flex items-center gap-1.5 whitespace-nowrap"
-              href={project.repository.href}
-              target="_blank"
-              rel="noreferrer"
-            >
-              View repository <ExternalMark />
-            </a>
-            {project.liveDemo ? (
-              <span className="flex items-center gap-2 text-[0.9rem] text-mute">
-                <span className="live-dot" aria-hidden="true" />
-                {project.liveDemo.accessNote.split(" · ")[0]}
-              </span>
-            ) : null}
-          </div>
-        </div>
+        <p className="text-[0.95rem] text-mute md:col-span-9 md:col-start-4">
+          Built with{" "}
+          <span className="text-ink-2">
+            {project.technologies
+              .slice(0, 6)
+              .map((technology) => technology.name)
+              .join(", ")}
+          </span>
+        </p>
       </div>
     </article>
   );

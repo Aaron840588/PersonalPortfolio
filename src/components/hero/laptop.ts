@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
-import { clamp, type Drive, stagger, surface } from "./paint";
+import { floor } from "./floor";
+import { clamp, type Drive, stagger, surface, type Uniform } from "./paint";
 
 type Layer = "People" | "Process" | "Systems";
 export type Shot = Record<Layer, number> & {
@@ -30,10 +31,10 @@ type Spot = [number, number];
  * Below the deck the lowest part leaves first, or the others would fall through it.
  */
 const parts: Record<string, Place> = {
-  Lid: { layer: "People", late: 0, apart: [1.42, -.5], People: [1.02, -.3], Process: [1.32, -1.38], Systems: [1.71, -.86] },
+  Lid: { layer: "People", late: 0, apart: [1.42, -.5], People: [1.02, -.3], Process: [1.62, -1.5], Systems: [1.71, -.86] },
   // Leaves with the lid, or it would pass through it.
-  Panel: { layer: "People", late: 0, apart: [1.42, -.5], People: [1.02, -.3], Process: [1.32, -1.38], Systems: [1.71, -.86] },
-  Keys: { layer: "Process", late: .22, apart: [.42, 0], People: [-.5, -.1], Process: [.2, .08], Systems: [1.46, -.86] },
+  Panel: { layer: "People", late: 0, apart: [1.42, -.5], People: [1.02, -.3], Process: [1.62, -1.5], Systems: [1.71, -.86] },
+  Keys: { layer: "Process", late: .22, apart: [.42, 0], People: [-.5, -.1], Process: [.48, .02], Systems: [1.46, -.86] },
   Deck: { layer: "Process", late: .4, apart: [.12, 0], People: [-.62, -.1], Process: [-.06, .06], Systems: [1.46, -.86] },
   Switches: { layer: "Process", late: .4, apart: [.12, 0], People: [-.62, -.1], Process: [-.06, .06], Systems: [1.46, -.86] },
   Cooling: { layer: "Systems", late: .85, apart: [-.22, 0], People: [-.84, -.1], Process: [-.62, 0], Systems: [.34, -.12] },
@@ -53,20 +54,37 @@ const LEAN = { open: -.3, apart: -.8, People: -.34, Process: -1.16, Systems: 1.5
 /** Hinge to the middle of the lid. */
 const HALF = 1.15;
 
+/** Where the raised cards came from, in pixels of the screen: the cards in tools/laptop.py. */
+const PLACES = `
+float place(vec2 at, vec4 box) {
+  vec2 middle = box.xy + box.zw * .5;
+  vec2 away = abs(at - middle) - box.zw * .5 + 22.0;
+  float edge = length(max(away, 0.0)) + min(max(away.x, away.y), 0.0) - 22.0;
+  return 1.0 - smoothstep(-10.0, 12.0, edge);
+}
+float places(vec2 at) {
+  float found = max(place(at, vec4(228.0, 217.0, 585.0, 549.0)), place(at, vec4(839.0, 217.0, 403.0, 549.0)));
+  for (int i = 0; i < 4; i++) found = max(found, place(at, vec4(228.0 + 266.7 * float(i), 113.0, 214.0, 78.0)));
+  return .86 * found;
+}
+`;
+
 /** The display makes its own light, so it skips lighting altogether. */
-function display(art: THREE.Texture, hub: THREE.Texture, real: { value: number }, drive: Drive) {
+function display(art: THREE.Texture, hub: THREE.Texture, real: Uniform, raised: Uniform, drive: Drive) {
   const material = new THREE.MeshBasicMaterial({ map: art });
   material.customProgramCacheKey = () => "laptop-Screen";
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, drive, { hub: { value: hub }, real });
+    Object.assign(shader.uniforms, drive, { hub: { value: hub }, real, raised });
     shader.vertexShader = "uniform float move;\nattribute vec2 uv1;\nvarying float vCard;\n" + shader.vertexShader.replace("#include <begin_vertex>", `
       #include <begin_vertex>
       vCard = uv1.x;
-      transformed.z += move * uv1.x;
-      transformed.y -= move * uv1.x * .2;`);
+      // The bars stay close to their chart, or its line would drift off them.
+      float ahead = uv1.x > .65 ? .46 + (uv1.x - .7) * .35 : uv1.x;
+      transformed.z += move * ahead;
+      transformed.y -= move * ahead * .2;`);
     // The real page is one flat picture, so its floating cards are left out. It
     // skips tone mapping to match the image that takes over from it.
-    shader.fragmentShader = "uniform float level;\nuniform float glow;\nuniform sampler2D hub;\nuniform float real;\nvarying float vCard;\n" + shader.fragmentShader
+    shader.fragmentShader = "uniform float level;\nuniform float glow;\nuniform sampler2D hub;\nuniform float real;\nuniform float raised;\nvarying float vCard;\n" + PLACES + shader.fragmentShader
       .replace("#include <map_fragment>", `
         if (real > .5 && vCard > .001) discard;
         vec2 screenUV = vMapUv * vec2(1.6, 2.56);
@@ -75,6 +93,8 @@ function display(art: THREE.Texture, hub: THREE.Texture, real: { value: number }
         if (real < .5 && vCard < .001) {
           float shine = 1.0 - smoothstep(0.0, .43, abs(screenUV.x + .38 * screenUV.y - .32));
           diffuseColor.rgb += vec3(.016, .025, .042) * shine * shine;
+          // A card that has come off leaves an empty place in shadow, not a second copy.
+          diffuseColor.rgb *= 1.0 - raised * places(screenUV * vec2(1280.0, 800.0));
         }`)
       .replace("#include <opaque_fragment>", "outgoingLight *= mix(level * glow, 1.0, real);\n#include <opaque_fragment>")
       .replace("#include <tonemapping_fragment>", "vec3 plain = gl_FragColor.rgb;\n#include <tonemapping_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, plain, real);");
@@ -103,6 +123,7 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: TH
   hub.colorSpace = THREE.SRGBColorSpace;
   hub.anisotropy = sharp;
   const real = { value: 0 };
+  const raised = { value: 0 };
   let screen: THREE.Mesh | undefined;
   const materials: THREE.Material[] = [];
   const pieces = Object.entries(parts).map(([name, plan]) => {
@@ -116,7 +137,7 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: TH
       if (!(part instanceof THREE.Mesh)) return;
       const kind = part.material.name as string;
       const drive = { level, move, glow, brush };
-      const material = kind === "Screen" ? display(atlas, hub, real, drive) : surface(kind, name.startsWith("Fan"), atlas, drive);
+      const material = kind === "Screen" ? display(atlas, hub, real, raised, drive) : surface(kind, name.startsWith("Fan"), atlas, drive);
       if (kind === "Art" && material instanceof THREE.MeshStandardMaterial) {
         material.metalness = name === "Deck" ? .84 : .22;
         material.roughness = name === "Deck" ? .41 : .46;
@@ -137,6 +158,8 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: TH
   });
   const lines = guides();
   body.add(lines);
+  const ground = floor({ width: 3.5, depth: 2.36, round: .17 });
+  body.add(ground.mesh);
   const root = new THREE.Group();
   root.add(body);
 
@@ -174,7 +197,9 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: TH
           home.y + (cy - home.y) * out - away * Math.sin(lean),
           home.z + (cz - home.z) * out + away * Math.cos(lean));
         if (name === "Panel") {
-          move.value = (.01 + .1 * out * (1 - systems) + .5 * focus + .3 * hello) / scale;
+          const lift = .01 + .1 * out * (1 - systems) + .62 * people + .3 * hello;
+          move.value = lift / scale;
+          raised.value = clamp((lift - .02) * 3);
           glow.value = .92 + .1 * focus;
         }
         continue;
@@ -189,11 +214,16 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: TH
         move.value = .9 * focus * clamp(1 - 2 * shot.Systems) + .55 * hello;
         glow.value = .92 + .48 * focus + .6 * hello;
       }
-      if (name === "Deck" || name === "Switches") glow.value = .7 + .5 * focus + .5 * hello;
+      // The wells go dark as the keys leave them, or the two would be hard to tell apart.
+      if (name === "Deck" || name === "Switches") glow.value = .7 - .5 * process + .5 * hello;
       // Slower than one blade per frame, or the fans would seem to flicker.
       if (name === "FanL" || name === "FanR") object.rotation.y = (name === "FanL" ? 1 : -1) * (shot.turn * .6 + shot.Systems * 1.4);
       if (plan.layer === "Systems") glow.value = .7 + .5 * focus;
     }
+    // The ground stays put while the case floats up from it.
+    const hover = .34 * stagger(spread, .4);
+    ground.mesh.position.y = base - .015 - hover;
+    ground.set(hover);
     const apart = clamp(spread * 2 - 1) * (1 - most);
     lines.visible = apart > .01;
     lines.position.y = base;
@@ -214,6 +244,7 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: TH
 
   function dispose() {
     materials.forEach(material => material.dispose());
+    ground.dispose();
     lines.geometry.dispose();
     (lines.material as THREE.Material).dispose();
     atlas.dispose();

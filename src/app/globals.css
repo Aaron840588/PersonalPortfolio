@@ -458,6 +458,10 @@
 @media (min-width: 48rem) {
   .layer-object { width: min(100%, 15.5rem); margin: 1.5rem 0 0; }
 }
+/* Held sideways, a whole object fits between the menu and the bottom. */
+@media (min-width: 48rem) and (max-height: 32rem) {
+  .layer-object { width: min(100%, 11.5rem); margin-top: 1rem; }
+}
 
 @keyframes lift {
   from { transform: translateY(2.5rem); }
@@ -780,9 +784,9 @@
 /* ---- Contact: the light from the hero comes to rest ---- */
 
 .closing { position: relative; isolation: isolate; overflow: clip; }
-.closing-light { position: absolute; inset: 5rem -12% auto; z-index: -1; width: 124%; height: 44rem; opacity: .5; pointer-events: none; }
+.closing-light { position: absolute; inset: 1.5rem -12% auto; z-index: -1; width: 124%; height: 44rem; opacity: .5; pointer-events: none; }
 
-@media (min-width: 48rem) { .closing-light { top: 0; } }
+@media (min-width: 48rem) { .closing-light { top: -5.5rem; } }
 
 /* ---- Drawn once, on the way into view ---- */
 

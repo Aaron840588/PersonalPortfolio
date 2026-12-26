@@ -2,6 +2,16 @@
 
 The live site is [aarontagapan.vercel.app](https://aarontagapan.vercel.app/). Newest first.
 
+## December 26, 2026 · A clearer 3D story
+
+- The laptop starts to come apart while its back is turned, instead of showing a blank lid.
+- The raised dashboard and keys stand clear of the parts below them.
+- Captions, camera and parts follow one clock, so a caption no longer changes before its layer.
+- The laptop and the section objects stand on lit ground with soft shadows.
+- New details: hinge collars, lid seams, air vents, port contacts, page tabs and headset wiring.
+- Project links sit beside each introduction, and the internship and contact details beside their objects.
+- A phone held sideways shows every object whole.
+
 ## December 26, 2026 · Menu, links and résumé tab
 
 - The menu marks only the section on screen, and nothing at the top of the page or in the footer.
