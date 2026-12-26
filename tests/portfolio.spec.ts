@@ -443,13 +443,17 @@ test("each section's object turns all the way round and comes apart in the middl
     // 0 is just entering at the bottom of the screen, 1 just leaving at the top.
     const visit = async (progress: number) => {
       const place = () => object.evaluate(async (el, share) => {
-        // The heading rises as it scrolls in, one frame after the page moves.
-        for (let i = 0; i < 2; i += 1) await new Promise(requestAnimationFrame);
-        const box = el.getBoundingClientRect();
-        const top = Math.round(box.top + scrollY - innerHeight + share * (innerHeight + box.height));
-        const end = document.documentElement.scrollHeight - innerHeight;
-        const off = Math.abs(Math.min(top, end) - scrollY);
-        window.scrollTo({ top, behavior: "instant" });
+        // The heading rises as it scrolls in, one frame after the page moves. So each
+        // scroll moves the goal by about a third, and it takes a few to get there.
+        let off = Infinity;
+        for (let tries = 0; tries < 6 && off >= 2; tries += 1) {
+          for (let i = 0; i < 2; i += 1) await new Promise(requestAnimationFrame);
+          const box = el.getBoundingClientRect();
+          const top = Math.round(box.top + scrollY - innerHeight + share * (innerHeight + box.height));
+          const end = document.documentElement.scrollHeight - innerHeight;
+          off = Math.abs(Math.min(top, end) - scrollY);
+          window.scrollTo({ top, behavior: "instant" });
+        }
         return off;
       }, progress);
       // Images loading above can still move the page, so scroll until it holds.
@@ -458,10 +462,13 @@ test("each section's object turns all the way round and comes apart in the middl
       await expect.poll(place, { intervals: [250] }).toBeLessThan(2);
       // Read everything together, once the object has stopped.
       return object.evaluate(async (el) => {
-        for (let still = 0, last = ""; still < 12;) {
+        // Parts stay out for a moment after a fast scroll, so give them time to shut.
+        for (let still = 0, since = 0, last = ""; still < 12 || performance.now() - since < 900;) {
           await new Promise(requestAnimationFrame);
-          still = el.dataset.turn === last ? still + 1 : 0;
-          last = el.dataset.turn!;
+          const pose = `${el.dataset.turn} ${el.dataset.open}`;
+          if (pose !== last) [still, since] = [0, performance.now()];
+          still += 1;
+          last = pose;
         }
         const box = el.getBoundingClientRect();
         return { turn: Number(el.dataset.turn), open: Number(el.dataset.open), at: (innerHeight - box.top) / (innerHeight + box.height) };
@@ -568,6 +575,201 @@ test("section details sit beside their object on wide screens", async ({ page, i
   }
 });
 
+test("the live laptop clears the phone copy and the zoom links to the project", async ({ page, isMobile }) => {
+  test.slow();
+  if (isMobile) {
+    // Preserve the WebGL frame for a pixel check, only in this browser context.
+    await page.addInitScript(() => {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, options?: object) {
+        return Reflect.apply(get, this, [type, type === "webgl2" ? { ...options, preserveDrawingBuffer: true } : options]);
+      } as typeof get;
+    });
+  }
+  await page.goto("/");
+  const project = page.getByRole("link", { name: "Explore H+H Hub" });
+  await expect(project).toBeHidden();
+  await expect(page.locator(".hero-poster")).toHaveCSS("opacity", "0", { timeout: 15_000 });
+  if (isMobile) {
+    for (const [width, height] of [[375, 667], [412, 839], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => page.locator(".sculpture canvas").evaluate((canvas: HTMLCanvasElement) => {
+        const copy = document.querySelector(".hero-copy")!.getBoundingClientRect();
+        const rect = canvas.getBoundingClientRect();
+        const image = document.createElement("canvas");
+        image.width = rect.width;
+        image.height = rect.height;
+        const ctx = image.getContext("2d")!;
+        ctx.drawImage(canvas, 0, 0, image.width, image.height);
+        const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+        for (let i = pixels.length - 1; i >= 0; i -= 4) {
+          if (pixels[i] > 200) return copy.top - rect.top - Math.floor(i / 4 / image.width);
+        }
+        return -1;
+      })).toBeGreaterThan(8);
+      await expect(page.locator(".hero-copy .btn").last()).toBeInViewport({ ratio: 1 });
+    }
+  }
+  await scrollHero(page, 1);
+  await project.click();
+  await expect(page.locator("#hh-hub h3")).toBeInViewport();
+});
+
+test("the open laptop is never cut off at the top or bottom of its picture", async ({ page, isMobile }) => {
+  test.slow();
+  if (!isMobile) await page.setViewportSize({ width: 1280, height: 720 });
+  // Preserve the WebGL frame for a pixel check, only in this browser context.
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, options?: object) {
+      return Reflect.apply(get, this, [type, type === "webgl2" ? { ...options, preserveDrawingBuffer: true } : options]);
+    } as typeof get;
+  });
+  await page.goto("/");
+  await expect(page.locator(".hero-poster")).toHaveCSS("opacity", "0", { timeout: 15_000 });
+  // Shares of the scroll, with the moments when the lid swings shut in the middle.
+  for (const share of [.28, .38, .435, .5, .515, .522, .53, .545, .6, .65]) {
+    const trail = page.locator("svg.hero-light path").first();
+    const before = await trail.getAttribute("d");
+    await scrollHero(page, share);
+    // The light trail follows every pose, so wait until it has moved and come to rest.
+    await trail.evaluate(async (path, old) => {
+      for (let still = 0, last = old; still < 12;) {
+        await new Promise(requestAnimationFrame);
+        const now = path.getAttribute("d");
+        still = now !== old && now === last ? still + 1 : 0;
+        last = now;
+      }
+    }, before);
+    const [solid, edge] = await page.locator(".sculpture canvas").evaluate((canvas: HTMLCanvasElement) => {
+      const image = document.createElement("canvas");
+      image.width = canvas.width;
+      image.height = canvas.height;
+      const ctx = image.getContext("2d")!;
+      ctx.drawImage(canvas, 0, 0);
+      const count = (y: number, height: number) => {
+        const pixels = ctx.getImageData(0, y, image.width, height).data;
+        let found = 0;
+        for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 240) found += 1;
+        return found;
+      };
+      return [count(0, image.height), count(0, 1) + count(image.height - 1, 1)];
+    });
+    expect(solid, `the laptop is drawn at ${share}`).toBeGreaterThan(1000);
+    expect(edge, `solid pixels on the edge at ${share}`).toBe(0);
+  }
+});
+
+test("a fast scroll never makes the laptop's lid leap", async ({ page, isMobile }) => {
+  test.slow();
+  test.skip(isMobile, "The same clock and parts drive both layouts");
+  await page.setViewportSize({ width: 1366, height: 768 });
+  // three.js announces its scenes to developer tools, which gives the real pose of every part.
+  await page.addInitScript(() => {
+    const tools = new EventTarget();
+    const scenes: unknown[] = [];
+    tools.addEventListener("observe", (event) => scenes.push((event as CustomEvent).detail));
+    Object.assign(window, { __THREE_DEVTOOLS__: tools, scenes });
+  });
+  await page.goto("/");
+  await expect(page.locator(".masthead")).toHaveClass(/is-animated/, { timeout: 15_000 });
+  await expect(page.locator(".hero-poster")).toHaveCSS("opacity", "0", { timeout: 15_000 });
+  const widest = await page.evaluate(async () => {
+    type Part = { rotation: { x: number }; position: { y: number } };
+    type Scene = { isScene?: boolean; getObjectByName: (name: string) => Part | undefined };
+    const scene = (window as unknown as { scenes: Scene[] }).scenes.find((item) => item.isScene && item.getObjectByName("Lid"))!;
+    const lid = scene.getObjectByName("Lid")!;
+    const hero = document.querySelector<HTMLElement>(".masthead")!;
+    const far = hero.offsetHeight - hero.firstElementChild!.clientHeight;
+    const found = { lean: 0, height: 0, moved: 0 };
+    for (const to of [far * .99, 0]) {
+      window.scrollTo({ top: to, behavior: "instant" });
+      const started = performance.now();
+      let [time, lean, height] = [Number(document.timeline.currentTime), lid.rotation.x, lid.position.y];
+      while (performance.now() - started < 4000) {
+        await new Promise(requestAnimationFrame);
+        const now = Number(document.timeline.currentTime);
+        // Per second. Below about 15 frames a second a leap no longer shows; the next test covers it.
+        const step = Math.max(.001, (now - time) / 1000);
+        found.lean = Math.max(found.lean, Math.abs(lid.rotation.x - lean) / step);
+        found.height = Math.max(found.height, Math.abs(lid.position.y - height) / step);
+        found.moved += Math.abs(lid.rotation.x - lean);
+        [time, lean, height] = [now, lid.rotation.x, lid.position.y];
+      }
+    }
+    return found;
+  });
+  expect(widest.moved, "the lid opened and shut").toBeGreaterThan(4);
+  // The lid used to shut in three frames, at up to 90 radians a second.
+  expect.soft(widest.lean).toBeLessThan(30);
+  expect.soft(widest.height).toBeLessThan(30);
+});
+
+test("a section object stays open between two turns of the wheel", async ({ page }, info) => {
+  test.slow();
+  test.skip(info.project.name !== "desktop-chromium", "Turns of the wheel are a desktop matter.");
+  await page.goto("/");
+  await expect(page.locator(".hero-poster")).toHaveCSS("opacity", "0", { timeout: 20_000 });
+  const object = page.locator('[data-object="server"]');
+  await object.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - innerHeight, behavior: "instant" }));
+  await expect(object).toHaveAttribute("data-live", "", { timeout: 20_000 });
+  await page.waitForTimeout(1500);
+  const { most, drop } = await object.evaluate(async (el) => {
+    let [most, drop] = [0, 0];
+    const box = el.getBoundingClientRect();
+    const middle = scrollY + box.top + box.height / 2 - innerHeight / 2;
+    while (scrollY < middle - 2) {
+      // A fifth of a screen in a quarter of a second, then a short pause.
+      const [from, started] = [scrollY, performance.now()];
+      for (let past = 0; past < 600;) {
+        await new Promise(requestAnimationFrame);
+        past = performance.now() - started;
+        window.scrollTo({ top: Math.min(middle, from + Math.min(1, past / 250) * innerHeight * .2), behavior: "instant" });
+        const open = Number(el.dataset.open);
+        most = Math.max(most, open);
+        drop = Math.max(drop, most - open);
+      }
+    }
+    return { most, drop };
+  });
+  expect(most).toBeGreaterThan(.8);
+  expect(drop).toBeLessThan(.1);
+});
+
+test("a section object is open by the middle of the screen on a fast scroll", async ({ page, isMobile }) => {
+  test.slow();
+  test.skip(isMobile, "The same code opens them on phones");
+  await page.goto("/");
+  // Let everything load first: the laptop, then the object that is prepared last.
+  await expect(page.locator(".hero-poster")).toHaveCSS("opacity", "0", { timeout: 20_000 });
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  await expect(page.locator('[data-object="headset"]')).toHaveAttribute("data-live", "", { timeout: 20_000 });
+  const object = page.locator('[data-object="server"]');
+  await object.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - innerHeight * 3, behavior: "instant" }));
+  // Its canvas moves in once the model is ready, well before it can be seen.
+  await expect(object.locator("canvas")).toHaveCount(1, { timeout: 20_000 });
+  await page.waitForTimeout(500);
+  const open = await object.evaluate(async (el) => {
+    const from = scrollY;
+    const started = performance.now();
+    const box = el.getBoundingClientRect();
+    // Stop there, or a slow machine would jump past the middle to where it shuts again.
+    const middle = from + box.top + box.height / 2 - innerHeight / 2;
+    // Three screens a second.
+    while (true) {
+      await new Promise(requestAnimationFrame);
+      const box = el.getBoundingClientRect();
+      if (box.top + box.height / 2 < innerHeight * .55) {
+        // Read it once the object has been drawn at this place.
+        await new Promise(requestAnimationFrame);
+        return Number(el.dataset.open);
+      }
+      window.scrollTo({ top: Math.min(middle, from + (performance.now() - started) / 1000 * innerHeight * 3), behavior: "instant" });
+    }
+  });
+  expect(open).toBeGreaterThan(.8);
+});
+
 test("phones get the whole layer story, one caption at a time", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Phone layout only");
   await page.goto("/");
@@ -608,6 +810,8 @@ test("the hero ends by going through the laptop's screen", async ({ page }) => {
   await scrollHero(page, 0.76);
   await expect(layer).toHaveCSS("visibility", "visible");
   await expect.poll(async () => (await box()).width / await page.evaluate(() => innerWidth)).toBeLessThan(0.8);
+  // Out of reach of the keyboard until it can be read.
+  await expect(page.getByRole("link", { name: "Explore H+H Hub", includeHidden: true })).toHaveCSS("visibility", "hidden");
   // Turning a tablet or resizing the window halfway must keep the two together.
   const { width, height } = page.viewportSize()!;
   await page.setViewportSize({ width: width - 20, height });
@@ -733,6 +937,20 @@ test("one flick of the wheel never makes the laptop leap to its next pose", () =
   }
 });
 
+test("a movement takes as long on a slow device as on a fast one", () => {
+  const seconds = (step: number) => {
+    const item = { value: 0, speed: 0 };
+    let time = 0;
+    while (item.value < .99 && time < 10) {
+      chase(item, 1, .1, step, .8);
+      time += step;
+    }
+    return time;
+  };
+  // It can only be out by the length of a frame, and a tenth for the rounder steps.
+  for (const step of [1 / 144, 1 / 10, 1 / 4, 1 / 2]) expect(Math.abs(seconds(step) - seconds(1 / 60))).toBeLessThan(step + .1 * seconds(1 / 60));
+});
+
 test("parts glide to their places instead of snapping", () => {
   const steps = Array.from({ length: 100 }, (_, i) => settle((i + 1) / 100) - settle(i / 100));
   expect(settle(0)).toBe(0);
@@ -754,6 +972,18 @@ test("slow devices keep real time, and one late frame never makes a leap", () =>
   // Eight frames a second: two seconds of drawing must move things on by about two seconds.
   const slow = play(Array.from({ length: 16 }, () => 125));
   expect(slow.reduce((sum, step) => sum + step, 0)).toBeGreaterThan(1.7);
+  // Two frames a second are slow frames too while something moves, not pauses.
+  const pass = stepper();
+  let [now, moved] = [1000, 0];
+  pass(now);
+  for (let i = 0; i < 10; i += 1) moved += pass(now += 500, true);
+  expect(moved).toBeGreaterThan(3.5);
+  // After a real pause, the first step is a small one.
+  expect(pass(now += 5000)).toBeLessThan(.02);
+  // Coming back from another tab in the middle of a movement never makes a leap either.
+  expect(pass(now += 60_000, true)).toBeLessThanOrEqual(.05);
+  for (let i = 0; i < 5; i += 1) pass(now += 16, true);
+  expect(pass(now += 300, true)).toBeLessThan(.12);
   // A single hiccup on a fast screen counts as three frames at most.
   const hiccup = play([16, 16, 16, 16, 200, 16, 16]);
   expect(Math.max(...hiccup)).toBeLessThanOrEqual(0.05);

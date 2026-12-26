@@ -38,7 +38,7 @@ const units = [0, 1, 2, 3];
 
 /** Drawers slide out like stairs, the drives pop forward and the lights come on. */
 const server: Act = {
-  front: -.55, far: 8.6, tilt: .26, lift: 0, lean: .26, away: 2.7, first: /^(Top|Drives)/, grit: .22, brush: 1,
+  front: -.55, far: 8.6, tilt: .26, lift: 0, lean: .26, away: 2.7, first: /^(Top|Drives)/, grit: .35, brush: 1,
   ground: { width: 2.36, depth: 1.84, round: .1, reach: 1, at: -1.39, hover: .02 },
   pose(part, { open, at }) {
     const lid = part("Top");
@@ -54,13 +54,13 @@ const server: Act = {
       // A brief power-on pulse follows each row as the sled clears its bay.
       const check = smooth(.12, .55, out) * (1 - smooth(.55, .98, out));
       unit.glow.value = .85 + .65 * check;
-      unit.level.value = 1 - .12 * (1 - out);
+      unit.level.value = 1 - .21 * (1 - out);
       if (i === 2) continue;
       const drives = part(`Drives${i}`);
       drives.object.position.z = drives.home.z + slide;
       drives.wake.value = lit;
       drives.glow.value = unit.glow.value;
-      drives.level.value = 1 + .14 * out;
+      drives.level.value = .88 + .29 * out;
       drives.wave.value.set(0, 0, .3 / drives.scale);
       drives.move.value = clamp(open * 1.7 - .7 + .1 * i);
     }
@@ -71,7 +71,7 @@ const BOX = { x: -.66, y: .32, step: .42 };
 
 /** The jaw opens, the pages fan out and the pen ticks off each step. */
 const clipboard: Act = {
-  front: -.42, far: 8.8, tilt: .14, lift: 0, lean: .04, away: 1.25, art: "/models/clipboard-art.webp", grit: .4, brush: .82,
+  front: -.42, far: 8.8, tilt: .14, lift: 0, lean: .04, away: 1.25, art: "/models/clipboard-art.webp", grit: .52, brush: .82,
   ground: { width: 2.1, depth: .5, round: .2, reach: 1, at: -1.62, hover: .3 },
   pose(part, { open, at }) {
     const clip = part("Clip");
@@ -83,7 +83,7 @@ const clipboard: Act = {
       const out = stagger(open, .15 + .2 * i);
       object.position.set(home.x + x * out, home.y + y * out, home.z + z * out);
       object.rotation.z = roll * out;
-      part(`Sheet${i}`).level.value = 1 - i * (.13 - .07 * open);
+      part(`Sheet${i}`).level.value = 1 - i * (.19 - .09 * out);
     });
     const page = part("Sheet0").object;
     const write = smooth(.34, .74, at) * 4;
@@ -120,7 +120,7 @@ const clipboard: Act = {
 
 /** Caps, speakers and cushions separate along one axis; the microphone swings down. */
 const headset: Act = {
-  front: -.82, far: 8.2, tilt: .2, lift: .1, lean: .08, away: 1.5, grit: 1.2,
+  front: -.82, far: 8.2, tilt: .2, lift: .1, lean: .08, away: 1.5, grit: 1.05, brush: .72,
   ground: { width: 2.5, depth: .85, round: .4, reach: .9, at: -1.12, hover: .42 },
   pose(part, { open, at }) {
     for (const [side, sign] of [["L", -1], ["R", 1]] as const) {
@@ -132,7 +132,7 @@ const headset: Act = {
       // Swivel only after the pads clear the drivers. Both return to their seats.
       const clear = smooth(.72, 1, open);
       part("Cushion" + side).object.rotation.y = sign * .22 * clear;
-      part("Driver" + side).level.value = 1 + .32 * clear;
+      part("Driver" + side).level.value = .76 + .56 * clear;
       part("Cap" + side).glow.value = mix(.75, 1.2, open);
     }
     const band = part("Band");
@@ -175,7 +175,7 @@ export function rig(model: THREE.Object3D, act: Act, art: THREE.Texture | null) 
       const material = surface(mesh.material.name, false, art!, paper ? { ...part, brush: { value: 0 } } : part);
       if (paper) {
         material.metalness = 0;
-        material.roughness = .94;
+        material.roughness = .98;
       }
       // Compact meshes are stored scaled, so distances in the shader are too.
       part.scale = mesh.scale.x;

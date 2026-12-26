@@ -64,8 +64,8 @@ float pits(float fine) {
 }
 `;
 const BRUSHED = (where: string) => `
-float line = brush > .5 && ${where} ? .5 * strokes(44.0 * brush) + strokes(92.0 * brush) : 0.0;
-diffuseColor.rgb *= 1.0 + .2 * line;`;
+float line = brush > .5 && ${where} ? .55 * strokes(37.0 * brush) + strokes(82.0 * brush) : 0.0;
+diffuseColor.rgb *= 1.0 + .24 * line;`;
 
 export const clamp = (value: number) => Math.min(1, Math.max(0, value));
 /** The same curve as settle(), for the graphics card. */
@@ -89,8 +89,8 @@ export function surface(kind: string, thin: boolean, art: THREE.Texture, drive: 
   } else {
     material.emissiveMap = art;
     material.emissive.set("#fff");
-    material.color.setRGB(.02, .024, .034);
-    material.roughness = .68;
+    material.color.setRGB(.014, .018, .029);
+    material.roughness = .56;
   }
   material.customProgramCacheKey = () => `laptop-${kind}`;
   material.onBeforeCompile = shader => {
@@ -110,23 +110,35 @@ export function surface(kind: string, thin: boolean, art: THREE.Texture, drive: 
       code = code
         .replace("#include <color_fragment>", "diffuseColor.rgb = vColor.rgb * vColor.rgb * (1.0 - .85 * vExtra.x);" + BRUSHED("vPaint.x > .93 && vPaint.y > .28") + `
           // Rough parts are foam, cloth or paper; the rest of the bare metal is powder coated.
-          float pit = grit > 0.0 && (vPaint.y > .7 || (vPaint.x > .85 && vPaint.x < .93)) ? grit * pits(70.0) : 0.0;
+          float pit = grit > 0.0 && (vPaint.y > .7 || (vPaint.x > .85 && vPaint.x < .93)) ? grit * pits(48.0) : 0.0;
           diffuseColor.rgb *= 1.0 + .5 * pit;`)
-        .replace("#include <normal_fragment_maps>", "normal = normalize(normal + vAcross * line * .036);")
-        .replace("#include <lights_fragment_maps>", "float near = vPaint.y < .1 ? 0.0 : .15;\n" + NEAR)
-        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vPaint.y + .1 * line + .15 * pit;")
+        .replace("#include <normal_fragment_maps>", "normal = normalize(normal + vAcross * line * .043);")
+        .replace("#include <lights_fragment_maps>", "float near = vPaint.y < .1 ? 0.0 : .19;\n" + NEAR)
+        .replace("#include <roughnessmap_fragment>", `
+          // The packed palette reserves .90 for powder coat and .95 for aluminium.
+          // Keep polished edges and glass at their authored roughness.
+          float finish = vPaint.x > .93 && vPaint.y > .28 ? -.035 :
+                         (vPaint.x > .85 && vPaint.x < .93 ? .09 : 0.0);
+          float roughnessFactor = clamp(vPaint.y + finish + .12 * line + .13 * pit, .06, 1.0);`)
         .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vPaint.x;")
         // Black glass would mirror the lamps as a flat grey, so calm it down.
-        .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nif (vPaint.y < .1) { reflectedLight.indirectSpecular *= .3; reflectedLight.directSpecular *= .4; }")
+        .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nif (vPaint.y < .1) { reflectedLight.indirectSpecular *= .3; reflectedLight.directSpecular *= .4; }" + `
+          // The warm lamps are for metal. On dark foam and cloth they would look red.
+          if (vPaint.y > .7 && vPaint.x < .5) {
+            const vec3 grey = vec3(.3, .6, .1), cool = vec3(.94, .98, 1.12);
+            vec3 lamp = reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(.0001));
+            reflectedLight.indirectDiffuse = diffuseColor.rgb * dot(lamp, grey) * cool;
+            reflectedLight.indirectSpecular = dot(reflectedLight.indirectSpecular, grey) * cool;
+          }`)
         .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance = vColor.rgb * vColor.rgb * vExtra.x * glow * clamp((wake * 1.2 - vExtra.y) * 6.0, 0.0, 1.0);");
     } else if (kind === "Art") {
       code = code
         .replace("#include <color_fragment>", BRUSHED("true") + `
           // Paper: soft fibres with a finer tooth between them, and the shade of the sheet in front.
           if (grit > 0.0) diffuseColor.rgb *= (1.0 + grit * (.06 * pits(34.0) + .24 * pits(90.0))) * (1.0 - vExtra.x);`)
-        .replace("#include <normal_fragment_maps>", "normal = normalize(normal + vAcross * line * .036);")
-        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness + .1 * line;")
-        .replace("#include <lights_fragment_maps>", "float near = .15;\n" + NEAR);
+        .replace("#include <normal_fragment_maps>", "normal = normalize(normal + vAcross * line * .043);")
+        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughness + .12 * line;")
+        .replace("#include <lights_fragment_maps>", "float near = .19;\n" + NEAR);
     } else if (kind === "Keys") {
       code = code.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= glow;");
     }
