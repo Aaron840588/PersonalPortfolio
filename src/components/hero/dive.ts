@@ -57,6 +57,7 @@ export function createDive(hero: HTMLElement, sculpture: HTMLElement, canvas: HT
     lastScreen = screen;
     layer.style.visibility = progress > 0 ? "visible" : "hidden";
     if (progress <= 0) {
+      caption.style.visibility = "hidden";
       sculpture.style.transform = sculpture.style.opacity = "";
       return;
     }
@@ -77,6 +78,8 @@ export function createDive(hero: HTMLElement, sculpture: HTMLElement, canvas: HT
     sculpture.style.opacity = `${1 - ramp(.5, .92, progress)}`;
     shade.style.opacity = `${ramp(.66, .96, progress)}`;
     const reveal = ramp(.72, .98, progress);
+    // Hide the project link from keyboard navigation until it is legible.
+    caption.style.visibility = reveal > .7 ? "visible" : "hidden";
     caption.style.opacity = `${reveal}`;
     caption.style.transform = `translateY(${(1 - reveal) * 16}px)`;
   }

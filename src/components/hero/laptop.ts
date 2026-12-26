@@ -34,14 +34,14 @@ const parts: Record<string, Place> = {
   Lid: { layer: "People", late: 0, apart: [1.42, -.5], People: [1.02, -.3], Process: [1.62, -1.5], Systems: [1.71, -.86] },
   // Leaves with the lid, or it would pass through it.
   Panel: { layer: "People", late: 0, apart: [1.42, -.5], People: [1.02, -.3], Process: [1.62, -1.5], Systems: [1.71, -.86] },
-  Keys: { layer: "Process", late: .22, apart: [.42, 0], People: [-.5, -.1], Process: [.48, .02], Systems: [1.46, -.86] },
+  Keys: { layer: "Process", late: .22, apart: [.42, 0], People: [-.5, -.1], Process: [.56, .08], Systems: [1.46, -.86] },
   Deck: { layer: "Process", late: .4, apart: [.12, 0], People: [-.62, -.1], Process: [-.06, .06], Systems: [1.46, -.86] },
   Switches: { layer: "Process", late: .4, apart: [.12, 0], People: [-.62, -.1], Process: [-.06, .06], Systems: [1.46, -.86] },
   Cooling: { layer: "Systems", late: .85, apart: [-.22, 0], People: [-.84, -.1], Process: [-.62, 0], Systems: [.34, -.12] },
-  FanL: { layer: "Systems", late: .74, apart: [-.12, 0], People: [-.84, -.1], Process: [-.62, 0], Systems: [.52, -.12] },
-  FanR: { layer: "Systems", late: .8, apart: [-.12, 0], People: [-.84, -.1], Process: [-.62, 0], Systems: [.52, -.12] },
+  FanL: { layer: "Systems", late: .74, apart: [-.12, 0], People: [-.84, -.1], Process: [-.62, 0], Systems: [.61, -.12] },
+  FanR: { layer: "Systems", late: .8, apart: [-.12, 0], People: [-.84, -.1], Process: [-.62, 0], Systems: [.61, -.12] },
   Board: { layer: "Systems", late: .62, apart: [-.55, 0], People: [-.94, -.1], Process: [-.68, 0], Systems: [-.16, -.12] },
-  Battery: { layer: "Systems", late: .55, apart: [-.68, 0], People: [-.98, -.1], Process: [-.72, 0], Systems: [-.3, .22] },
+  Battery: { layer: "Systems", late: .55, apart: [-.68, 0], People: [-.98, -.1], Process: [-.72, 0], Systems: [-.36, .28] },
   Base: { layer: "Systems", late: .4, apart: [-1, 0], People: [-1.1, -.1], Process: [-.8, 0], Systems: [-.86, 0] },
 };
 const order = ["Panel", "Keys", "Switches", "Deck", "Lid", "FanL", "FanR", "Cooling", "Battery", "Board", "Base"];
@@ -92,7 +92,7 @@ function display(art: THREE.Texture, hub: THREE.Texture, real: Uniform, raised: 
         // Soft diagonal reflection confined to the glass, never the real demo.
         if (real < .5 && vCard < .001) {
           float shine = 1.0 - smoothstep(0.0, .43, abs(screenUV.x + .38 * screenUV.y - .32));
-          diffuseColor.rgb += vec3(.016, .025, .042) * shine * shine;
+          diffuseColor.rgb += vec3(.012, .021, .036) * shine * shine;
           // A card that has come off leaves an empty place in shadow, not a second copy.
           diffuseColor.rgb *= 1.0 - raised * places(screenUV * vec2(1280.0, 800.0));
         }`)
@@ -139,8 +139,8 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: TH
       const drive = { level, move, glow, brush };
       const material = kind === "Screen" ? display(atlas, hub, real, raised, drive) : surface(kind, name.startsWith("Fan"), atlas, drive);
       if (kind === "Art" && material instanceof THREE.MeshStandardMaterial) {
-        material.metalness = name === "Deck" ? .84 : .22;
-        material.roughness = name === "Deck" ? .41 : .46;
+        material.metalness = name === "Deck" ? .89 : .2;
+        material.roughness = name === "Deck" ? .34 : .51;
       }
       if (kind === "Screen") {
         scale = part.scale.x;
@@ -183,7 +183,7 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: TH
       const y = plan.apart[0] * rest + plan.People[0] * people + plan.Process[0] * process + plan.Systems[0] * systems;
       const z = plan.apart[1] * rest + plan.People[1] * people + plan.Process[1] * process + plan.Systems[1] * systems;
       // The deck shades the internals until the stack opens up.
-      const shade = inside.has(name) ? .28 * (1 - clamp(spread)) : 0;
+      const shade = inside.has(name) ? .38 * (1 - clamp(out)) : 0;
       level.value = 1 + .2 * focus - .44 * (most - focus) - shade;
       if (plan.layer === "People") {
         const apart = LEAN.apart * rest + LEAN.People * people + LEAN.Process * process + LEAN.Systems * systems;
@@ -197,7 +197,7 @@ export function buildLaptop(source: THREE.Object3D, art: THREE.Texture, page: TH
           home.y + (cy - home.y) * out - away * Math.sin(lean),
           home.z + (cz - home.z) * out + away * Math.cos(lean));
         if (name === "Panel") {
-          const lift = .01 + .1 * out * (1 - systems) + .62 * people + .3 * hello;
+          const lift = .01 + .1 * out * (1 - systems) + .69 * people + .3 * hello;
           move.value = lift / scale;
           raised.value = clamp((lift - .02) * 3);
           glow.value = .92 + .1 * focus;

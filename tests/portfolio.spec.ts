@@ -443,13 +443,17 @@ test("each section's object turns all the way round and comes apart in the middl
     // 0 is just entering at the bottom of the screen, 1 just leaving at the top.
     const visit = async (progress: number) => {
       const place = () => object.evaluate(async (el, share) => {
-        // The heading rises as it scrolls in, one frame after the page moves.
-        for (let i = 0; i < 2; i += 1) await new Promise(requestAnimationFrame);
-        const box = el.getBoundingClientRect();
-        const top = Math.round(box.top + scrollY - innerHeight + share * (innerHeight + box.height));
-        const end = document.documentElement.scrollHeight - innerHeight;
-        const off = Math.abs(Math.min(top, end) - scrollY);
-        window.scrollTo({ top, behavior: "instant" });
+        // The heading rises as it scrolls in, one frame after the page moves. So each
+        // scroll moves the goal by about a third, and it takes a few to get there.
+        let off = Infinity;
+        for (let tries = 0; tries < 6 && off >= 2; tries += 1) {
+          for (let i = 0; i < 2; i += 1) await new Promise(requestAnimationFrame);
+          const box = el.getBoundingClientRect();
+          const top = Math.round(box.top + scrollY - innerHeight + share * (innerHeight + box.height));
+          const end = document.documentElement.scrollHeight - innerHeight;
+          off = Math.abs(Math.min(top, end) - scrollY);
+          window.scrollTo({ top, behavior: "instant" });
+        }
         return off;
       }, progress);
       // Images loading above can still move the page, so scroll until it holds.
@@ -568,6 +572,91 @@ test("section details sit beside their object on wide screens", async ({ page, i
   }
 });
 
+test("the live laptop clears the phone copy and the zoom links to the project", async ({ page, isMobile }) => {
+  test.slow();
+  if (isMobile) {
+    // Preserve the WebGL frame for a pixel check, only in this browser context.
+    await page.addInitScript(() => {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, options?: object) {
+        return Reflect.apply(get, this, [type, type === "webgl2" ? { ...options, preserveDrawingBuffer: true } : options]);
+      } as typeof get;
+    });
+  }
+  await page.goto("/");
+  const project = page.getByRole("link", { name: "Explore H+H Hub" });
+  await expect(project).toBeHidden();
+  await expect(page.locator(".hero-poster")).toHaveCSS("opacity", "0", { timeout: 15_000 });
+  if (isMobile) {
+    for (const [width, height] of [[375, 667], [412, 839], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => page.locator(".sculpture canvas").evaluate((canvas: HTMLCanvasElement) => {
+        const copy = document.querySelector(".hero-copy")!.getBoundingClientRect();
+        const rect = canvas.getBoundingClientRect();
+        const image = document.createElement("canvas");
+        image.width = rect.width;
+        image.height = rect.height;
+        const ctx = image.getContext("2d")!;
+        ctx.drawImage(canvas, 0, 0, image.width, image.height);
+        const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+        for (let i = pixels.length - 1; i >= 0; i -= 4) {
+          if (pixels[i] > 200) return copy.top - rect.top - Math.floor(i / 4 / image.width);
+        }
+        return -1;
+      })).toBeGreaterThan(8);
+      await expect(page.locator(".hero-copy .btn").last()).toBeInViewport({ ratio: 1 });
+    }
+  }
+  await scrollHero(page, 1);
+  await project.click();
+  await expect(page.locator("#hh-hub h3")).toBeInViewport();
+});
+
+test("the open laptop is never cut off at the top or bottom of its picture", async ({ page, isMobile }) => {
+  test.slow();
+  if (!isMobile) await page.setViewportSize({ width: 1280, height: 720 });
+  // Preserve the WebGL frame for a pixel check, only in this browser context.
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, options?: object) {
+      return Reflect.apply(get, this, [type, type === "webgl2" ? { ...options, preserveDrawingBuffer: true } : options]);
+    } as typeof get;
+  });
+  await page.goto("/");
+  await expect(page.locator(".hero-poster")).toHaveCSS("opacity", "0", { timeout: 15_000 });
+  // Shares of the scroll, with the moments when the lid swings shut in the middle.
+  for (const share of [.28, .38, .435, .5, .515, .522, .53, .545, .6, .65]) {
+    const trail = page.locator("svg.hero-light path").first();
+    const before = await trail.getAttribute("d");
+    await scrollHero(page, share);
+    // The light trail follows every pose, so wait until it has moved and come to rest.
+    await trail.evaluate(async (path, old) => {
+      for (let still = 0, last = old; still < 12;) {
+        await new Promise(requestAnimationFrame);
+        const now = path.getAttribute("d");
+        still = now !== old && now === last ? still + 1 : 0;
+        last = now;
+      }
+    }, before);
+    const [solid, edge] = await page.locator(".sculpture canvas").evaluate((canvas: HTMLCanvasElement) => {
+      const image = document.createElement("canvas");
+      image.width = canvas.width;
+      image.height = canvas.height;
+      const ctx = image.getContext("2d")!;
+      ctx.drawImage(canvas, 0, 0);
+      const count = (y: number, height: number) => {
+        const pixels = ctx.getImageData(0, y, image.width, height).data;
+        let found = 0;
+        for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 240) found += 1;
+        return found;
+      };
+      return [count(0, image.height), count(0, 1) + count(image.height - 1, 1)];
+    });
+    expect(solid, `the laptop is drawn at ${share}`).toBeGreaterThan(1000);
+    expect(edge, `solid pixels on the edge at ${share}`).toBe(0);
+  }
+});
+
 test("phones get the whole layer story, one caption at a time", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Phone layout only");
   await page.goto("/");
@@ -608,6 +697,8 @@ test("the hero ends by going through the laptop's screen", async ({ page }) => {
   await scrollHero(page, 0.76);
   await expect(layer).toHaveCSS("visibility", "visible");
   await expect.poll(async () => (await box()).width / await page.evaluate(() => innerWidth)).toBeLessThan(0.8);
+  // Out of reach of the keyboard until it can be read.
+  await expect(page.getByRole("link", { name: "Explore H+H Hub", includeHidden: true })).toHaveCSS("visibility", "hidden");
   // Turning a tablet or resizing the window halfway must keep the two together.
   const { width, height } = page.viewportSize()!;
   await page.setViewportSize({ width: width - 20, height });

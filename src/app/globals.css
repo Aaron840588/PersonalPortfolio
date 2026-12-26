@@ -346,9 +346,8 @@
   pointer-events: none;
 }
 
-/* The laptop never fills its picture, so phones may draw it a little past the
-   slot. SystemScene uses the same share. */
-.hero-poster { inset: -10% 0; }
+/* Match the opening camera frame, with space above the availability line. */
+.hero-poster { inset: -8% 0 4%; }
 @media (min-width: 64rem) {
   .hero-poster { inset: 0; }
 }
@@ -503,7 +502,7 @@
     height: 100svh;
     display: flex;
     align-items: end;
-    padding-bottom: clamp(2rem, 10svh, 6rem);
+    padding-bottom: clamp(1rem, 5svh, 3rem);
     opacity: 0;
     background: linear-gradient(transparent 32%, var(--color-night) 68%);
     will-change: opacity;
@@ -519,6 +518,21 @@
     letter-spacing: -.045em;
     color: var(--color-ink);
   }
+  .hero-dive a {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    gap: .65rem;
+    margin-top: .5rem;
+    color: var(--color-spark);
+    font-weight: 600;
+    pointer-events: auto;
+  }
+  .hero-dive a:hover { text-decoration: underline; }
+  @media (max-height: 32rem) {
+    .hero-dive strong { font-size: 1.6rem; }
+    .hero-dive-shade { background: linear-gradient(transparent 15%, var(--color-night) 65%); }
+  }
   .hero-stage:has(.hero-exit:focus-within) .hero-dive { display: none; }
   .is-animated .layer-row { will-change: transform, translate, opacity; }
   /* Reserve the scroll distance before the lazy 3D bundle loads so that
@@ -528,10 +542,10 @@
     .masthead:not(:has([data-static]))::after {
       content: "";
       display: block;
-      height: 306svh;
+      height: 255svh;
     }
     @media (min-width: 64rem) {
-      .masthead:not(:has([data-static]))::after { height: 394svh; }
+      .masthead:not(:has([data-static]))::after { height: 330svh; }
     }
   }
   .layer-row {
@@ -663,6 +677,16 @@
 @media (min-width: 48rem) {
   .steps { grid-template-columns: 5fr 7fr; gap: 0 2.5rem; }
   .steps > li { display: contents; }
+  /* A soft pool under the stack avoids rasterizing a large blur on every rotated sheet. */
+  .sheet-page { will-change: transform; box-shadow: 0 2px #0006, 0 5px #0003; }
+  .steps .sheet::before {
+    content: "";
+    position: absolute;
+    inset: auto -4% -2.5rem;
+    height: 5rem;
+    background: radial-gradient(ellipse closest-side, #0009, transparent);
+    pointer-events: none;
+  }
   /* Each sheet stays until the last one has landed on the pile. */
   .steps .sheet {
     position: sticky;
@@ -749,6 +773,10 @@
 @media (min-width: 75rem) {
   .patch { grid-template-columns: 15.5rem 1fr; gap: 4.5rem; align-items: center; }
   .patch-sources { grid-template-columns: 1fr; gap: .8rem; }
+  .patch .jack {
+    background: linear-gradient(#010205, #04060b 5px, #0a0f1a);
+    box-shadow: 0 1px 0 #ffffff14;
+  }
   .patch-unit { grid-template-columns: 11rem 1fr; gap: 1.5rem; padding: 1.5rem 1.6rem 3.6rem; }
   .patch-unit ul { grid-template-columns: repeat(6, 1fr); gap: .9rem; }
   .patch-unit li { flex-direction: column-reverse; justify-content: flex-start; gap: .6rem; text-align: center; font-size: .9rem; }
@@ -800,6 +828,8 @@
   .sheet-parts > :nth-child(4) *, .sheet-log > :nth-child(4) *, .sheet-ink > :nth-child(4) { transition-delay: .45s; }
   .sheet-parts > :nth-child(5) * { transition-delay: .6s; }
   .years-bar { transition-delay: calc(var(--i) * .15s); }
+  /* Keep the moving strokes on their own layer, away from the static rack. */
+  .patch-cables { will-change: transform; }
   .patch-cables path { animation: plug .9s calc(var(--i) * 45ms) cubic-bezier(.65, 0, .35, 1) both; }
   .patch[data-draw=wait] .patch-cables path { animation: none; stroke-dashoffset: 1; }
 }

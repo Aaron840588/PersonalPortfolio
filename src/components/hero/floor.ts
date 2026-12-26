@@ -39,14 +39,15 @@ export function floor({ width, depth, round = .2, reach = 1.5 }: Ground) {
         return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
       }
       void main() {
-        // The key light stands to the left, so the shadow falls a little to the right.
-        vec2 p = spot - vec2(.16, .02) * height;
-        float soft = .16 + .62 * height;
-        float near = 1.0 - smoothstep(-soft, soft, box(p, extent, corner));
+        // The key light stands to the left, so the shadow falls to the right and a little behind.
+        vec2 p = spot - vec2(.32, -.19) * height;
+        float soft = .095 + .68 * height;
+        float distanceToEdge = box(p, extent, corner);
+        float near = 1.0 - smoothstep(-soft, soft, distanceToEdge);
         // A wide, faint shade around the dark one, as from a large lamp.
-        float wide = 1.0 - smoothstep(-.2, .9 + height, box(p, extent, corner));
-        float dark = clamp((.94 - .5 * height) * near + .3 * wide, 0.0, 1.0);
-        vec2 q = spot / (extent + reach);
+        float wide = 1.0 - smoothstep(-.14, .76 + height, distanceToEdge);
+        float dark = clamp((.92 - .46 * height) * near + (.43 - .2 * height) * wide, 0.0, 1.0);
+        vec2 q = (spot + vec2(.12, -.05)) / (extent + reach);
         float pool = max(0.0, 1.0 - dot(q, q));
         pool *= pool;
         // Gone before the edge of the picture, which would cut it off.
@@ -55,8 +56,8 @@ export function floor({ width, depth, round = .2, reach = 1.5 }: Ground) {
         float fade = rim.x * rim.y * power;
         // A speck of noise keeps the slow gradient free of bands.
         float speck = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5;
-        vec3 light = vec3(.115, .165, .29) * pool * (1.0 - dark) * fade;
-        float shade = .78 * dark * min(1.0, pool * 2.6) * fade;
+        vec3 light = vec3(.14, .202, .33) * pool * (1.0 - dark) * fade;
+        float shade = .88 * dark * min(1.0, pool * 2.6) * fade;
         light = max(vec3(0.0), light + speck * .012 * pool * fade);
         gl_FragColor = vec4(light, max(shade, max(light.r, max(light.g, light.b))));
       }`,
