@@ -39,14 +39,14 @@ export function floor({ width, depth, round = .2, reach = 1.5 }: Ground) {
         return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
       }
       void main() {
-        // The key light stands to the left, so the shadow falls a little to the right.
+        // The key light stands to the left, so the shadow falls to the right and a little behind.
         vec2 p = spot - vec2(.32, -.19) * height;
-        float soft = .095 + .82 * height;
+        float soft = .095 + .68 * height;
         float distanceToEdge = box(p, extent, corner);
         float near = 1.0 - smoothstep(-soft, soft, distanceToEdge);
         // A wide, faint shade around the dark one, as from a large lamp.
         float wide = 1.0 - smoothstep(-.14, .76 + height, distanceToEdge);
-        float dark = clamp((.86 - .72 * height) * near + (.43 - .28 * height) * wide, 0.0, 1.0);
+        float dark = clamp((.92 - .46 * height) * near + (.43 - .2 * height) * wide, 0.0, 1.0);
         vec2 q = (spot + vec2(.12, -.05)) / (extent + reach);
         float pool = max(0.0, 1.0 - dot(q, q));
         pool *= pool;

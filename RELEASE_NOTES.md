@@ -2,6 +2,16 @@
 
 The live site is [aarontagapan.vercel.app](https://aarontagapan.vercel.app/). Newest first.
 
+## Unreleased · Shorter scroll and richer materials
+
+- The opening scroll is about 16% shorter, and the laptop no longer drifts on after you scroll back.
+- On phones, there is a clear gap between the laptop and the text below it.
+- The dashboard, keys, fans and battery sit further apart, and the laptop stays whole on low screens such as 1280 × 720.
+- After the zoom through the laptop's screen, a link leads straight to H+H Hub.
+- Metal shows clearer brushed lines and warmer edges. Foam, cloth and paper stay neutral, and shadows are sharper near the ground.
+- Scrolling is lighter: nothing in 3D is redrawn during the zoom, and on larger screens the Skills cables and internship sheets are easier to draw.
+- The loading stills, the README picture and the link preview match the new look.
+
 ## December 26, 2026 · A clearer 3D story
 
 - The laptop starts to come apart while its back is turned, instead of showing a blank lid.

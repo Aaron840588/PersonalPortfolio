@@ -6,7 +6,7 @@ Checked **December 26, 2026** on the production build. Earlier reports are in th
 
 | Check | Result |
 | --- | --- |
-| Browser tests, desktop and mobile Chromium | 85 passed, 3 skipped because they apply to one screen type |
+| Browser tests, desktop and mobile Chromium | 89 passed, 3 skipped because they apply to one screen type |
 | Lint, type checking, production build | Passed |
 | `npm audit`, development packages included | 0 vulnerabilities |
 | Accessibility scans with axe-core, every page | No violations |
@@ -20,6 +20,8 @@ GitHub Actions repeats these [checks](https://github.com/Aaron840588/PersonalPor
 - A touch area of at least 44 px for every link
 - The laptop's story, its captions and the way through its screen, scrolling in both directions
 - A hard flick through the hero in both directions, with every caption in order
+- The open laptop staying whole in its picture, also at 1280 × 720
+- A clear gap between the laptop and the text on phones, and the project link after the zoom
 - The size of the 3D models, under 2.5 MB in total
 - Section objects that stay closed at the bottom of the screen, are fully open in the middle and close again at the top
 - Links, images, the PDF résumé and its match with the résumé page, security headers and the keyboard skip link

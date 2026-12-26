@@ -58,7 +58,9 @@ const path = [
   [.32, FULL - .66, .38, .98, -.12],
   [.42, FULL - .6, .3, 1.01, -.12],
   [.52, FULL - .45, .18, 1.07, -.1],
-  [.68, FULL - .12, .62, .98, -.68],
+  // The lid stands upright for a moment as it swings shut. Make room above it.
+  [.69, FULL - .14, .61, .955, -.77],
+  [.725, FULL - .02, .625, .95, -.88],
   [.83, FULL + .32, .69, 1.03, -.4],
   [.91, FULL + .3, .52, 1.02, -.24],
   // The lid leans back by the same .3, so the screen ends up perfectly upright.
@@ -92,8 +94,8 @@ function follow(shot: Shot, progress: number) {
 function pace(at: number, goal: number) {
   const hurry = 1 + .6 * THREE.MathUtils.clamp((Math.abs(goal - at) - .08) / .4, 0, 1);
   if (at >= 1) return PACE.dive * hurry;
-  // Let captions breathe in both directions. A jump past the story can still catch up.
-  if (at >= .39 && at <= .86 && goal < 1) return PACE.caption;
+  // Let captions breathe in both directions, each about as long. Far behind, catch up evenly.
+  if (at >= .39 && at <= .86) return PACE.caption * (1 + 1.6 * THREE.MathUtils.clamp((Math.abs(goal - at) - .2) / .4, 0, 1));
   let i = 0;
   while (i < path.length - 2 && at > path[i + 1][0]) i += 1;
   const turning = Math.abs(path[i + 1][1] - path[i][1]) / (path[i + 1][0] - path[i][0]);

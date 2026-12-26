@@ -114,15 +114,22 @@ export function surface(kind: string, thin: boolean, art: THREE.Texture, drive: 
           diffuseColor.rgb *= 1.0 + .5 * pit;`)
         .replace("#include <normal_fragment_maps>", "normal = normalize(normal + vAcross * line * .043);")
         .replace("#include <lights_fragment_maps>", "float near = vPaint.y < .1 ? 0.0 : .19;\n" + NEAR)
-        .replace("#include <roughnessmap_fragment>", 
+        .replace("#include <roughnessmap_fragment>", `
           // The packed palette reserves .90 for powder coat and .95 for aluminium.
           // Keep polished edges and glass at their authored roughness.
           float finish = vPaint.x > .93 && vPaint.y > .28 ? -.035 :
                          (vPaint.x > .85 && vPaint.x < .93 ? .09 : 0.0);
-          float roughnessFactor = clamp(vPaint.y + finish + .12 * line + .13 * pit, .06, 1.0);)
+          float roughnessFactor = clamp(vPaint.y + finish + .12 * line + .13 * pit, .06, 1.0);`)
         .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vPaint.x;")
         // Black glass would mirror the lamps as a flat grey, so calm it down.
-        .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nif (vPaint.y < .1) { reflectedLight.indirectSpecular *= .3; reflectedLight.directSpecular *= .4; }")
+        .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nif (vPaint.y < .1) { reflectedLight.indirectSpecular *= .3; reflectedLight.directSpecular *= .4; }" + `
+          // The warm lamps are for metal. On dark foam and cloth they would look red.
+          if (vPaint.y > .7 && vPaint.x < .5) {
+            const vec3 grey = vec3(.3, .6, .1), cool = vec3(.94, .98, 1.12);
+            vec3 lamp = reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(.0001));
+            reflectedLight.indirectDiffuse = diffuseColor.rgb * dot(lamp, grey) * cool;
+            reflectedLight.indirectSpecular = dot(reflectedLight.indirectSpecular, grey) * cool;
+          }`)
         .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance = vColor.rgb * vColor.rgb * vExtra.x * glow * clamp((wake * 1.2 - vExtra.y) * 6.0, 0.0, 1.0);");
     } else if (kind === "Art") {
       code = code

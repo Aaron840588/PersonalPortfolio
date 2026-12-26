@@ -28,7 +28,7 @@ Body text keeps a contrast of at least 4.5:1. Status always comes with words.
 
 - One centred column up to 78rem.
 - A section's first details sit beside its object, and a project's links beside its introduction.
-- Phones get one column. The laptop takes whatever height the headline, text and both buttons leave free, and never pushes them off the first screen.
+- Phones get one column. The laptop takes almost all the height the headline, text and both buttons leave free, and never pushes them off the first screen.
 - A phone held sideways shows the copy on the left and the laptop on the right.
 - The initials appear only in the menu's logo.
 
@@ -38,6 +38,8 @@ Body text keeps a contrast of at least 4.5:1. Status always comes with words.
 - A raised part stands clear of the place it came from, and that place goes dark.
 - Parts open once the whole object is in view, are out around the middle of it, and arrive together with their caption. A faster scroll makes them set off sooner.
 - Every object stands on lit ground with its own soft shadow, and the shadow spreads as the object lifts.
+- Warm light is for metal edges. Foam, cloth and paper stay neutral.
+- The open laptop stays whole inside its picture, also in a 1280 × 720 window.
 - Parts gather speed, glide and settle about 2% past their place. No bounce.
 - The hero stops drawing when nothing moves. Setup runs in small steps, behind a still picture.
 - Reduced motion, no WebGL 2 or no JavaScript: stills stay in place and every fact is still in the text.
